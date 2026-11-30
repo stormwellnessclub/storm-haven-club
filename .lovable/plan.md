@@ -3,11 +3,11 @@
 Nothing goes to clients until you approve the exact wording and a test reaches your phone.
 
 ## 1. Member text (short and calm, with your square picture)
-"Storm Wellness Club: The Seasonal Edit ends today. If you'd like a massage, training or classes at Seasonal Edit pricing, you'll find it here: https://stormwellnessclub.com/seasonal-edit Reply STOP to opt out."
+"Storm Wellness Club: Last day for The Seasonal Edit. Massage, training and classes: https://stormwellnessclub.com/seasonal-edit Reply STOP to opt out."
 - Goes to opted-in active members only; STOP replies skipped.
 
 ## 2. Non-member text (short and calm)
-"Storm Wellness Club: The Seasonal Edit ends today. Massage, personal training and classes at Seasonal Edit pricing, in limited quantities: https://stormwellnessclub.com/seasonal-edit Reply STOP to opt out."
+"Storm Wellness Club: Last day for The Seasonal Edit. Massage, training and classes: https://stormwellnessclub.com/seasonal-edit Reply STOP to opt out."
 - Same square picture.
 - Goes to non-members and recent clients who agreed to texts; never to people who opted out.
 
