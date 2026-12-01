@@ -448,7 +448,7 @@ export default function GiftCardStore({ embedded = false }: { embedded?: boolean
                             <div className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                               The Seasonal Edit · Massage gifts
                             </div>
-                            <p className="mt-1 text-xs text-muted-foreground">Available through November 30.</p>
+                            <p className="mt-1 text-xs text-muted-foreground">Available through December 1.</p>
                             {giftTierRate > 0 && (
                               <p className="mt-1 text-xs font-medium text-primary">
                                 {memberPriceLabel(membership?.membership_type)} applies when the massage is for you.
@@ -494,7 +494,7 @@ export default function GiftCardStore({ embedded = false }: { embedded?: boolean
                               The Seasonal Edit · Class gifts
                             </div>
                             <p className="mt-1 text-xs text-muted-foreground">
-                              Available through November 30. Their classes start when they redeem the code.
+                              Available through December 1. Their classes start when they redeem the code.
                             </p>
                           </div>
                           <div className="grid gap-3 sm:grid-cols-2">

@@ -35,7 +35,7 @@ export default function SeasonalEditChoose() {
           <h2 className="font-serif text-3xl">{selected.title}</h2><p className="my-5 max-w-lg text-sm leading-relaxed">{selected.body}</p>
           <Button asChild><Link to={selected.key === 'giving' ? '/seasonal-edit/gifts' : `/seasonal-edit?for=${view}#${selected.section}`}>{selected.key === 'giving' ? 'Open the gift card' : 'See your options'}<ArrowRight /></Link></Button>
         </section>}
-        <p className="mt-10 text-xs text-muted-foreground">Closes November 30 at 11:59 PM Michigan time. Each purchase keeps its stated use-by date.</p>
+        <p className="mt-10 text-xs text-muted-foreground">Closes December 1 at 11:59 PM Michigan time. Each purchase keeps its stated use-by date.</p>
         <Button asChild variant="link" className="mt-5 px-0 normal-case tracking-normal"><Link to={`/seasonal-edit?for=${view}`}><ArrowLeft/>The full Seasonal Edit</Link></Button>
       </div>
     </main>

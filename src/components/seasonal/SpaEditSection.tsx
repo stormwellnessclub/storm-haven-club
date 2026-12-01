@@ -33,7 +33,7 @@ export function SpaEditSection({ audience }: { audience: "member" | "non_member"
         <p className="ed-caption text-muted-foreground">The Seasonal Edit · Spa</p>
         <h2 className="mt-3 font-serif text-4xl md:text-5xl">The gift of a massage</h2>
         <p className="mt-4 text-muted-foreground max-w-2xl">For yourself, or for someone who deserves an hour that is entirely theirs.</p>
-        <p className="mt-3 font-medium">Through November 30 · Available in limited quantities</p>
+        <p className="mt-3 font-medium">Through December 1 · Available in limited quantities</p>
         {isMemberView && (
           <p className="mt-3 text-sm text-muted-foreground">Member pricing is for your own massage: your tier discount applies (Silver 5%, Gold 8%, Platinum 10%, Diamond 12%). Massages you give to someone else are at the listed price.</p>
         )}

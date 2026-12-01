@@ -1,7 +1,7 @@
 /** Personal outreach copy for the Seasonal Edit hot list. Sent by staff from their own phones. */
 export type HotReason = 'pt_low' | 'pt_unpaid' | 'member_recent' | 'spa_recent' | 'class_non_member';
 
-export const SEASONAL_EDIT_ENDS = 'Sunday, Nov 30';
+export const SEASONAL_EDIT_ENDS = 'Tuesday, Dec 1';
 const BASE = 'https://stormwellnessclub.com/seasonal-edit';
 
 export const REASON_LABEL: Record<HotReason, string> = {

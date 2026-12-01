@@ -60,7 +60,7 @@ export default function SeasonalGiftReveal() {
           </div>
         </div>
         {open && <Button onClick={() => setOpen(false)} variant="link" className="mt-5 text-xs normal-case tracking-normal"><RotateCcw/>Close the card</Button>}
-        {!recipientCode && <p className="mt-7 text-xs text-muted-foreground">Seasonal Edit gift buying closes November 30 at 11:59 PM Michigan time.<br/>Already purchased gifts keep their stated validity.</p>}
+        {!recipientCode && <p className="mt-7 text-xs text-muted-foreground">Seasonal Edit gift buying closes December 1 at 11:59 PM Michigan time.<br/>Already purchased gifts keep their stated validity.</p>}
       </div>
     </main>
   </Layout>;
