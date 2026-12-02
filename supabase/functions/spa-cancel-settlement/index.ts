@@ -1,0 +1,118 @@
+// Staff-only: settle a spa appointment cancelled with 24+ hours' notice.
+// action "preview" shows the money; "refund" refunds the card minus processing fees;
+// "credit" keeps the money on file as a client-only spa credit. Any gift card used is put back either way.
+// One settlement per appointment (unique row), so it can never be refunded or credited twice.
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "npm:@supabase/supabase-js@2";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { z } from "npm:zod@3.23.8";
+import { hasFullNotice, refundCents, refundFeeCents } from "./math.ts";
+
+const STAFF = ["super_admin", "admin", "manager", "spa_staff", "front_desk"];
+const reply = (data: unknown, status = 200) =>
+  new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+const Body = z.object({ appointmentId: z.string().uuid(), action: z.enum(["preview", "refund", "credit"]) });
+
+function detroitStartMs(date: string, time: string): number {
+  // Find the UTC instant whose Detroit wall clock equals date+time.
+  const guess = Date.parse(`${date}T${time.slice(0, 8).padEnd(8, ":00")}Z`);
+  const parts = new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", hourCycle: "h23", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" }).formatToParts(new Date(guess));
+  const g = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const asUtc = Date.UTC(g("year"), g("month") - 1, g("day"), g("hour"), g("minute"), g("second"));
+  return guess + (guess - asUtc);
+}
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
+  if (req.method !== "POST") return reply({ success: false, error: "Method not allowed" }, 405);
+  try {
+    const admin = createClient(Deno.env.get("SUPABASE_URL") ?? "", Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "");
+    const token = req.headers.get("Authorization")?.replace(/^Bearer /, "") ?? "";
+    const { data: auth } = token ? await admin.auth.getUser(token) : { data: { user: null } };
+    const caller = auth?.user;
+    if (!caller) return reply({ success: false, error: "Please sign in." }, 401);
+    const { data: roles } = await admin.from("user_roles").select("role").eq("user_id", caller.id);
+    if (!(roles ?? []).some((r: { role: string }) => STAFF.includes(r.role))) return reply({ success: false, error: "Staff only." }, 403);
+
+    const parsed = Body.safeParse(await req.json().catch(() => ({})));
+    if (!parsed.success) return reply({ success: false, error: parsed.error.flatten().fieldErrors }, 400);
+    const { appointmentId, action } = parsed.data;
+
+    const { data: a } = await admin.from("spa_appointments")
+      .select("id, status, appointment_date, appointment_time, cancelled_at, updated_at, amount_paid, payment_method, payment_intent_id, covered_checkout, client_package_id, user_id, service_name")
+      .eq("id", appointmentId).maybeSingle();
+    if (!a) return reply({ success: false, error: "Appointment not found." }, 404);
+
+    const { data: existing } = await admin.from("spa_cancellation_settlements").select("*").eq("appointment_id", a.id).maybeSingle();
+
+    const cancelledMs = Date.parse(a.cancelled_at ?? a.updated_at ?? new Date().toISOString());
+    const startMs = detroitStartMs(String(a.appointment_date), String(a.appointment_time));
+    const fullNotice = a.status !== "cancelled" ? hasFullNotice(startMs, Date.now()) : hasFullNotice(startMs, cancelledMs);
+
+    const cc = (a.covered_checkout ?? {}) as Record<string, unknown>;
+    const giftCents = cc.gift_card_code ? Math.round(Number(cc.gift_card_amount ?? 0) * 100) : 0;
+    const paidCents = Math.round(Number(a.amount_paid ?? 0) * 100);
+
+    // Card money still on the Stripe charge (amount received minus anything already refunded).
+    let chargedCents = 0;
+    const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-08-27.basil" });
+    if (a.payment_intent_id) {
+      try {
+        const pi = await stripe.paymentIntents.retrieve(a.payment_intent_id, { expand: ["latest_charge"] });
+        const ch = pi.latest_charge as Stripe.Charge | null;
+        chargedCents = Math.max((pi.amount_received ?? 0) - (ch?.amount_refunded ?? 0), 0);
+      } catch (_e) { chargedCents = 0; }
+    }
+    const preview = {
+      fullNotice,
+      status: a.status,
+      settled: existing ?? null,
+      packageSession: !!a.client_package_id,
+      giftCardCents: giftCents,
+      paidCents,
+      cardChargedCents: chargedCents,
+      refundCents: refundCents(chargedCents),
+      feeKeptCents: refundFeeCents(chargedCents),
+      creditCents: paidCents,
+      canRefund: chargedCents > 0,
+      canCredit: paidCents > 0 || giftCents > 0,
+    };
+    if (action === "preview") return reply({ success: true, ...preview });
+
+    if (a.status !== "cancelled") return reply({ success: false, error: "Cancel the appointment first." });
+    if (!fullNotice) return reply({ success: false, error: "This was cancelled within 24 hours, so the cancellation policy applies." });
+    if (existing) return reply({ success: false, error: "This cancellation was already settled." });
+    if (action === "refund" && !preview.canRefund) return reply({ success: false, error: "There's no online card payment on this booking to refund. Keep it as credit instead." });
+    if (action === "credit" && !preview.canCredit) return reply({ success: false, error: "Nothing was paid on this booking." });
+
+    // Claim the one settlement slot; a second tap or second staff member gets a conflict here.
+    const { data: row, error: claimErr } = await admin.from("spa_cancellation_settlements").insert({
+      appointment_id: a.id, choice: action, decided_by: caller.id, card_charged_cents: chargedCents,
+      refund_cents: action === "refund" ? preview.refundCents : 0,
+      fee_kept_cents: action === "refund" ? preview.feeKeptCents : 0,
+    }).select("id").single();
+    if (claimErr || !row) return reply({ success: false, error: "This cancellation was already settled." });
+
+    let refundId: string | null = null;
+    if (action === "refund" && preview.refundCents > 0) {
+      try {
+        const refund = await stripe.refunds.create({
+          payment_intent: a.payment_intent_id!, amount: preview.refundCents, reason: "requested_by_customer",
+          metadata: { reason: "spa_cancellation_24h_notice", appointment_id: a.id, fee_kept_cents: String(preview.feeKeptCents) },
+        }, { idempotencyKey: `spa-cancel-refund-${a.id}` });
+        refundId = refund.id;
+      } catch (e) {
+        await admin.from("spa_cancellation_settlements").delete().eq("id", row.id).eq("status", "processing");
+        return reply({ success: false, error: `The card refund didn't go through: ${(e as Error).message}` });
+      }
+    }
+
+    const { data: done, error: finErr } = await admin.rpc("finish_spa_cancellation_settlement", {
+      p_settlement_id: row.id, p_credit_cents: action === "credit" ? paidCents : 0, p_stripe_refund_id: refundId,
+    });
+    if (finErr) return reply({ success: false, error: `Saved the decision but couldn't finish it: ${finErr.message}` });
+    return reply({ success: true, action, refundCents: action === "refund" ? preview.refundCents : 0, ...(done as object) });
+  } catch (e) {
+    return reply({ success: false, error: (e as Error).message });
+  }
+});

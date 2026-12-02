@@ -30,6 +30,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSpaTherapists } from "@/hooks/useSpaManagement";
 import { Ban } from "lucide-react";
+import { SpaCancelSettlementPanel } from "@/components/admin/spa/SpaCancelSettlementPanel";
 
 const DEFAULT_SLOTS = [
   "06:00", "07:00", "08:00", "09:00", "10:00", "11:00", "12:00",
@@ -75,6 +76,7 @@ export default function Appointments() {
   const [editAppointment, setEditAppointment] = useState<AdminSpaAppointment | null>(null);
   const [isRetroactive, setIsRetroactive] = useState(false);
   const [showCancelled, setShowCancelled] = useState(false);
+  const [settlingId, setSettlingId] = useState<string | null>(null);
   const navigate = useNavigate();
 
   const formatDate = (date: Date) => {
@@ -97,6 +99,28 @@ export default function Appointments() {
   });
   const updateStatus = useUpdateSpaAppointmentStatus();
   const deleteAppointment = useDeleteSpaAppointment();
+
+  // Spa cancellations with 24+ hours' notice on a paid booking get a refund / credit / reschedule choice.
+  const { data: settledIds } = useQuery({
+    queryKey: ["spa-cancel-settlements"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("spa_cancellation_settlements").select("appointment_id");
+      if (error) throw error;
+      return new Set((data || []).map((r) => r.appointment_id));
+    },
+  });
+  const startMs = (a: AdminSpaAppointment) => {
+    const t = new Date(`${a.appointment_date}T${a.appointment_time}`).getTime();
+    return t;
+  };
+  const hasMoney = (a: AdminSpaAppointment) =>
+    Number(a.amount_paid || 0) > 0 || Number((a as any).covered_checkout?.gift_card_amount || 0) > 0;
+  const qualifiesNow = (a: AdminSpaAppointment) => hasMoney(a) && startMs(a) - Date.now() >= 24 * 3600 * 1000;
+  const needsDecision = (a: AdminSpaAppointment) => {
+    if (a.status !== "cancelled" || !hasMoney(a) || !settledIds || settledIds.has(a.id)) return false;
+    const c = new Date((a as any).cancelled_at || (a as any).updated_at || Date.now()).getTime();
+    return startMs(a) - c >= 24 * 3600 * 1000;
+  };
 
   // Use the date string directly instead of re-parsing with new Date()
   const selectedDateStr = `${selectedDate.getFullYear()}-${String(selectedDate.getMonth() + 1).padStart(2, '0')}-${String(selectedDate.getDate()).padStart(2, '0')}`;
@@ -273,6 +297,17 @@ export default function Appointments() {
             {appointment.member_notes}
           </p>
         )}
+        {settlingId === appointment.id && appointment.status === 'confirmed' && (
+          <SpaCancelSettlementPanel
+            appointmentId={appointment.id}
+            onCancel={() => updateStatus.mutateAsync({ appointmentId: appointment.id, status: 'cancelled' })}
+            onReschedule={() => { setSettlingId(null); setEditAppointment(appointment); }}
+            onClose={() => setSettlingId(null)}
+          />
+        )}
+        {appointment.status === 'cancelled' && hasMoney(appointment) && (needsDecision(appointment) || settledIds?.has(appointment.id)) && (
+          <SpaCancelSettlementPanel appointmentId={appointment.id} />
+        )}
       </div>
       {appointment.staff && (
         <div className="text-right mr-2">
@@ -310,6 +345,10 @@ export default function Appointments() {
             variant="destructive"
             onClick={(e) => {
               e.stopPropagation();
+              if (qualifiesNow(appointment)) {
+                setSettlingId(appointment.id);
+                return;
+              }
               updateStatus.mutate({ 
                 appointmentId: appointment.id, 
                 status: 'cancelled' 
@@ -447,6 +486,9 @@ export default function Appointments() {
             <Button variant="outline" onClick={() => setShowCancelled(v => !v)}>
               {showCancelled ? <EyeOff className="h-4 w-4 mr-2" /> : <Eye className="h-4 w-4 mr-2" />}
               {showCancelled ? "Hide" : "Show"} cancelled ({cancelledForDate.length})
+              {cancelledForDate.filter(needsDecision).length > 0 && (
+                <Badge variant="destructive" className="ml-2">{cancelledForDate.filter(needsDecision).length} need a decision</Badge>
+              )}
             </Button>
           )}
         </div>
