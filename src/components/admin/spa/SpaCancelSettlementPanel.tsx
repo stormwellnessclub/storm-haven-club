@@ -9,7 +9,7 @@ const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 type Preview = {
   success: boolean; error?: string; fullNotice: boolean; status: string; settled: any; packageSession: boolean;
   giftCardCents: number; paidCents: number; cardChargedCents: number; refundCents: number; feeKeptCents: number;
-  creditCents: number; canRefund: boolean; canCredit: boolean;
+  creditCents: number; refundedCents?: number; stripeLookupFailed?: boolean; canRefund: boolean; canCredit: boolean;
 };
 
 /**
@@ -75,7 +75,9 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
       <p className="font-medium text-sm">{onCancel ? "Cancel with 24+ hours' notice" : "Needs a decision: cancelled with 24+ hours' notice"}</p>
       <div className="text-muted-foreground space-y-0.5">
         {data.cardChargedCents > 0 && <p>Card paid {money(data.cardChargedCents)} · Refund {money(data.refundCents)} (keeps {money(data.feeKeptCents)} processing fee)</p>}
-        {data.cardChargedCents === 0 && data.paidCents > 0 && <p>Paid {money(data.paidCents)} (not an online card payment, so it can be kept as credit)</p>}
+        {data.stripeLookupFailed && <p className="text-destructive">Couldn't check this card payment right now. Try again in a minute.</p>}
+        {(data.refundedCents ?? 0) > 0 && <p>Already refunded to card: {money(data.refundedCents ?? 0)}</p>}
+        {!data.stripeLookupFailed && (data.refundedCents ?? 0) === 0 && data.cardChargedCents === 0 && data.paidCents > 0 && <p>Paid {money(data.paidCents)} (not an online card payment, so it can be kept as credit)</p>}
         {data.giftCardCents > 0 && <p>Gift card used: {money(data.giftCardCents)} — goes back on the gift card either way.</p>}
         {data.packageSession && <p>Package session — returns to the client's package automatically.</p>}
       </div>

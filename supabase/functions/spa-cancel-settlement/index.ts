@@ -55,13 +55,16 @@ Deno.serve(async (req) => {
 
     // Card money still on the Stripe charge (amount received minus anything already refunded).
     let chargedCents = 0;
+    let refundedCents = 0;
+    let stripeLookupFailed = false;
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-08-27.basil" });
     if (a.payment_intent_id) {
       try {
         const pi = await stripe.paymentIntents.retrieve(a.payment_intent_id, { expand: ["latest_charge"] });
         const ch = pi.latest_charge as Stripe.Charge | null;
-        chargedCents = Math.max((pi.amount_received ?? 0) - (ch?.amount_refunded ?? 0), 0);
-      } catch (_e) { chargedCents = 0; }
+        refundedCents = ch?.amount_refunded ?? 0;
+        chargedCents = Math.max((pi.amount_received ?? 0) - refundedCents, 0);
+      } catch (_e) { chargedCents = 0; stripeLookupFailed = true; }
     }
     const preview = {
       fullNotice,
@@ -73,15 +76,19 @@ Deno.serve(async (req) => {
       cardChargedCents: chargedCents,
       refundCents: refundCents(chargedCents),
       feeKeptCents: refundFeeCents(chargedCents),
-      creditCents: paidCents,
-      canRefund: chargedCents > 0,
-      canCredit: paidCents > 0 || giftCents > 0,
+      refundedCents,
+      stripeLookupFailed,
+      // Credit only what is still held: an online card payment counts only what hasn't been refunded already.
+      creditCents: a.payment_intent_id ? Math.min(paidCents, chargedCents) : paidCents,
+      canRefund: !stripeLookupFailed && chargedCents > 0,
+      canCredit: !stripeLookupFailed && ((a.payment_intent_id ? Math.min(paidCents, chargedCents) : paidCents) > 0 || giftCents > 0),
     };
     if (action === "preview") return reply({ success: true, ...preview });
 
     if (a.status !== "cancelled") return reply({ success: false, error: "Cancel the appointment first." });
     if (!fullNotice) return reply({ success: false, error: "This was cancelled within 24 hours, so the cancellation policy applies." });
     if (existing) return reply({ success: false, error: "This cancellation was already settled." });
+    if (preview.stripeLookupFailed) return reply({ success: false, error: "Couldn't check this payment with the card processor. Try again in a minute." });
     if (action === "refund" && !preview.canRefund) return reply({ success: false, error: "There's no online card payment on this booking to refund. Keep it as credit instead." });
     if (action === "credit" && !preview.canCredit) return reply({ success: false, error: "Nothing was paid on this booking." });
 
@@ -108,7 +115,7 @@ Deno.serve(async (req) => {
     }
 
     const { data: done, error: finErr } = await admin.rpc("finish_spa_cancellation_settlement", {
-      p_settlement_id: row.id, p_credit_cents: action === "credit" ? paidCents : 0, p_stripe_refund_id: refundId,
+      p_settlement_id: row.id, p_credit_cents: action === "credit" ? preview.creditCents : 0, p_stripe_refund_id: refundId,
     });
     if (finErr) return reply({ success: false, error: `Saved the decision but couldn't finish it: ${finErr.message}` });
     return reply({ success: true, action, refundCents: action === "refund" ? preview.refundCents : 0, ...(done as object) });
