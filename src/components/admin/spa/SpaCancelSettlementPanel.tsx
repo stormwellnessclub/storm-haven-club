@@ -1,6 +1,10 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Switch } from "@/components/ui/switch";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, RotateCcw, Wallet, CalendarClock } from "lucide-react";
 import { toast } from "sonner";
 
@@ -9,12 +13,13 @@ const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 type Preview = {
   success: boolean; error?: string; fullNotice: boolean; status: string; settled: any; packageSession: boolean;
   giftCardCents: number; paidCents: number; cardChargedCents: number; refundCents: number; feeKeptCents: number;
-  creditCents: number; refundedCents?: number; stripeLookupFailed?: boolean; canRefund: boolean; canCredit: boolean;
+  creditCents: number; refundedCents?: number; cardLast4?: string | null; stripeLookupFailed?: boolean; canRefund: boolean; canCredit: boolean;
 };
 
 /**
- * Inline panel (no pop-up) for a spa appointment cancelled — or about to be cancelled — with 24+ hours' notice:
- * refund the card minus processing fees, keep the money on file as spa credit, or reschedule instead.
+ * Inline panel (no pop-up) for a paid spa appointment that is cancelled or about to be.
+ * 24+ hours' notice: refund minus processing fees, keep as spa credit, or reschedule.
+ * Under 24 hours: keep as spa credit, reschedule, charge per policy, or refund behind an override with a reason.
  */
 export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule, onClose }: {
   appointmentId: string;
@@ -24,6 +29,9 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
   onClose?: () => void;
 }) {
   const qc = useQueryClient();
+  const [override, setOverride] = useState(false);
+  const [reason, setReason] = useState("");
+  const [notify, setNotify] = useState(true);
   const { data, isLoading } = useQuery({
     queryKey: ["spa-cancel-settlement", appointmentId],
     queryFn: async () => {
@@ -37,7 +45,9 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
     mutationFn: async (action: "refund" | "credit" | "cancel_only") => {
       if (onCancel) await onCancel();
       if (action === "cancel_only") return { success: true, action };
-      const { data, error } = await supabase.functions.invoke("spa-cancel-settlement", { body: { appointmentId, action } });
+      const { data, error } = await supabase.functions.invoke("spa-cancel-settlement", {
+        body: { appointmentId, action, override, overrideReason: reason.trim() || undefined, notifyClient: notify },
+      });
       if (error) throw error;
       if (!data?.success) throw new Error(typeof data?.error === "string" ? data.error : "Couldn't settle this cancellation.");
       return data;
@@ -46,6 +56,7 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
       if (r.action === "refund") toast.success(`Cancelled. Refunded ${money(r.refundCents)} to the card.`);
       else if (r.action === "credit") toast.success(`Cancelled. Spa credit on file${r.credit_code ? ` (code ${r.credit_code})` : ""}.`);
       else toast.success("Appointment cancelled.");
+      if (r.clientNotified) toast.success("Client was sent an email and text about it.");
       qc.invalidateQueries({ queryKey: ["spa-cancel-settlement", appointmentId] });
       qc.invalidateQueries({ queryKey: ["spa-cancel-settlements"] });
       qc.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
@@ -65,14 +76,24 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
           ? <>Refunded {money(s.refund_cents)} to card ({money(s.fee_kept_cents)} processing fee kept).</>
           : <>Kept as spa credit: {money(s.credit_cents)} on file.</>}
         {s.gift_card_restored_cents > 0 && <> Gift card balance put back: {money(s.gift_card_restored_cents)}.</>}
+        {s.is_late_cancel && <> Late cancel{s.override_reason ? ` — override: "${s.override_reason}"` : ""}.</>}
+        {s.client_notified_at && <> Client notified.</>}
       </div>
     );
   }
 
   const busy = settle.isPending;
+  const late = !data.fullNotice;
+  const refundAllowed = data.canRefund && (!late || (override && reason.trim().length >= 3));
+
   return (
     <div className="mt-2 rounded-md border border-primary/30 bg-primary/5 p-3 text-xs space-y-2" onClick={(e) => e.stopPropagation()}>
-      <p className="font-medium text-sm">{onCancel ? "Cancel with 24+ hours' notice" : "Needs a decision: cancelled with 24+ hours' notice"}</p>
+      <p className="font-medium text-sm">
+        {late
+          ? (onCancel ? "Late cancel (less than 24 hours' notice)" : "Cancelled with less than 24 hours' notice")
+          : (onCancel ? "Cancel with 24+ hours' notice" : "Needs a decision: cancelled with 24+ hours' notice")}
+      </p>
+      {late && <p className="text-muted-foreground">Policy is a full charge. You can still give spa credit, reschedule, or refund with an override.</p>}
       <div className="text-muted-foreground space-y-0.5">
         {data.cardChargedCents > 0 && <p>Card paid {money(data.cardChargedCents)} · Refund {money(data.refundCents)} (keeps {money(data.feeKeptCents)} processing fee)</p>}
         {data.stripeLookupFailed && <p className="text-destructive">Couldn't check this card payment right now. Try again in a minute.</p>}
@@ -81,9 +102,32 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
         {data.giftCardCents > 0 && <p>Gift card used: {money(data.giftCardCents)} — goes back on the gift card either way.</p>}
         {data.packageSession && <p>Package session — returns to the client's package automatically.</p>}
       </div>
+      {late && data.canRefund && (
+        <div className="rounded border border-amber-500/40 bg-amber-500/5 p-2 space-y-2">
+          <label className="flex items-center gap-2 font-medium">
+            <Switch checked={override} onCheckedChange={setOverride} disabled={busy} />
+            Override late-cancel policy (allow refund)
+          </label>
+          {override && (
+            <Input
+              value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} disabled={busy}
+              placeholder="Reason, e.g. Client called Dec 1 to cancel" className="h-8 text-xs"
+            />
+          )}
+        </div>
+      )}
+      <label className="flex items-start gap-2 text-muted-foreground">
+        <Checkbox checked={notify} onCheckedChange={(v) => setNotify(v === true)} disabled={busy} className="mt-0.5" />
+        <span>
+          Email and text the client what they got (text only if they agreed to texts). They'll see, e.g.:{" "}
+          <em>
+            "{money(data.refundCents)} has been refunded to your card{data.cardLast4 ? ` ending ${data.cardLast4}` : ""}. Please allow 5–10 business days."
+          </em>{" "}or <em>"{money(data.creditCents)} in spa credit is on your account for your next visit."</em>
+        </span>
+      </label>
       <div className="flex flex-wrap gap-2">
         {data.canRefund && (
-          <Button size="sm" disabled={busy} onClick={() => settle.mutate("refund")}>
+          <Button size="sm" disabled={busy || !refundAllowed} onClick={() => settle.mutate("refund")}>
             {busy ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RotateCcw className="h-3 w-3 mr-1" />}
             {onCancel ? "Cancel & refund" : "Refund"} {money(data.refundCents)}
           </Button>
@@ -98,6 +142,9 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
           <Button size="sm" variant="outline" disabled={busy} onClick={onReschedule}>
             <CalendarClock className="h-3 w-3 mr-1" />Reschedule instead
           </Button>
+        )}
+        {onCancel && late && (data.canRefund || data.canCredit) && (
+          <Button size="sm" variant="destructive" disabled={busy} onClick={() => settle.mutate("cancel_only")}>Cancel & charge per policy</Button>
         )}
         {onCancel && !data.canRefund && !data.canCredit && (
           <Button size="sm" variant="destructive" disabled={busy} onClick={() => settle.mutate("cancel_only")}>Cancel appointment</Button>

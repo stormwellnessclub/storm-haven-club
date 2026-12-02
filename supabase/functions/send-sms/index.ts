@@ -77,6 +77,8 @@ const TEMPLATES: Record<string, (v: Record<string, unknown>) => string> = {
     ),
   "spa-appointment-cancellation": (v) =>
     tmpl(`Storm Wellness Club: Your {{service}} appointment on {{date}} at {{time}} has been cancelled.`, v),
+  "spa-cancellation-settled": (v) =>
+    tmpl(`Storm Wellness Club: About your cancelled {{service}} on {{date}}: {{outcome}}`, v),
   "pt-session-cancelled": (v) =>
     tmpl(`Storm Wellness Club: Your Personal Training session on {{date}} at {{time}} has been cancelled.{{sessionNote}}`, v),
   "waitlist-promoted": (v) =>

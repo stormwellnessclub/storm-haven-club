@@ -115,7 +115,8 @@ export default function Appointments() {
   };
   const hasMoney = (a: AdminSpaAppointment) =>
     Number(a.amount_paid || 0) > 0 || Number((a as any).covered_checkout?.gift_card_amount || 0) > 0;
-  const qualifiesNow = (a: AdminSpaAppointment) => hasMoney(a) && startMs(a) - Date.now() >= 24 * 3600 * 1000;
+  // Any paid booking gets the choice panel; under 24 hours the panel offers credit, policy charge, or an override refund.
+  const qualifiesNow = (a: AdminSpaAppointment) => hasMoney(a);
   const needsDecision = (a: AdminSpaAppointment) => {
     if (a.status !== "cancelled" || !hasMoney(a) || !settledIds || settledIds.has(a.id)) return false;
     const c = new Date((a as any).cancelled_at || (a as any).updated_at || Date.now()).getTime();
@@ -305,7 +306,7 @@ export default function Appointments() {
             onClose={() => setSettlingId(null)}
           />
         )}
-        {appointment.status === 'cancelled' && hasMoney(appointment) && (needsDecision(appointment) || settledIds?.has(appointment.id)) && (
+        {appointment.status === 'cancelled' && hasMoney(appointment) && settledIds && (
           <SpaCancelSettlementPanel appointmentId={appointment.id} />
         )}
       </div>

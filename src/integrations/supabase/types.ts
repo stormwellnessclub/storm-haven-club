@@ -14648,6 +14648,7 @@ export type Database = {
           appointment_id: string
           card_charged_cents: number
           choice: string
+          client_notified_at: string | null
           created_at: string
           credit_cents: number
           credit_gift_card_id: string | null
@@ -14655,7 +14656,9 @@ export type Database = {
           fee_kept_cents: number
           gift_card_restored_cents: number
           id: string
+          is_late_cancel: boolean
           notes: string | null
+          override_reason: string | null
           refund_cents: number
           status: string
           stripe_refund_id: string | null
@@ -14666,6 +14669,7 @@ export type Database = {
           appointment_id: string
           card_charged_cents?: number
           choice: string
+          client_notified_at?: string | null
           created_at?: string
           credit_cents?: number
           credit_gift_card_id?: string | null
@@ -14673,7 +14677,9 @@ export type Database = {
           fee_kept_cents?: number
           gift_card_restored_cents?: number
           id?: string
+          is_late_cancel?: boolean
           notes?: string | null
+          override_reason?: string | null
           refund_cents?: number
           status?: string
           stripe_refund_id?: string | null
@@ -14683,6 +14689,7 @@ export type Database = {
           appointment_id?: string
           card_charged_cents?: number
           choice?: string
+          client_notified_at?: string | null
           created_at?: string
           credit_cents?: number
           credit_gift_card_id?: string | null
@@ -14690,7 +14697,9 @@ export type Database = {
           fee_kept_cents?: number
           gift_card_restored_cents?: number
           id?: string
+          is_late_cancel?: boolean
           notes?: string | null
+          override_reason?: string | null
           refund_cents?: number
           status?: string
           stripe_refund_id?: string | null

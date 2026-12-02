@@ -89,6 +89,15 @@ export const SMS_TEMPLATES: SmsTemplate[] = [
     audience: "both",
   },
   {
+    key: "spa-cancellation-settled",
+    label: "Spa cancellation refund or credit",
+    category: "Spa",
+    body: "Storm Wellness Club: About your cancelled {{service}} on {{date}}: {{outcome}}",
+    triggers: "Sent after staff choose a refund or spa credit for a cancelled spa booking.",
+    sampleVariables: { service: "Storm Signature Massage", date: "Thu Dec 3", outcome: "$116.22 has been refunded to your card ending 4242. Please allow 5–10 business days." },
+    audience: "both",
+  },
+  {
     key: "spa-appointment-cancellation",
     label: "Spa appointment cancelled",
     category: "Spa",

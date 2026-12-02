@@ -15,3 +15,15 @@ export function refundCents(chargedCents: number): number {
 export function hasFullNotice(startMs: number, cancelledMs: number): boolean {
   return startMs - cancelledMs >= 24 * 3600 * 1000;
 }
+
+/**
+ * Who may settle what. Credit is allowed at any notice. A card refund needs 24+ hours' notice,
+ * or a staff override with a written reason (at least 3 characters) when the cancel was late.
+ * Returns an error message, or null when allowed.
+ */
+export function settlementBlock(action: "refund" | "credit", fullNotice: boolean, override: boolean, reason: string | undefined): string | null {
+  if (action === "credit" || fullNotice) return null;
+  if (!override) return "This was cancelled within 24 hours. Turn on the late-cancel override to refund.";
+  if ((reason ?? "").trim().length < 3) return "Write a short reason for the override.";
+  return null;
+}
