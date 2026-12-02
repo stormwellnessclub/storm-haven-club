@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { neutralizeCsvFormula as csvSafe } from "@/lib/csvSafe";
 import type { SocietyRound } from "@/lib/societyBooks";
 import { useSocietyRoundAttendance } from "@/hooks/useSocietyRoundAttendance";
-import { SocietyRsvpList, ATTENDANCE_LABEL } from "@/components/events/SocietyRsvpList";
+import { SocietyRsvpList, ATTENDANCE_LABEL, sourceLabel } from "@/components/events/SocietyRsvpList";
 
 /** Round tab list: only this round's people (shared with event pages via useSocietyRoundAttendance). */
 export function SocietyRsvpAdmin({ round }: { round: SocietyRound }) {
@@ -14,7 +14,7 @@ export function SocietyRsvpAdmin({ round }: { round: SocietyRound }) {
   const rows = data?.rows ?? [];
   const shown = rows.filter((r) => !q || `${r.name} ${r.email}`.toLowerCase().includes(q.toLowerCase()));
   const exportCsv = () => {
-    const lines = [["Name", "Email", "Phone", "RSVP", "Rounds"], ...rows.map((r) => [r.name, r.email, r.phone, ATTENDANCE_LABEL[r.status], r.rounds.join(" + ")])]
+    const lines = [["Name", "Email", "Phone", "RSVP", "Rounds", "Why on list"], ...rows.map((r) => [r.name, r.email, r.phone, ATTENDANCE_LABEL[r.status], r.rounds.join(" + "), sourceLabel(r)])]
       .map((l) => l.map((v) => `"${String(csvSafe(v ?? "")).replace(/"/g, '""')}"`).join(","));
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" }));

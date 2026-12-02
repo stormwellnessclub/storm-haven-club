@@ -19,7 +19,7 @@ interface Appt {
   id: string; user_id: string; instructor_id: string | null;
   format: PtFormat; starts_at: string; ends_at: string; duration_minutes: number;
   status: string; notes: string | null;
-  payment_status?: string; amount_due_cents?: number;
+  payment_status?: string; amount_due_cents?: number; session_type_id?: string | null;
 }
 
 interface Person { name: string; email: string; }
@@ -84,6 +84,20 @@ export default function PersonalTrainingSchedule() {
       return data ?? [];
     },
   });
+  const { data: sessionTypes = [] } = useQuery({
+    queryKey: ["pt-session-type-capacity"],
+    queryFn: async () => {
+      const { data } = await (supabase as any).from("pt_session_types").select("id, format, capacity");
+      return (data ?? []) as { id: string; format: string; capacity: number | null }[];
+    },
+  });
+  const capacityFor = (a: Appt) => {
+    const t = sessionTypes.find((x) => x.id === a.session_type_id);
+    if (t?.capacity) return t.capacity;
+    const sameFormat = sessionTypes.filter((x) => x.format === a.format).map((x) => x.capacity ?? 1);
+    return sameFormat.length ? Math.max(...sameFormat) : a.format === "semi_private" ? 4 : 1;
+  };
+  const [showCancelled, setShowCancelled] = useState(false);
   const trainerMap = useMemo(() => {
     const m: Record<string, string> = {};
     (instructors as any[]).forEach((i) => { m[i.id] = `${i.first_name} ${i.last_name}`; });
@@ -111,22 +125,22 @@ export default function PersonalTrainingSchedule() {
     qc.invalidateQueries({ queryKey: ["pt-appointments"] });
   }
 
-  const renderAppt = (a: Appt) => {
+  const renderAppt = (a: Appt, compact = false) => {
               const p = people[a.user_id];
               const cancelled = a.status === "cancelled" || a.status === "late_cancel";
               return (
-                <div key={a.id} className={`px-4 py-3 flex items-center justify-between gap-3 ${cancelled ? "opacity-60" : ""}`}>
+                <div key={a.id} className={`${compact ? "pl-28 pr-4 py-2" : "px-4 py-3"} flex items-center justify-between gap-3 ${cancelled ? "opacity-60" : ""}`}>
                   <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <div className="text-sm font-semibold tabular-nums w-20">
+                    {!compact && <div className="text-sm font-semibold tabular-nums w-20">
                       {fmtDate(parseISO(a.starts_at), "h:mm a")}
-                    </div>
+                    </div>}
                     <div className="min-w-0 flex-1">
                       <div className="font-medium truncate">{p?.name ?? a.user_id.slice(0, 8)}</div>
-                      <div className="text-xs text-muted-foreground truncate">
+                      {!compact && <div className="text-xs text-muted-foreground truncate">
                         {PT_FORMAT_LABEL[a.format]} · {a.duration_minutes} min
                         {a.instructor_id && trainerMap[a.instructor_id] && ` · ${trainerMap[a.instructor_id]}`}
                         {!a.instructor_id && " · Any trainer"}
-                      </div>
+                      </div>}
                       {a.notes && <div className="text-xs text-muted-foreground italic truncate">{a.notes}</div>}
                     </div>
                   </div>
@@ -136,9 +150,13 @@ export default function PersonalTrainingSchedule() {
                         Unpaid ${(((a.amount_due_cents ?? 0)) / 100).toFixed(0)}
                       </Badge>
                     )}
-                    <Badge variant={a.status === "scheduled" ? "default" : a.status === "completed" ? "secondary" : "outline"} className="capitalize text-[10px]">
-                      {a.status.replace("_", " ")}
-                    </Badge>
+                    {a.payment_status === "pass" && <Badge variant="secondary" className="text-[10px]">Paid (package)</Badge>}
+                    {a.payment_status === "paid" && <Badge variant="secondary" className="text-[10px]">Paid</Badge>}
+                    {a.status !== "scheduled" && (
+                      <Badge variant={a.status === "completed" ? "secondary" : "outline"} className="text-[10px]">
+                        {({ completed: "Completed", cancelled: "Cancelled", late_cancel: "Late cancel", no_show: "No-show" } as Record<string, string>)[a.status] ?? a.status}
+                      </Badge>
+                    )}
 
                     {a.status === "scheduled" && (
                       <>
@@ -211,28 +229,90 @@ export default function PersonalTrainingSchedule() {
             No sessions booked for {fmtDate(parseISO(date), "EEE, MMM d")}.
           </div>
         ) : (
-          <div className="border rounded-lg bg-card divide-y">
-            {[...holds.map((h) => ({ t: h.starts_at, h, a: null as Appt | null })), ...appts.map((a) => ({ t: a.starts_at, h: null, a }))]
-              .sort((x, y) => x.t.localeCompare(y.t))
-              .map(({ h, a }) => h ? (
-              <div key={`req-${h.id}`} className="px-4 py-3 flex items-center justify-between gap-3 bg-secondary/40">
-                <div className="flex items-center gap-3 min-w-0 flex-1">
-                  <div className="text-sm font-semibold tabular-nums w-20">{fmtDate(parseISO(h.starts_at), "h:mm a")}</div>
-                  <div className="min-w-0 flex-1">
-                    <div className="font-medium truncate">{h.client_name ?? "Client"}</div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {h.session_name ?? "Session"} · {h.duration_minutes} min
-                      {h.trainer_id && trainerMap[h.trainer_id] ? ` · ${trainerMap[h.trainer_id]}` : " · Any trainer"}
+          (() => {
+            const active = appts.filter((a) => a.status !== "cancelled" && a.status !== "late_cancel");
+            const cancelledList = appts.filter((a) => a.status === "cancelled" || a.status === "late_cancel");
+            const byTrainer = new Map<string, Appt[]>();
+            active.forEach((a) => { const k = a.instructor_id ?? "none"; byTrainer.set(k, [...(byTrainer.get(k) ?? []), a]); });
+            const trainerName = (k: string) => k === "none" ? "No trainer assigned" : trainerMap[k] ?? "Trainer";
+            let openSpots = 0;
+            const groups = [...byTrainer.entries()].sort((x, y) => trainerName(x[0]).localeCompare(trainerName(y[0]))).map(([k, list]) => {
+              const slots = new Map<string, Appt[]>();
+              list.forEach((a) => { const sk = `${a.starts_at}|${a.format}`; slots.set(sk, [...(slots.get(sk) ?? []), a]); });
+              const slotArr = [...slots.values()].sort((x, y) => x[0].starts_at.localeCompare(y[0].starts_at)).map((people) => {
+                const cap = Math.max(capacityFor(people[0]), people.length);
+                if (people[0].status === "scheduled") openSpots += cap - people.length;
+                return { people, cap };
+              });
+              return { k, list, slotArr };
+            });
+            return (
+              <div className="space-y-4">
+                <div className="text-sm">
+                  <strong>{active.length}</strong> booked · <strong>{openSpots}</strong> open spot{openSpots === 1 ? "" : "s"} · <strong>{holds.length}</strong> request{holds.length === 1 ? "" : "s"} waiting · <strong>{cancelledList.length}</strong> cancelled
+                </div>
+                {holds.length > 0 && (
+                  <div className="border border-dashed rounded-lg bg-secondary/40">
+                    <div className="px-4 py-2 text-sm font-semibold border-b border-dashed">Requests waiting for an answer — not booked yet</div>
+                    {holds.map((h) => (
+                      <div key={`req-${h.id}`} className="px-4 py-3 flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <div className="text-sm font-semibold tabular-nums w-20">{fmtDate(parseISO(h.starts_at), "h:mm a")}</div>
+                          <div className="min-w-0 flex-1">
+                            <div className="font-medium truncate">{h.client_name ?? "Client"}</div>
+                            <div className="text-xs text-muted-foreground truncate">
+                              {h.session_name ?? "Session"} · {h.duration_minutes} min
+                              {h.trainer_id && trainerMap[h.trainer_id] ? ` · ${trainerMap[h.trainer_id]}` : " · Any trainer"}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Badge variant="outline" className="text-[10px] border-dashed">{h.request_status === "alternate_offered" ? "Time offered" : "Requested — not booked"}</Badge>
+                          <Button size="sm" variant="outline" asChild><Link to="/admin/pt/requests">Review</Link></Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+                {groups.map(({ k, list, slotArr }) => (
+                  <div key={k} className="border rounded-lg bg-card">
+                    <div className="px-4 py-2 flex items-center justify-between border-b bg-muted/40">
+                      <span className="font-semibold uppercase tracking-wide text-sm">{trainerName(k)}</span>
+                      <span className="text-xs text-muted-foreground">{list.length} booked</span>
+                    </div>
+                    <div className="divide-y">
+                      {slotArr.map(({ people, cap }) => {
+                        const a0 = people[0];
+                        const left = cap - people.length;
+                        return (
+                          <div key={a0.id}>
+                            <div className="px-4 py-2 flex items-center gap-3 flex-wrap">
+                              <div className="text-sm font-semibold tabular-nums w-20">{fmtDate(parseISO(a0.starts_at), "h:mm a")}</div>
+                              <div className="text-sm text-muted-foreground flex-1">{PT_FORMAT_LABEL[a0.format]} · {a0.duration_minutes} min</div>
+                              {cap > 1 && (
+                                <Badge variant={left <= 0 ? "default" : "outline"} className="text-[10px]">
+                                  {people.length} of {cap} · {left <= 0 ? "Full" : `${left} spot${left === 1 ? "" : "s"} open`}
+                                </Badge>
+                              )}
+                            </div>
+                            {people.map((a) => renderAppt(a, true))}
+                          </div>
+                        );
+                      })}
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <Badge variant="outline" className="text-[10px] border-dashed">{h.request_status === "alternate_offered" ? "Time offered" : "Requested — not booked"}</Badge>
-                  <Button size="sm" variant="outline" asChild><Link to="/admin/pt/requests">Review</Link></Button>
-                </div>
+                ))}
+                {cancelledList.length > 0 && (
+                  <div className="border rounded-lg bg-card">
+                    <button type="button" className="w-full text-left px-4 py-2 text-sm font-medium" onClick={() => setShowCancelled((v) => !v)}>
+                      {showCancelled ? "▾" : "▸"} Cancelled today ({cancelledList.length})
+                    </button>
+                    {showCancelled && <div className="divide-y border-t">{cancelledList.map((a) => renderAppt(a))}</div>}
+                  </div>
+                )}
               </div>
-            ) : renderAppt(a!))}
-          </div>
+            );
+          })()
         )}
       </div>
 
