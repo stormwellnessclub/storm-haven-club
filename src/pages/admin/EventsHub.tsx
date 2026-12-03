@@ -8,6 +8,21 @@ import { supabase } from "@/integrations/supabase/client";
 import { SOUND_BATH_VOTE, isVoteOpen } from "@/lib/eventVote";
 import { useEventVoteTallies } from "@/hooks/useEventVote";
 import { useSocietyEventRsvps } from "@/hooks/useSocietyEventRsvps";
+import { useSocietyRoundAttendance } from "@/hooks/useSocietyRoundAttendance";
+import { summarizeAttendance } from "@/lib/societyRoundAttendance";
+
+/** Society meeting totals from the shared attendance list, so the card matches the Higher Self Society page. */
+function SocietyGoingLine({ eventId }: { eventId: string }) {
+  const { data } = useSocietyRoundAttendance({ eventId });
+  if (!data?.rows.length) return null;
+  const s = summarizeAttendance(data.rows);
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-muted-foreground">Going (RSVPs + reservations)</span>
+      <span className="font-semibold tabular-nums">{s.totalGoing} going · {s.totalMaybe} maybe</span>
+    </div>
+  );
+}
 import { format } from "date-fns";
 import { ArrowRight, Calendar, Ticket, Vote, Sparkles } from "lucide-react";
 
@@ -186,14 +201,7 @@ export default function EventsHub() {
                       <span className="text-muted-foreground">Sold</span>
                       <span className="font-semibold tabular-nums">{stats.sold} / {e.capacity}</span>
                     </div>
-                    {(societyRsvps[e.id]?.length ?? 0) > 0 && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-muted-foreground">Society RSVPs</span>
-                        <span className="font-semibold tabular-nums">
-                          {societyRsvps[e.id].filter((r) => r.response === "yes").length} going · {societyRsvps[e.id].filter((r) => r.response === "maybe").length} maybe
-                        </span>
-                      </div>
-                    )}
+                    {(societyRsvps[e.id]?.length ?? 0) > 0 && <SocietyGoingLine eventId={e.id} />}
                     <div className="flex items-center justify-between">
                       <span className="text-muted-foreground">Revenue</span>
                       <span className="font-semibold tabular-nums">${(stats.revenue / 100).toFixed(2)}</span>

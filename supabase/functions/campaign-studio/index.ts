@@ -109,7 +109,8 @@ async function loadAudience(sb: any, key: string): Promise<Person[]> {
     let keep: ((r: any) => boolean) = () => true;
     if (key !== "hss_roster") {
       const rs = await pageAll(sb, "society_meeting_rsvps", "user_id, response, event_id", (q) => q.eq("round_key", "round-1"));
-      const replied = new Set(rs.map((r: any) => r.user_id));
+      // Closing the RSVP box ("dismissed") is not an answer, so those people still count as no RSVP.
+      const replied = new Set(rs.filter((r: any) => r.response !== "dismissed").map((r: any) => r.user_id));
       const yes = new Set(rs.filter((r: any) => r.response === "yes").map((r: any) => r.user_id));
       // "No RSVP" = Round 1 roster members only (not Round 2 sign-ups), minus anyone holding an event spot.
       const eventId = rs.find((r: any) => r.event_id)?.event_id;

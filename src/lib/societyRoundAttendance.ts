@@ -2,7 +2,7 @@
 export type AttendanceStatus = "yes" | "maybe" | "no" | "dismissed" | "none";
 export type AttendanceRow = {
   key: string; name: string; email: string | null; phone: string | null;
-  status: AttendanceStatus; rounds: string[]; viaEvent?: boolean;
+  status: AttendanceStatus; rounds: string[]; viaEvent?: boolean; onRoster?: boolean;
 };
 type Interest = { user_id?: string | null; full_name?: string | null; email?: string | null; phone?: string | null; joined_round_key?: string | null };
 type Rsvp = { user_id: string; response: string; name?: string | null; email?: string | null; phone?: string | null };
@@ -36,7 +36,7 @@ export function buildRoundAttendance(roundKey: string, roster: Interest[], rsvps
     roundsByUser.set(k, [...(roundsByUser.get(k) ?? []), r]);
   });
   roster.filter((i) => roundOfInterest(i) === roundKey).forEach((i) => {
-    upsert(i.user_id, i.email, { name: i.full_name || i.email || "Member", email: i.email ?? null, phone: i.phone ?? null, status: "none" });
+    upsert(i.user_id, i.email, { name: i.full_name || i.email || "Member", email: i.email ?? null, phone: i.phone ?? null, status: "none" }).onRoster = true;
   });
   const answered = new Set<string>();
   rsvps.forEach((r) => {
@@ -63,3 +63,25 @@ export function buildRoundAttendance(roundKey: string, roster: Interest[], rsvps
 const ORDER: AttendanceStatus[] = ["yes", "maybe", "no", "dismissed", "none"];
 export const sortAttendance = (rows: AttendanceRow[]) =>
   [...rows].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status) || a.name.localeCompare(b.name));
+
+/** "Closed the RSVP box" is not an answer: it counts as haven't answered everywhere. */
+export const isGoing = (s: AttendanceStatus) => s === "yes";
+export const isUnanswered = (s: AttendanceStatus) => s === "none" || s === "dismissed";
+
+/** Breakdown that adds up: roster = going + maybe + can't + not answered; others going are listed separately. */
+export function summarizeAttendance(rows: AttendanceRow[]) {
+  const roster = rows.filter((r) => r.onRoster);
+  const others = rows.filter((r) => !r.onRoster && isGoing(r.status));
+  const s = {
+    roster: roster.length,
+    rosterGoing: roster.filter((r) => isGoing(r.status)).length,
+    rosterMaybe: roster.filter((r) => r.status === "maybe").length,
+    rosterNo: roster.filter((r) => r.status === "no").length,
+    rosterUnanswered: roster.filter((r) => isUnanswered(r.status)).length,
+    otherRoundsGoing: others.filter((r) => r.rounds.length > 1).length,
+    guestsGoing: others.filter((r) => r.rounds.length <= 1).length,
+    totalGoing: rows.filter((r) => isGoing(r.status)).length,
+    totalMaybe: rows.filter((r) => r.status === "maybe").length,
+  };
+  return s;
+}

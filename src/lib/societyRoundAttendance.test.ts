@@ -1,6 +1,6 @@
 // @ts-nocheck
 import { expect, test } from "bun:test";
-import { buildRoundAttendance } from "./societyRoundAttendance";
+import { buildRoundAttendance, summarizeAttendance } from "./societyRoundAttendance";
 
 const roster = [
   { user_id: "sarah", full_name: "Sarah K", email: "s@x.org", joined_round_key: null },
@@ -49,4 +49,25 @@ test.each(["yes", "maybe", "no", "dismissed"])("explicit %s RSVP takes precedenc
   expect(rows).toHaveLength(1);
   expect(rows[0].status).toBe(response);
   expect(rows[0].viaEvent).toBeUndefined();
+});
+
+test("the Dec 3 breakdown adds up: roster = going + maybe + can't + not answered, closed box = not answered", () => {
+  const people = [
+    { user_id: "a", full_name: "A", email: "a@x.org" }, { user_id: "b", full_name: "B", email: "b@x.org" },
+    { user_id: "c", full_name: "C", email: "c@x.org" }, { user_id: "d", full_name: "D", email: "d@x.org" },
+    { user_id: "e", full_name: "E", email: "e@x.org" },
+    { user_id: "r2", full_name: "R2", email: "r2@x.org", joined_round_key: "round-2" },
+  ];
+  const rows = buildRoundAttendance("round-1", people,
+    [{ user_id: "a", response: "yes" }, { user_id: "b", response: "maybe" }, { user_id: "c", response: "dismissed" }, { user_id: "r2", response: "yes" }],
+    [{ user_id: "d", email: "d@x.org" }, { email: "guest@x.org", name: "Guest" }]);
+  const s = summarizeAttendance(rows);
+  expect(s.roster).toBe(5);
+  expect(s.rosterGoing).toBe(2);
+  expect(s.rosterMaybe).toBe(1);
+  expect(s.rosterUnanswered).toBe(2);
+  expect(s.rosterGoing + s.rosterMaybe + s.rosterNo + s.rosterUnanswered).toBe(s.roster);
+  expect(s.otherRoundsGoing).toBe(1);
+  expect(s.guestsGoing).toBe(1);
+  expect(s.totalGoing).toBe(4);
 });
