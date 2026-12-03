@@ -1,12 +1,20 @@
-# Add one more massage under Tyler Lacy, Sat Nov 21
+# Teresa: mark 2 appointments complete + Nov 16–29 pay log
 
-## What happens
-- Add a 60-minute Storm Signature Massage on **Saturday, Nov 21, 2026, 1:30–2:30 PM** with **Arleacia Parker**, booked under Tyler Lacy's account.
-- Mark it **paid in cash**, $155, the same as his other Nov 21 massages, and mark it completed, like the others from that day.
-- **No text and no email** goes to Tyler or anyone else. No card is charged.
-- Nothing else changes.
+## 1. Mark completed (no messages, no charges)
+- Fri Nov 27, 4:30 PM: Taylor Shipp, Storm Signature Massage 60
+- Fri Nov 27, 5:45 PM: Torrie Taylor, Storm Signature Massage 60
+Status changes to completed with today's completion time. Payments ($120 each, card) and tips ($0) stay as they are. No email or text goes out.
+
+## 2. Pay log PDF for Teresa, Nov 16–29
+- 16 completed appointments (date, time, client, service, minutes), 17.5 hours × $35 = $612.50
+- Tips split by how each is marked:
+  - Card $123.45 (Deanna $33.45, Nancy $40, Miriam $50)
+  - Clover $30 (Hiba)
+  - Cash $235 (Alejandra $30, Nawres $100, Jayla $25, Brigette $40, Abigail $40), already received in hand, shown separately
+- Total to pay: $612.50 + $123.45 + $30 = $765.95
+- Arleacia's 1:30 add-on on Nov 21 stays on hold (not in this log)
+- Saved to Files as a downloadable PDF, checked visually before sharing
 
 ## Technical details
-- Insert one `spa_appointments` row: user_id `865b360b-84a9-412d-b858-4bd58c8831c3`, staff_id `349b3c7a-e4ba-4c65-aefa-69bc6d407f0e`, service_id `d3b11797-6c15-4f09-ab20-5a5fe0a5a1da` ("Storm Signature Massage — 60"), date 2026-11-21, time 13:30, duration 60, room Spa Room 3 (`e51d9708-...`, free after 1:20 PM), service_price/amount_paid 155, payment_method cash, status completed, created_via admin_booking, plus a staff note saying it was added at the owner's request.
-- Insert directly with SQL so no confirmation function runs. Set reminder_24h_sent_at and reminder_2h_sent_at to stop any reminder job from picking it up.
-- Afterwards, check the row and confirm Arleacia's schedule has no overlaps.
+- UPDATE spa_appointments SET status='completed', completed_at=now() for the two Nov 27 rows (staff 85fae30e…, 16:30 and 17:45), and verify afterwards.
+- PDF built with reportlab into /mnt/documents/Teresa_Tyler_Pay_Log_Nov16-29_2026.pdf, then rendered to images for QA.
