@@ -11,7 +11,7 @@ Miriam Rizk's billing is fine: both Kids Care passes are paid, and each child ha
 
 ## Book Miriam's requested sessions (staff booking, uses each child's own pass)
 - Thu Dec 3, 9:00-11:00 AM: Hamoody
-- Fri Dec 4: Hamoody (time to be confirmed; 11:00-2:30 is longer than the 2-hour daily limit)
+- Fri Dec 4: not booked here; staff will handle Hamoody's Friday time with Miriam
 - Sat Dec 5, 11:00 AM-12:30 PM: Hamoody and Sophia
 Before booking, check that each time slot is open.
 
