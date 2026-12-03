@@ -105,6 +105,21 @@ export function KidsCareBookingModal({ open, onOpenChange, defaultDate }: KidsCa
   const [childName, setChildName] = useState("");
   const [childAge, setChildAge] = useState<string>("");
   const [selectedPassId, setSelectedPassId] = useState<string>("");
+
+  // Keep the chosen pass valid for the selected child: the child's own pass first, else an unused one.
+  useEffect(() => {
+    const child = savedChildren?.find((c) => c.id === selectedChildId);
+    const name = (child?.full_name || "").toLowerCase().trim();
+    if (!name || !availablePasses) return;
+    const valid = availablePasses.filter((p) => {
+      const a = passChildMap?.[p.id];
+      return !a || a.toLowerCase().trim() === name;
+    });
+    if (valid.some((p) => p.id === selectedPassId)) return;
+    const own = valid.find((p) => passChildMap?.[p.id]);
+    setSelectedPassId((own ?? valid[0])?.id ?? "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selectedChildId, savedChildren, availablePasses, passChildMap]);
   const [specialInstructions, setSpecialInstructions] = useState("");
   const [parentNotes, setParentNotes] = useState(initialDraft?.notes || "");
   const [confirmedBooking, setConfirmedBooking] = useState<{
@@ -407,41 +422,6 @@ export function KidsCareBookingModal({ open, onOpenChange, defaultDate }: KidsCa
           </div>
         ) : (
           <div className="space-y-6 py-4">
-            {/* Kids Care Pass Selection */}
-            <div className="space-y-2">
-              <Label>Kids Care Pass *</Label>
-              {(() => {
-                const selectedChild = savedChildren?.find(c => c.id === selectedChildId);
-                const childNameForFilter = selectedChild?.full_name || childName;
-                const filteredPasses = (availablePasses || []).filter((pass) => {
-                  if (!childNameForFilter || !passChildMap) return true;
-                  const assigned = passChildMap[pass.id];
-                  return !assigned || assigned.toLowerCase().trim() === childNameForFilter.toLowerCase().trim();
-                });
-                return filteredPasses.length > 0 ? (
-                  <Select value={selectedPassId} onValueChange={setSelectedPassId}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Select a pass" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {filteredPasses.map((pass) => (
-                        <SelectItem key={pass.id} value={pass.id}>
-                          {pass.pass_type} - {pass.classes_remaining} sessions remaining
-                          {pass.expires_at && ` (Expires ${format(parseISO(pass.expires_at), "MMM d, yyyy")})`}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                ) : (
-                  <p className="text-sm text-muted-foreground">
-                    {(availablePasses || []).length > 0
-                      ? "No available pass for this child. Each child needs their own pass."
-                      : "No active pass found."}
-                  </p>
-                );
-              })()}
-            </div>
-
             {/* Child Selection */}
             <div className="space-y-4">
               <h4 className="font-semibold">Select Child</h4>
@@ -513,6 +493,41 @@ export function KidsCareBookingModal({ open, onOpenChange, defaultDate }: KidsCa
                   </AlertDescription>
                 </Alert>
               )}
+            </div>
+
+            {/* Kids Care Pass Selection */}
+            <div className="space-y-2">
+              <Label>Kids Care Pass *</Label>
+              {(() => {
+                const selectedChild = savedChildren?.find(c => c.id === selectedChildId);
+                const childNameForFilter = selectedChild?.full_name || childName;
+                const filteredPasses = (availablePasses || []).filter((pass) => {
+                  if (!childNameForFilter || !passChildMap) return true;
+                  const assigned = passChildMap[pass.id];
+                  return !assigned || assigned.toLowerCase().trim() === childNameForFilter.toLowerCase().trim();
+                });
+                return filteredPasses.length > 0 ? (
+                  <Select value={selectedPassId} onValueChange={setSelectedPassId}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Select a pass" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {filteredPasses.map((pass) => (
+                        <SelectItem key={pass.id} value={pass.id}>
+                          {passChildMap?.[pass.id] ? `${passChildMap[pass.id]}'s pass` : "Unused pass"} - {pass.classes_remaining} sessions left
+                          {pass.expires_at && ` (Expires ${format(parseISO(pass.expires_at), "MMM d, yyyy")})`}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <p className="text-sm text-muted-foreground">
+                    {(availablePasses || []).length > 0
+                      ? "No available pass for this child. Each child needs their own pass."
+                      : "No active pass found."}
+                  </p>
+                );
+              })()}
             </div>
 
             {/* Booking Details */}
