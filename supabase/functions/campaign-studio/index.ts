@@ -105,13 +105,20 @@ async function loadAudience(sb: any, key: string): Promise<Person[]> {
       }
     }
   } else if (key.startsWith("hss_")) {
-    const rows = await pageAll(sb, "higher_self_society_interest", "user_id, full_name, email, phone");
+    const rows = await pageAll(sb, "higher_self_society_interest", "user_id, full_name, email, phone, joined_round_key");
     let keep: ((r: any) => boolean) = () => true;
     if (key !== "hss_roster") {
-      const rs = await pageAll(sb, "society_meeting_rsvps", "user_id, response", (q) => q.eq("round_key", "round-1"));
+      const rs = await pageAll(sb, "society_meeting_rsvps", "user_id, response, event_id", (q) => q.eq("round_key", "round-1"));
       const replied = new Set(rs.map((r: any) => r.user_id));
       const yes = new Set(rs.filter((r: any) => r.response === "yes").map((r: any) => r.user_id));
-      keep = key === "hss_no_rsvp" ? (r) => !r.user_id || !replied.has(r.user_id) : (r) => !!r.user_id && yes.has(r.user_id);
+      // "No RSVP" = Round 1 roster members only (not Round 2 sign-ups), minus anyone holding an event spot.
+      const eventId = rs.find((r: any) => r.event_id)?.event_id;
+      const spots = eventId ? await pageAll(sb, "event_tickets", "user_id", (q) => q.eq("event_id", eventId).eq("status", "paid")) : [];
+      const spotUsers = new Set(spots.map((t: any) => t.user_id).filter(Boolean));
+      const inRound1 = (r: any) => !r.joined_round_key || r.joined_round_key === "round-1";
+      keep = key === "hss_no_rsvp"
+        ? (r) => inRound1(r) && !(r.user_id && (replied.has(r.user_id) || spotUsers.has(r.user_id)))
+        : (r) => !!r.user_id && yes.has(r.user_id);
     }
     for (const r of rows) {
       if (!keep(r)) continue;
