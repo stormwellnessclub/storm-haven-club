@@ -35,6 +35,7 @@ import { MyCafeOrdersCard } from "@/components/portal/MyCafeOrdersCard";
 import { UpcomingPTAppointmentsCard } from "@/components/portal/UpcomingPTAppointmentsCard";
 import { PTSessionRequestCard } from "@/components/portal/PTSessionRequestCard";
 import { UpcomingSpaAppointmentsCard } from "@/components/portal/UpcomingSpaAppointmentsCard";
+import { MySpaCreditCard } from "@/components/portal/MySpaCreditCard";
 import { EventAnnouncementBanner } from "@/components/events/EventAnnouncementBanner";
 import { UpcomingRitualsSection } from "@/components/events/UpcomingRitualsSection";
 
@@ -325,6 +326,7 @@ export default function MemberDashboard() {
           <UpcomingPTAppointmentsCard />
           <PTSessionRequestCard />
           <UpcomingSpaAppointmentsCard />
+          <MySpaCreditCard />
         </AnimatedSection>
 
         {/* === NEW: Up Next - Upcoming Bookings at top === */}

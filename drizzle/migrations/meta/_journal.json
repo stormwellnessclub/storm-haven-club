@@ -1632,6 +1632,13 @@
       "when": 1796297459526,
       "tag": "0232_society_frontdesk_attendance",
       "breakpoints": true
+    },
+    {
+      "idx": 233,
+      "version": "7",
+      "when": 1796312020859,
+      "tag": "0233_fix_spa_credit_recipient",
+      "breakpoints": true
     }
   ]
 }

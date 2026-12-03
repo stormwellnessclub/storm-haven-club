@@ -20,6 +20,7 @@ import { MyCafeCreditCard } from "@/components/portal/MyCafeCreditCard";
 import { UpcomingPTAppointmentsCard } from "@/components/portal/UpcomingPTAppointmentsCard";
 import { PTSessionRequestCard } from "@/components/portal/PTSessionRequestCard";
 import { UpcomingSpaAppointmentsCard } from "@/components/portal/UpcomingSpaAppointmentsCard";
+import { MySpaCreditCard } from "@/components/portal/MySpaCreditCard";
 import { useMyReviews } from "@/hooks/useClassReviews";
 import { LeaveReviewBanner } from "@/components/reviews/LeaveReviewBanner";
 import { LeaveSpaReviewBanner } from "@/components/spa/LeaveSpaReviewBanner";
@@ -190,6 +191,7 @@ export default function PortalDashboard() {
         <UpcomingPTAppointmentsCard />
         <PTSessionRequestCard />
         <UpcomingSpaAppointmentsCard />
+        <MySpaCreditCard />
         <ClassMilestonesCard />
 
         {/* Upcoming Bookings - Detailed */}

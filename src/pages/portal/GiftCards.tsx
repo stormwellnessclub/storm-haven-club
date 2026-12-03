@@ -18,6 +18,8 @@ import { formatInTimeZone } from "date-fns-tz";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { GiftCardPreview } from "@/components/gift-cards/GiftCardPreview";
+import { MySpaCreditCard } from "@/components/portal/MySpaCreditCard";
+import { isSpaCredit } from "@/lib/spaCredit";
 import { useAuth } from "@/contexts/AuthContext";
 import { Link } from "react-router-dom";
 
@@ -73,7 +75,8 @@ export default function GiftCards() {
     queryFn: async () => {
       const { data, error } = await supabase.rpc("get_my_gift_cards");
       if (error) throw error;
-      return (data ?? []) as CardRow[];
+      // Spa credits are shown in their own section, not as gifts sent to others.
+      return ((data ?? []) as CardRow[]).filter((c) => !isSpaCredit(c));
     },
   });
 
@@ -155,6 +158,10 @@ export default function GiftCards() {
               <Link to="/gift-cards"><Gift className="mr-1 h-4 w-4" /> Send a gift card</Link>
             </Button>
           </div>
+        </div>
+
+        <div className="max-w-md">
+          <MySpaCreditCard />
         </div>
 
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
