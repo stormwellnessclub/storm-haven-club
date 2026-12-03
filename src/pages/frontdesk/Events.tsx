@@ -68,7 +68,7 @@ export function EventsInner({ todayOnly = false }: { todayOnly?: boolean }) {
     <section className={todayOnly ? "space-y-4" : "p-4 md:p-6 space-y-4 max-w-6xl mx-auto"} aria-label={todayOnly ? "Today's events" : "Events and rosters"}>
       <div className="flex items-center gap-3">
         <Ticket className="h-6 w-6 text-primary" />
-        <h2 className="text-2xl font-semibold">{todayOnly ? "Today's Events" : "Events & Rosters"}</h2>
+        <h2 className="text-2xl font-semibold">{todayOnly ? "Today's Events · RSVP & Check-In" : "Events & Rosters"}</h2>
       </div>
 
       {!todayOnly && <div className="relative max-w-sm">
@@ -95,7 +95,8 @@ export function EventsInner({ todayOnly = false }: { todayOnly?: boolean }) {
             <EventCard
               key={ev.id}
               event={ev}
-              expanded={todayOnly ? expanded !== ev.id : expanded === ev.id}
+              expanded={todayOnly || expanded === ev.id}
+              alwaysOpen={todayOnly}
               onToggle={() => setExpanded((cur) => (cur === ev.id ? null : ev.id))}
             />
           ))}
@@ -108,10 +109,12 @@ export function EventsInner({ todayOnly = false }: { todayOnly?: boolean }) {
 function EventCard({
   event,
   expanded,
+  alwaysOpen = false,
   onToggle,
 }: {
   event: EventRow;
   expanded: boolean;
+  alwaysOpen?: boolean;
   onToggle: () => void;
 }) {
   const qc = useQueryClient();
@@ -173,17 +176,17 @@ function EventCard({
   return (
     <Card>
       <CardHeader
-        className="cursor-pointer hover:bg-muted/40 transition-colors"
-        onClick={onToggle}
+        className={alwaysOpen ? undefined : "cursor-pointer hover:bg-muted/40 transition-colors"}
+        onClick={alwaysOpen ? undefined : onToggle}
       >
         <div className="flex flex-wrap items-start gap-3">
-          <div className="mt-1">
+          {!alwaysOpen && <div className="mt-1">
             {expanded ? (
               <ChevronDown className="h-4 w-4" />
             ) : (
               <ChevronRight className="h-4 w-4" />
             )}
-          </div>
+          </div>}
           <div className="flex-1 min-w-[160px]">
             <CardTitle className="text-base">{event.title}</CardTitle>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

@@ -707,6 +707,8 @@ function FrontDeskKiosk() {
 
       {/* Main Content */}
       <main className="max-w-[1600px] mx-auto p-6 lg:p-8 space-y-8">
+        <EventsInner todayOnly />
+
         {/* Check-In Section */}
         <div className="grid gap-6 lg:grid-cols-5">
           <Card className="lg:col-span-3">
@@ -786,8 +788,6 @@ function FrontDeskKiosk() {
             <CardContent>{renderDetailPanel()}</CardContent>
           </Card>
         </div>
-
-        <EventsInner todayOnly />
 
         <ExpectedGuestsCard
           busy={isCheckingIn}

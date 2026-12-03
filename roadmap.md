@@ -1,5 +1,9 @@
 # Booking conversion roadmap
 
+## Reception RSVP list upfront
+- [x] Place today's event RSVP list first on Reception and keep names/check-in visible without opening the event.
+- [x] Existing attendance tests: 14 pass, preview build OK, no live records changed. Live reception visual check remains unavailable because the restored owner session reaches reception's separate sign-in screen.
+
 ## December 3 front desk gathering check-in
 - [x] Show today's Higher Self Society gathering even after RSVPs close, using Detroit dates.
 - [x] Add staff-only check-in to the shared RSVP roster without changing replies, memberships or sending messages.
