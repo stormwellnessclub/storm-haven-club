@@ -1,3 +1,4 @@
+import { isSelfReferral } from "@/lib/selfReferral";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { SEOHead } from "@/components/SEOHead";
 import { Layout } from "@/components/Layout";
@@ -460,37 +461,23 @@ function ApplicantPaymentFormInner({
       let cardExpMonth: number | null = null;
       let cardExpYear: number | null = null;
 
-      const maxAttempts = 4;
-      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-        const delay = attempt === 1 ? 2000 : attempt === 2 ? 2000 : attempt === 3 ? 2500 : 3000;
-        await new Promise(resolve => setTimeout(resolve, delay));
-
+      // Applicants have no account yet: read the card from the setup they just completed.
+      for (let attempt = 1; attempt <= 3; attempt++) {
         try {
-          console.log(`[ApplicantPayment] Attempt ${attempt}/${maxAttempts} - Fetching card details`);
-          const { data: pmData, error: pmError } = await supabase.functions.invoke("stripe-payment", {
-            body: {
-              action: "list_application_payment_methods",
-              stripeCustomerId: customerId,
-            },
+          const { data: cardData } = await supabase.functions.invoke("stripe-payment", {
+            body: { action: "get_application_setup_card", setupIntentId: setupIntent.id, clientSecret },
           });
-
-          if (pmError) {
-            console.error(`[ApplicantPayment] Attempt ${attempt} - Error:`, pmError);
-            continue;
-          }
-
-          if (pmData?.paymentMethods?.[0]) {
-            const card = pmData.paymentMethods[0];
-            cardBrand = card.brand || null;
-            cardLast4 = card.last4 || null;
-            cardExpMonth = card.expMonth || null;
-            cardExpYear = card.expYear || null;
-            console.log("[ApplicantPayment] Got card details:", { cardBrand, cardLast4 });
+          if (cardData?.last4) {
+            cardBrand = cardData.brand || null;
+            cardLast4 = cardData.last4 || null;
+            cardExpMonth = cardData.expMonth || null;
+            cardExpYear = cardData.expYear || null;
             break;
           }
         } catch (err) {
-          console.error(`[ApplicantPayment] Attempt ${attempt} - Exception:`, err);
+          console.error(`[ApplicantPayment] Card lookup attempt ${attempt} failed:`, err);
         }
+        await new Promise(resolve => setTimeout(resolve, 1500));
       }
 
       // If we still don't have card details, try from the payment method object
@@ -761,6 +748,12 @@ export default function Apply() {
         toast.error(`${field.replace(/([A-Z])/g, ' $1').trim()} is too long (max ${maxLength} characters)`);
         return;
       }
+    }
+
+    if (isSelfReferral(formData.referredByMember, `${formData.firstName} ${formData.lastName}`)) {
+      toast.error("Member Referral should be the name of a current member who referred you, not your own name. Leave it blank if no one referred you.");
+      document.getElementById("referredByMember")?.focus();
+      return;
     }
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -1265,10 +1258,13 @@ export default function Apply() {
                   </p>
                   <Input
                     id="referredByMember"
-                    name="referredByMember"
+                    name="referral_member_lookup"
                     type="text"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore
                     value={formData.referredByMember}
-                    onChange={handleInputChange}
+                    onChange={(e) => setFormData(prev => ({ ...prev, referredByMember: e.target.value }))}
                     maxLength={100}
                     placeholder="Member's full name (optional)"
                   />

@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
+import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { isMembershipCollection, recordManualCharge, settleMembershipCollection } from "../_shared/manualChargeLedger.ts";
@@ -663,6 +664,78 @@ serve(async (req) => {
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
+    }
+
+    if (action === 'backfill_application_cards') {
+      if (!(await isValidInternalToken(presentedInternalToken(req)))) {
+        return new Response(JSON.stringify({ error: 'Not authorized' }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 });
+      }
+        // Admin-only, read-only against Stripe: fills missing card display details on
+        // applications that recorded a saved card. Never charges or contacts anyone.
+        const { data: rows } = await supabase
+          .from('membership_applications')
+          .select('id, email, full_name, stripe_customer_id')
+          .eq('payment_info_provided', true)
+          .is('card_last4', null)
+          .limit(300);
+        const filled: string[] = [];
+        const unmatched: string[] = [];
+        for (const row of rows ?? []) {
+          try {
+            let cid: string | null = row.stripe_customer_id;
+            if (!cid && row.email) {
+              const found = await stripe.customers.list({ email: String(row.email).trim(), limit: 1 });
+              cid = found.data[0]?.id ?? null;
+            }
+            if (!cid) { unmatched.push(row.full_name || row.email); continue; }
+            const cust: any = await stripe.customers.retrieve(cid);
+            const pms = await stripe.paymentMethods.list({ customer: cid, type: 'card' });
+            const defId = !cust.deleted ? cust.invoice_settings?.default_payment_method : null;
+            const pm = pms.data.find((p: any) => p.id === defId) ?? pms.data[0];
+            if (!pm?.card) { unmatched.push(row.full_name || row.email); continue; }
+            await supabase.from('membership_applications').update({
+              stripe_customer_id: cid,
+              card_brand: pm.card.brand,
+              card_last4: pm.card.last4,
+              card_exp_month: pm.card.exp_month,
+              card_exp_year: pm.card.exp_year,
+            }).eq('id', row.id);
+            filled.push(row.full_name || row.email);
+          } catch (err) {
+            unmatched.push(row.full_name || row.email);
+            logStep('backfill_application_cards row failed', { id: row.id, error: String(err) });
+          }
+        }
+        return new Response(JSON.stringify({ checked: rows?.length ?? 0, filled: filled.length, unmatched }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
+          }
+
+    // Applicants have no account yet, so they cannot use the authenticated card lookup.
+    // They prove ownership with the SetupIntent client secret they just confirmed, and
+    // get back only display metadata (brand, last 4, expiry) for that one card.
+    if (action === 'get_application_setup_card') {
+      const setupIntentId = typeof body?.setupIntentId === 'string' ? body.setupIntentId : '';
+      const clientSecret = typeof body?.clientSecret === 'string' ? body.clientSecret : '';
+      const jsonHeaders = { ...corsHeaders, 'Content-Type': 'application/json' };
+      if (!/^seti_[A-Za-z0-9]+$/.test(setupIntentId) || !clientSecret.startsWith(`${setupIntentId}_secret_`)) {
+        return new Response(JSON.stringify({ error: 'Invalid setup reference' }), { headers: jsonHeaders, status: 400 });
+      }
+      try {
+        const si = await stripe.setupIntents.retrieve(setupIntentId, { expand: ['payment_method'] });
+        if (si.client_secret !== clientSecret || si.metadata?.type !== 'application_card_setup' || si.status !== 'succeeded') {
+          return new Response(JSON.stringify({ error: 'Not authorized' }), { headers: jsonHeaders, status: 403 });
+        }
+        const pm: any = si.payment_method;
+        return new Response(JSON.stringify({
+          customerId: typeof si.customer === 'string' ? si.customer : (si.customer as any)?.id ?? null,
+          brand: pm?.card?.brand ?? null,
+          last4: pm?.card?.last4 ?? null,
+          expMonth: pm?.card?.exp_month ?? null,
+          expYear: pm?.card?.exp_year ?? null,
+        }), { headers: jsonHeaders, status: 200 });
+      } catch (err) {
+        logStep('get_application_setup_card failed', { error: String(err) });
+        return new Response(JSON.stringify({ error: 'Lookup failed' }), { headers: jsonHeaders, status: 200 });
+      }
     }
 
     // Command 0A: `list_application_payment_methods` is NO LONGER an unauthenticated

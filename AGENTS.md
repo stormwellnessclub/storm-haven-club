@@ -51,3 +51,4 @@
 - Payment bookkeeping RPCs (PT installments/invoices, event invoice recalc, dues settlement) are service-role only; café credit tables are written only through checked functions. Why: anyone could mark payments paid or grant themselves credit.
 - Dues-covered PT plan parts (paid_via "Covered by membership dues", no Stripe schedule) are marked paid only by `pt_apply_dues_covered_installments()` once that month's dues are in revenue_ledger. Why: no double charge.
 - Event pages list Society RSVPs (`useSocietyEventRsvps`) beside tickets, never summed into sold. Why: RSVPs have no tickets.
+- Apply form reads its card via `stripe-payment` `get_application_setup_card` (SetupIntent secret), not sign-in-only lookups; self-referrals via `selfReferral.ts`. Why: cards stopped saving; autofill.

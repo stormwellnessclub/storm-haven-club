@@ -1,3 +1,4 @@
+import { isSelfReferral } from "@/lib/selfReferral";
 import React, { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -2873,7 +2874,12 @@ export default function Applications() {
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Referred By</p>
-                        <p className="font-medium">{selectedApplication.referred_by_member || "-"}</p>
+                        <p className="font-medium">
+                          {selectedApplication.referred_by_member || "-"}
+                          {isSelfReferral(selectedApplication.referred_by_member, selectedApplication.full_name || `${selectedApplication.first_name ?? ""} ${selectedApplication.last_name ?? ""}`) && (
+                            <Badge variant="outline" className="ml-2 border-amber-500 text-amber-700" title="The applicant entered their own name. Treat this as no referral.">Own name — no referral</Badge>
+                          )}
+                        </p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Annual Fee ($300)</p>
