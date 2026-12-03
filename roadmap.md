@@ -1,5 +1,10 @@
 # Booking conversion roadmap
 
+## December 3 front desk gathering check-in
+- [x] Show today's Higher Self Society gathering even after RSVPs close, using Detroit dates.
+- [x] Add staff-only check-in to the shared RSVP roster without changing replies, memberships or sending messages.
+- [x] Verify visibility and isolated check-in/undo without altering client attendance: 14 tests pass; desktop/phone controls checked with simulated data. Live staff screen verification unavailable because owner's preview account has no staff roles; no roles or client records changed.
+
 ## Nov 28 Twilio reactivation campaign
 - [x] Verify owner-only text through Campaign Studio and receive delivered status; no clients contacted.
 - [x] Correct double-counted full website links; four tests pass and deployed campaign preview reports no issues.

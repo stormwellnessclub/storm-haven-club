@@ -2,7 +2,8 @@ import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSocietyRoundAttendance } from "@/hooks/useSocietyRoundAttendance";
-import { SocietyRsvpList } from "@/components/events/SocietyRsvpList";
+import { SocietyCheckInList } from "@/components/frontdesk/SocietyCheckInList";
+import { FRONT_DESK_EVENT_STATUSES, isEventToday } from "@/lib/frontdeskEvents";
 import { toast } from "sonner";
 import { FrontDeskShell } from "./FrontDeskShell";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -38,17 +39,17 @@ interface TicketRow {
   created_at: string;
 }
 
-function EventsInner() {
+export function EventsInner({ todayOnly = false }: { todayOnly?: boolean }) {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
-  const { data: events = [], isLoading } = useQuery({
+  const { data: events = [], isLoading, error } = useQuery({
     queryKey: ["frontdesk-events"],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("events")
         .select("id, slug, title, starts_at, venue, capacity, status")
-        .in("status", ["on_sale", "announced", "sold_out"])
+        .in("status", FRONT_DESK_EVENT_STATUSES)
         .order("starts_at", { ascending: true });
       if (error) throw error;
       return data as EventRow[];
@@ -58,18 +59,19 @@ function EventsInner() {
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
-    if (!q) return events;
-    return events.filter((e) => e.title.toLowerCase().includes(q));
-  }, [events, search]);
+    return events.filter((e) => (!todayOnly || isEventToday(e.starts_at)) && (!q || e.title.toLowerCase().includes(q)));
+  }, [events, search, todayOnly]);
+
+  if (todayOnly && !isLoading && !error && filtered.length === 0) return null;
 
   return (
-    <div className="p-4 md:p-6 space-y-4 max-w-6xl mx-auto">
+    <section className={todayOnly ? "space-y-4" : "p-4 md:p-6 space-y-4 max-w-6xl mx-auto"} aria-label={todayOnly ? "Today's events" : "Events and rosters"}>
       <div className="flex items-center gap-3">
         <Ticket className="h-6 w-6 text-primary" />
-        <h1 className="text-2xl font-semibold">Events & Rosters</h1>
+        <h2 className="text-2xl font-semibold">{todayOnly ? "Today's Events" : "Events & Rosters"}</h2>
       </div>
 
-      <div className="relative max-w-sm">
+      {!todayOnly && <div className="relative max-w-sm">
         <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
         <Input
           value={search}
@@ -77,14 +79,14 @@ function EventsInner() {
           placeholder="Search events…"
           className="pl-8"
         />
-      </div>
+      </div>}
 
-      {isLoading ? (
+      {error ? <p className="text-sm text-destructive">Could not load events: {error.message}</p> : isLoading ? (
         <p className="text-sm text-muted-foreground">Loading events…</p>
       ) : filtered.length === 0 ? (
         <Card>
           <CardContent className="py-10 text-center text-muted-foreground text-sm">
-            No upcoming ticketed events.
+            No events found.
           </CardContent>
         </Card>
       ) : (
@@ -93,13 +95,13 @@ function EventsInner() {
             <EventCard
               key={ev.id}
               event={ev}
-              expanded={expanded === ev.id}
+              expanded={todayOnly ? expanded !== ev.id : expanded === ev.id}
               onToggle={() => setExpanded((cur) => (cur === ev.id ? null : ev.id))}
             />
           ))}
         </div>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -162,7 +164,7 @@ function EventCard({
     refetchInterval: 60_000,
   });
 
-  const { data: societyData } = useSocietyRoundAttendance({ eventId: event.id });
+  const { data: societyData, error: societyError, isLoading: societyLoading } = useSocietyRoundAttendance({ eventId: event.id });
   const societyRows = societyData?.rows ?? [];
   const societyGoing = societyRows.filter((r) => r.status === "yes").length;
   const sold = countData ?? 0;
@@ -174,7 +176,7 @@ function EventCard({
         className="cursor-pointer hover:bg-muted/40 transition-colors"
         onClick={onToggle}
       >
-        <div className="flex items-start gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div className="mt-1">
             {expanded ? (
               <ChevronDown className="h-4 w-4" />
@@ -182,7 +184,7 @@ function EventCard({
               <ChevronRight className="h-4 w-4" />
             )}
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-[160px]">
             <CardTitle className="text-base">{event.title}</CardTitle>
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <span>
@@ -191,10 +193,10 @@ function EventCard({
               {event.venue && <span>· {event.venue}</span>}
             </div>
           </div>
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge variant="secondary" className="gap-1">
               <Users className="h-3 w-3" />
-              {sold} / {event.capacity}
+              {societyRows.length > 0 ? `${sold} event-page reservations` : `${sold} / ${event.capacity}`}
             </Badge>
             {societyRows.length > 0 && <Badge variant="outline">{societyGoing} RSVP going</Badge>}
             {event.status === "sold_out" && (
@@ -206,7 +208,10 @@ function EventCard({
 
       {expanded && (
         <CardContent className="pt-0">
-          {societyRows.length > 0 && <div className="mb-4"><SocietyRsvpList rows={societyRows} /></div>}
+          {societyError && <p className="mb-3 text-sm text-destructive">Could not load Society roster: {societyError.message}</p>}
+          {societyLoading && <p className="mb-3 text-sm text-muted-foreground">Loading roster…</p>}
+          {societyRows.length > 0 && <div className="mb-4"><SocietyCheckInList eventId={event.id} rows={societyRows} /></div>}
+          {societyRows.length > 0 && <h3 className="mt-4 mb-2 text-sm font-semibold">Event-page reservations</h3>}
           <div className="text-xs text-muted-foreground mb-2">
             {checkedIn} of {tickets.length} checked in
           </div>

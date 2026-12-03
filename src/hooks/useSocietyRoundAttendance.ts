@@ -10,7 +10,7 @@ export function useSocietyRoundAttendance({ roundKey, eventId }: { roundKey?: st
     queryFn: async (): Promise<{ roundKey: string | null; eventId: string | null; rows: AttendanceRow[] }> => {
       let q = supabase.from("society_meeting_rsvps").select("user_id, response, round_key, event_id");
       q = roundKey && eventId ? q.or(`round_key.eq.${roundKey},event_id.eq.${eventId}`)
-        : roundKey ? q.eq("round_key", roundKey) : q.eq("event_id", eventId!);
+        : roundKey ? q.eq("round_key", roundKey) : q.eq("event_id", eventId ?? "");
       const { data: rsvpData, error } = await q;
       if (error) throw error;
       const rsvps = rsvpData ?? [];
@@ -18,17 +18,23 @@ export function useSocietyRoundAttendance({ roundKey, eventId }: { roundKey?: st
       const ev = eventId ?? rsvps.find((r: any) => r.event_id)?.event_id ?? null;
       if (!rk) return { roundKey: null, eventId: ev, rows: [] };
 
-      const [{ data: roster }, { data: tickets }] = await Promise.all([
-        supabase.from("higher_self_society_interest").select("user_id, full_name, email, phone, joined_round_key"),
+      const [rosterResult, ticketResult] = await Promise.all([
+        supabase.rpc("staff_society_roster"),
         ev ? supabase.from("event_tickets")
           .select("user_id, status, attendee_first_name, attendee_last_name, attendee_email, attendee_phone, buyer_first_name, buyer_last_name, buyer_email, buyer_phone")
           .eq("event_id", ev).eq("status", "paid")
           : Promise.resolve({ data: [] as any[] }),
       ]);
+      if (rosterResult.error) throw rosterResult.error;
+      if ("error" in ticketResult && ticketResult.error) throw ticketResult.error;
+      const roster = rosterResult.data;
+      const tickets = ticketResult.data;
       const ids = [...new Set(rsvps.map((r: any) => r.user_id))];
-      const { data: profs } = ids.length
+      const profileResult = ids.length
         ? await supabase.from("profiles").select("user_id, first_name, last_name, email, phone").in("user_id", ids)
         : { data: [] as any[] };
+      if ("error" in profileResult && profileResult.error) throw profileResult.error;
+      const profs = profileResult.data;
       const byUser = new Map((profs ?? []).map((p: any) => [p.user_id, p]));
       const rsvpRows = rsvps.map((r: any) => {
         const p: any = byUser.get(r.user_id) || {};

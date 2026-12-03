@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { SOCIETY_ROUNDS } from "@/lib/societyBooks";
 import { useState } from "react";
+import type { ReactNode } from "react";
 import { summarizeAttendance, isUnanswered, type AttendanceRow, type AttendanceStatus } from "@/lib/societyRoundAttendance";
 
 export const ATTENDANCE_LABEL: Record<AttendanceStatus, string> = {
@@ -30,7 +31,7 @@ const SECTIONS: { key: string; title: string; match: (s: AttendanceStatus) => bo
 ];
 
 /** The shared Higher Self Society list (useSocietyRoundAttendance): same names and counts on every page. */
-export function SocietyRsvpList({ rows, showContact = true, showLink = true }: { rows: AttendanceRow[]; showContact?: boolean; showLink?: boolean }) {
+export function SocietyRsvpList({ rows, showContact = true, showLink = true, renderAction }: { rows: AttendanceRow[]; showContact?: boolean; showLink?: boolean; renderAction?: (row: AttendanceRow) => ReactNode }) {
   const [rosterOnly, setRosterOnly] = useState(false);
   const sum = summarizeAttendance(rows);
   const visible = rosterOnly ? rows.filter((r) => r.onRoster) : rows;
@@ -73,6 +74,7 @@ export function SocietyRsvpList({ rows, showContact = true, showLink = true }: {
                     <div className="font-medium truncate">{r.name}</div>
                     <div className="text-xs text-muted-foreground truncate">{sourceLabel(r)}</div>
                     {showContact && (r.email || r.phone) && <div className="text-xs text-muted-foreground truncate">{[r.email, r.phone].filter(Boolean).join(" · ")}</div>}
+                    {renderAction && <div className="mt-2">{renderAction(r)}</div>}
                   </div>
                 ))}
               </div>

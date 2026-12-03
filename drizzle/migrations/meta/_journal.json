@@ -1625,6 +1625,13 @@
       "when": 1796246178843,
       "tag": "0231_spa_settlement_late_cancel_override",
       "breakpoints": true
+    },
+    {
+      "idx": 232,
+      "version": "7",
+      "when": 1796297459526,
+      "tag": "0232_society_frontdesk_attendance",
+      "breakpoints": true
     }
   ]
 }

@@ -27,6 +27,7 @@ import { formatTime12h } from "@/lib/timeFormat";
 import { NoIndex } from "@/components/seo/NoIndex";
 import { ExpectedGuestsCard } from "@/components/frontdesk/ExpectedGuestsCard";
 import { SignedMemberPhoto } from "@/components/member/SignedMemberPhoto";
+import { EventsInner } from "@/pages/frontdesk/Events";
 
 // ─── Type badge config ───────────────────────────────────────────────
 type AnyType = KioskVisitorType | KioskAttendanceType;
@@ -785,6 +786,8 @@ function FrontDeskKiosk() {
             <CardContent>{renderDetailPanel()}</CardContent>
           </Card>
         </div>
+
+        <EventsInner todayOnly />
 
         <ExpectedGuestsCard
           busy={isCheckingIn}

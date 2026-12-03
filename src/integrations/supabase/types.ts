@@ -14263,6 +14263,36 @@ export type Database = {
         }
         Relationships: []
       }
+      society_event_check_ins: {
+        Row: {
+          checked_in_at: string | null
+          checked_in_by: string | null
+          event_id: string
+          person_key: string
+        }
+        ComputedFields: never
+        Insert: {
+          checked_in_at?: string | null
+          checked_in_by?: string | null
+          event_id: string
+          person_key: string
+        }
+        Update: {
+          checked_in_at?: string | null
+          checked_in_by?: string | null
+          event_id?: string
+          person_key?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "society_event_check_ins_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       society_meeting_rsvps: {
         Row: {
           confirmation_sent_at: string | null
@@ -18868,6 +18898,14 @@ export type Database = {
           staff_user_id: string
         }[]
       }
+      frontdesk_society_check_in: {
+        Args: {
+          p_checked_in?: boolean
+          p_event_id: string
+          p_person_key: string
+        }
+        Returns: Json
+      }
       frontdesk_staff_roster: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -21511,6 +21549,16 @@ export type Database = {
           p_ready_at?: string
         }
         Returns: string
+      }
+      staff_society_roster: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          email: string
+          full_name: string
+          joined_round_key: string
+          phone: string
+          user_id: string
+        }[]
       }
       staff_spa_guest_waiver: {
         Args: { p_appointment_id: string }
