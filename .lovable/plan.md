@@ -3,7 +3,7 @@
 ## Who gets it (4 people only)
 Round 1 members who never answered: Batoul Joseph, Elizabeth McVicar, Lilian Chahrour, Maryam Hachem.
 
-No one who already answered gets this message.
+No one who already answered gets this message. Aya Charafeddine and Ayah Abouarabi are set aside for now: no message, and their spots stay as they are.
 
 ## Email
 Subject: Last call: Higher Self Society tomorrow
