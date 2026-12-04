@@ -1087,15 +1087,15 @@
   }
 }
 
-/* Higher Self Society — neutral ink, muted brass and parchment */
+/* Higher Self Society — deep maroon & espresso palette */
 .society-theme {
-  --society-bg: 40 33% 95%;
-  --society-surface: 38 30% 90%;
-  --society-espresso: 38 28% 87%;
-  --society-cream: 30 20% 14%;
-  --society-muted: 30 12% 34%;
-  --society-gold: 36 55% 34%;
-  --society-line: 36 25% 72%;
+  --society-bg: 345 50% 8%;
+  --society-surface: 350 38% 13%;
+  --society-espresso: 20 30% 12%;
+  --society-cream: 36 40% 90%;
+  --society-muted: 30 18% 68%;
+  --society-gold: 38 52% 58%;
+  --society-line: 38 30% 35%;
   background: hsl(var(--society-bg));
   color: hsl(var(--society-cream));
 }
