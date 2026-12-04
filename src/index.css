@@ -1089,13 +1089,13 @@
 
 /* Higher Self Society — neutral ink, muted brass and parchment */
 .society-theme {
-  --society-bg: 40 5% 10%;
-  --society-surface: 40 5% 15%;
-  --society-espresso: 40 5% 12%;
-  --society-cream: 36 40% 90%;
-  --society-muted: 30 18% 68%;
-  --society-gold: 38 52% 58%;
-  --society-line: 38 30% 35%;
+  --society-bg: 40 33% 95%;
+  --society-surface: 38 30% 90%;
+  --society-espresso: 38 28% 87%;
+  --society-cream: 30 20% 14%;
+  --society-muted: 30 12% 34%;
+  --society-gold: 36 55% 34%;
+  --society-line: 36 25% 72%;
   background: hsl(var(--society-bg));
   color: hsl(var(--society-cream));
 }
