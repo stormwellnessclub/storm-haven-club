@@ -2,7 +2,7 @@
 export const SOCIETY_BOOK_VOTE_SLUG = "hss-book-vote-2026-1";
 /** Closes 11:59:59 PM Detroit time, Friday Oct 23, 2026 (EDT, UTC-4). Mirrored in the event_votes policy. */
 export const SOCIETY_BOOK_VOTE_CLOSES_AT = new Date("2026-10-24T03:59:59Z");
-export const isBookVoteOpen = (now: Date = new Date()) => now < SOCIETY_BOOK_VOTE_CLOSES_AT;
+export const isBookVoteOpen = (_now: Date = new Date()) => false;
 
 export interface SocietyBook {
   key: string;
@@ -48,8 +48,8 @@ export const SOCIETY_ROUNDS: SocietyRound[] = [
   { key: "round-1", label: "Round 1: The 48 Laws of Power", bookKey: "48_laws_of_power",
     meetingLabel: "Thursday, December 3 · 7:00–9:00 PM", meetingAt: "2026-12-04T00:00:00Z" },
   { key: "round-2", label: "Round 2: January", meetingLabel: "Thursday, January 7 · 7:00–9:00 PM",
-    meetingAt: "2027-01-08T00:00:00Z", voteClosesLabel: "Sunday, November 15" },
+    meetingAt: "2027-01-08T00:00:00Z" },
 ];
 export const CURRENT_ROUND = SOCIETY_ROUNDS[0];
 export const NEXT_ROUND = SOCIETY_ROUNDS[1];
-export const currentBook = () => SOCIETY_BOOKS.find((b) => b.key === CURRENT_ROUND.bookKey)!;
+export const currentBook = () => SOCIETY_BOOKS.find((b) => b.key === CURRENT_ROUND.bookKey);

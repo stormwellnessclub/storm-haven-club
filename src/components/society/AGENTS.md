@@ -1,1 +1,2 @@
 - Society reply deadlines come from events.rsvp_closes_at, enforced by the database trigger and a one-time UI timeout; retain the gathering and existing reply when closed. Why: late replies must be refused without hiding the event.
+- Next-round enrollment follows the explicit NEXT_ROUND event status/date through societySignup and hss_enforce_signup_close; book selection is recommendations-only, and prior votes remain read-only history. Why: expired independent deadlines and voting screens confused sign-ups.

@@ -30,10 +30,11 @@ export function SocietyPortalEvents() {
   return (
     <div className="society-theme rounded-lg border border-[hsl(var(--society-line)/0.6)] p-6 space-y-6">
       <p className={`uppercase tracking-[0.3em] text-[10px] ${gold}`}>Higher Self Society</p>
+      <Link to="/rituals/higher-self-society#join" className={`inline-block underline ${gold}`}>Sign up for the January round</Link>
       {HEADINGS.filter(([k]) => grouped.has(k)).map(([k, label]) => (
         <div key={k}>
           <h3 className="font-serif text-lg">{label}</h3>
-          {grouped.get(k)!.map((g) => (
+          {(grouped.get(k) ?? []).map((g) => (
             <div key={g.id} className="mt-3 border-t border-[hsl(var(--society-line)/0.4)] pt-3">
               <p className="font-serif text-xl">{bookFor(g)?.title ?? g.subtitle ?? g.title}</p>
               <p className={`text-sm ${muted}`}>{gatheringWhen(g)} · {g.venue ?? "Storm Wellness Club"}</p>

@@ -88,17 +88,15 @@ export default function EventsPortalSociety() {
 
         <TabsContent value={SOCIETY_ROUNDS[0].key}>
           <SocietyRsvpAdmin round={SOCIETY_ROUNDS[0]} />
-          <SocietyBookVoteAdmin />
+          <details><summary className="cursor-pointer text-sm">Historical first-round votes and earlier sign-ups</summary><SocietyBookVoteAdmin /></details>
           <div className="space-y-6 pt-6">
             <SocietyLastCallControls audience="book_winner" />
             <SocietyLastCallControls audience="rsvp_reminder" />
-            <SocietyLastCallControls audience="book_vote_reminder" />
-            <SocietyLastCallControls audience="book_vote" />
           </div>
         </TabsContent>
 
         <TabsContent value={SOCIETY_ROUNDS[1].key}>
-          <p className="text-sm text-muted-foreground mb-4">Voting closes {SOCIETY_ROUNDS[1].voteClosesLabel}. The ballot is added once the book list is ready. Meeting: {SOCIETY_ROUNDS[1].meetingLabel}.</p>
+          <p className="text-sm text-muted-foreground mb-4">Sign-ups are open. Book recommendations are optional; Storm Wellness Club selects the book. Meeting: {SOCIETY_ROUNDS[1].meetingLabel}.</p>
           <SocietyRsvpAdmin round={SOCIETY_ROUNDS[1]} />
           <SocietyRoundSignups rows={rows} roundKey={SOCIETY_ROUNDS[1].key} roundLabel={SOCIETY_ROUNDS[1].label} />
           <Collapsible>

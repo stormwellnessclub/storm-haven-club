@@ -1,5 +1,10 @@
 # Booking conversion roadmap
 
+## Higher Self Society simple next-round signup
+- [x] Reopen January round member sign-ups without reopening December RSVPs; live January event is open and selection pending.
+- [x] Remove active voting and voting wording; keep optional recommendations, original book list and historical vote records.
+- [x] Verify 21 isolated rule tests and desktop/mobile page; signed-in practice signup saves without a recommendation and reads back using isolated responses, with no live client records/messages. Owner's real account has no membership, so live member submission was not performed.
+
 ## Reception RSVP list upfront
 - [x] Place today's event RSVP list first on Reception and keep names/check-in visible without opening the event.
 - [x] Existing attendance tests: 14 pass, preview build OK, no live records changed. Live reception visual check remains unavailable because the restored owner session reaches reception's separate sign-in screen.

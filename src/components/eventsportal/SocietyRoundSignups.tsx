@@ -25,11 +25,11 @@ export function SocietyRoundSignups({ rows, roundKey, roundLabel }: { rows: any[
     { label: "Signed up", n: joined.length },
     { label: "Members", n: members },
     { label: "Guests / non-members", n: joined.length - members },
-    { label: "Book picks", n: joined.filter((r) => r.book_suggestion).length },
+    { label: "Recommendations", n: joined.filter((r) => r.book_suggestion).length },
   ];
 
   const download = () => {
-    const header = ["Name", "Email", "Phone", "Type", "Joined", "Book pick", "Why"];
+    const header = ["Name", "Email", "Phone", "Type", "Joined", "Book recommendation", "Why"];
     const lines = shown.map((r) =>
       [r.full_name, r.email, r.phone, r.is_member === false ? "Non-member" : "Member", fmtDate(r.joined_round_at), r.book_suggestion, r.book_reason]
         .map((v) => `"${String(csvSafe(v ?? "")).replace(/"/g, '""')}"`).join(","));
@@ -61,7 +61,7 @@ export function SocietyRoundSignups({ rows, roundKey, roundLabel }: { rows: any[
         <CardContent className="p-0 overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-muted text-left"><tr>
-              <th className="p-2">Person</th><th className="p-2">Type</th><th className="p-2">Joined</th><th className="p-2">Book pick</th>
+              <th className="p-2">Person</th><th className="p-2">Type</th><th className="p-2">Joined</th><th className="p-2">Book recommendation</th>
             </tr></thead>
             <tbody>
               {!shown.length && <tr><td colSpan={4} className="p-3 text-muted-foreground">{joined.length ? "No matches." : "No sign-ups yet."}</td></tr>}

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import { canJoinSociety, societySignupsClosed } from "@/lib/societySignup";
 import { SocietyBookVote } from "@/components/society/SocietyBookVote";
 import { SocietyCurrentlyReading, SocietyNextRound, useSocietyRounds, gatheringWhen, bookFor } from "@/components/society/SocietyCurrentlyReading";
@@ -31,7 +32,7 @@ export default function HigherSelfSociety() {
   const submit = useSubmitSocietyInterest();
 
   const [themes, setThemes] = useState<string[]>([]);
-  const [rhythm, setRhythm] = useState("either");
+  const [rhythm, setRhythm] = useState("thursday_evening");
   const [book, setBook] = useState("");
   const [reason, setReason] = useState("");
   const [guest, setGuest] = useState(false);
@@ -40,7 +41,7 @@ export default function HigherSelfSociety() {
   useEffect(() => {
     if (!mine) return;
     setThemes(mine.themes ?? []);
-    setRhythm(mine.preferred_rhythm ?? "either");
+    setRhythm(mine.preferred_rhythm ?? "thursday_evening");
     // Old round answers shouldn't prefill the next-round book pick.
     const inNextRound = (mine as any).joined_round_key === "round-2";
     setBook(inNextRound ? mine.book_suggestion ?? "" : "");
@@ -95,9 +96,9 @@ export default function HigherSelfSociety() {
               the conversations that stay with you long after.
             </p>
             {statusLine && <p className={`mt-6 text-sm ${gold}`}>{statusLine}</p>}
-            <a href={rounds.current ? "#currently-reading" : "#next-round"}
+            <a href="#next-round"
               className="inline-block mt-6 px-6 py-3 uppercase tracking-[0.2em] text-xs bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))]">
-              {rounds.current ? "RSVP for the gathering" : "Join the next round"}
+              Join the next round
             </a>
           </div>
         </section>
@@ -105,10 +106,10 @@ export default function HigherSelfSociety() {
         <SocietyCurrentlyReading />
         <SocietyNextRound>
         {/* Form or access message */}
-        <details id="join" className="mt-8 text-left group"><summary className={`cursor-pointer list-none text-center text-xs uppercase tracking-[0.2em] ${gold}`}>Join or update your place in the next round</summary><div className="max-w-2xl mx-auto">
+        <details open id="join" className="mt-8 text-left group"><summary className={`cursor-pointer list-none text-center text-xs uppercase tracking-[0.2em] ${gold}`}>Sign up for the next round</summary><div className="max-w-2xl mx-auto">
           
           <p className={`text-center mt-3 ${muted}`}>
-            Share a few preferences and a book suggestion for the next round.
+            Thursday, January 7 · 7:00–9:00 PM. Book recommendations are optional.
           </p>
 
           {!user ? (
@@ -127,9 +128,9 @@ export default function HigherSelfSociety() {
               cta={{ to: "/memberships", label: "Explore membership" }}
               secondary={{ to: "/apply", label: "Apply" }}
             />
-          ) : !mine && societySignupsClosed() ? (
+          ) : societySignupsClosed(rounds.signupRound) ? (
             <p className={`text-center mt-10 ${muted}`}>
-              Sign-ups are closed. Questions? Email admin@stormwellnessclub.com.
+              Sign-ups are closed for this round.
             </p>
           ) : (
             <form
@@ -138,7 +139,7 @@ export default function HigherSelfSociety() {
             >
               {mine && (
                 <p className={`text-sm ${gold}`}>
-                  You're on the book club list. Update your preferences and book suggestions any time.
+                  You're on the Higher Self Society list. Add or update your next-round sign-up below.
                 </p>
               )}
               <div>
@@ -147,7 +148,7 @@ export default function HigherSelfSociety() {
                   {SOCIETY_THEMES.map((t) => {
                     const on = themes.includes(t);
                     return (
-                      <button
+                      <Button
                         type="button"
                         key={t}
                         onClick={() => toggle(t)}
@@ -158,7 +159,7 @@ export default function HigherSelfSociety() {
                         }`}
                       >
                         {t}
-                      </button>
+                      </Button>
                     );
                   })}
                 </div>
@@ -170,7 +171,7 @@ export default function HigherSelfSociety() {
               </div>
 
               <div className="space-y-3">
-                <label className="font-serif text-xl block">A book that shifted your perspective</label>
+                <label className="font-serif text-xl block">Recommend a book (optional)</label>
                 <input className={field} value={book} maxLength={300} onChange={(e) => setBook(e.target.value)} placeholder="Title and author" />
                 <textarea className={field} rows={3} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} placeholder="Why it stayed with you (optional)" />
               </div>
@@ -193,13 +194,13 @@ export default function HigherSelfSociety() {
                 </div>
               )}
 
-              <button
+              <Button
                 type="submit"
                 disabled={submit.isPending}
                 className="w-full py-4 uppercase tracking-[0.25em] text-sm bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] hover:opacity-90 disabled:opacity-50"
               >
-                {submit.isPending ? "Saving…" : mine ? "Update my preferences" : "Join the next round"}
-              </button>
+                {submit.isPending ? "Saving…" : mine ? (mine as any).joined_round_key === "round-2" ? "Update my sign-up" : "Sign up for January" : "Sign up for January"}
+              </Button>
             </form>
           )}
         </div></details>
@@ -210,7 +211,7 @@ export default function HigherSelfSociety() {
           {[
             ["Monthly gathering", "One carefully chosen book, discussed by candlelight in an unhurried evening."],
             ["Members only", "Open to every Storm Wellness Club member. Founding and Diamond members may request a guest seat."],
-            ["How books are chosen", "Members suggest titles, then vote. The top choice becomes the next round."],
+            ["How books are chosen", "Members may recommend titles. Storm Wellness Club chooses the book for each round."],
           ].map(([t, d]) => (
             <div key={t}>
               <h3 className={`font-serif text-2xl ${gold}`}>{t}</h3>
@@ -253,7 +254,7 @@ export default function HigherSelfSociety() {
             </details>
           )}
           <details className="border-t border-[hsl(var(--society-line)/0.5)] pt-4">
-            <summary className="cursor-pointer font-serif text-2xl">How the First Book Was Chosen</summary>
+            <summary className="cursor-pointer font-serif text-2xl">Book recommendations to explore</summary>
             <SocietyBookVote />
           </details>
         </section>

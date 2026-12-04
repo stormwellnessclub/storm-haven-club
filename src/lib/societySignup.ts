@@ -1,6 +1,9 @@
-/** Round 2 sign-ups close 11:59:59 PM Detroit time, Sunday Nov 15, 2026 (EST, UTC-5). Mirrored in hss_enforce_signup_close. */
-export const SOCIETY_SIGNUP_CLOSES_AT = new Date("2026-11-16T04:59:59Z");
-export const societySignupsClosed = (now: Date = new Date()) => now > SOCIETY_SIGNUP_CLOSES_AT;
+/** Sign-ups follow the gathering record, never a separate hard-coded deadline. */
+export const societySignupsClosed = (
+  gathering: { status: string; starts_at: string; rsvp_closes_at?: string | null } | null | undefined,
+  now: Date = new Date(),
+) => !gathering || gathering.status !== "on_sale" || now >= new Date(gathering.starts_at)
+  || (!!gathering.rsvp_closes_at && now > new Date(gathering.rsvp_closes_at));
 
 /** Mirrors the membership statuses accepted by submit_higher_self_society_interest. */
 export const canJoinSociety = (membership: { status: string } | null | undefined) =>

@@ -1,5 +1,5 @@
 import { formatInTimeZone } from "date-fns-tz";
-import { SOCIETY_BOOKS, SOCIETY_ROUNDS, coverUrl } from "@/lib/societyBooks";
+import { SOCIETY_BOOKS, SOCIETY_ROUNDS, NEXT_ROUND, coverUrl } from "@/lib/societyBooks";
 import { arrangeRounds } from "@/lib/eventRsvp";
 import { useSocietyGatherings, type SocietyGathering } from "@/hooks/useSocietyGatherings";
 import { addToCalendarUrl } from "@/lib/rituals";
@@ -19,7 +19,7 @@ export const bookFor = (g: SocietyGathering | null) => {
 
 export function useSocietyRounds() {
   const { data = [], isLoading } = useSocietyGatherings();
-  return { ...arrangeRounds(data), isLoading };
+  return { ...arrangeRounds(data), signupRound: data.find((g) => g.round_key === NEXT_ROUND.key) ?? null, isLoading };
 }
 
 /** Current Round — the dominant section. */
@@ -50,20 +50,16 @@ export function SocietyCurrentlyReading() {
 
 /** Next Round — one compact section. */
 export function SocietyNextRound({ children }: { children?: React.ReactNode }) {
-  const { next } = useSocietyRounds();
+  const { signupRound: next } = useSocietyRounds();
   if (!next) return null;
   const b = bookFor(next);
-  const meta = SOCIETY_ROUNDS.find((r) => r.key === next.round_key);
-  const voting = next.round_state === "voting_open" || next.round_state === "nominations_open";
   return (
     <section id="next-round" className="container mx-auto px-4 sm:px-6 py-14 max-w-3xl border-b border-[hsl(var(--society-line)/0.5)] text-center">
       <p className={`uppercase tracking-[0.35em] text-xs ${gold}`}>Next Round</p>
       <h2 className="font-serif text-3xl mt-4">{b ? b.title : "Book not yet selected"}</h2>
       <p className="mt-3">{gatheringWhen(next)}</p>
       <p className={`mt-3 text-sm leading-relaxed ${muted}`}>
-        {b ? "The book has been chosen." : voting
-          ? `Members are suggesting and voting on the book now${meta?.voteClosesLabel ? `; voting closes ${meta.voteClosesLabel}` : ""}. The book is announced by the end of November.`
-          : "The book will be announced once member voting closes."}
+        {b ? "The book has been chosen." : "The book will be announced by Storm Wellness Club. Recommendations are welcome."}
       </p>
       {children}
     </section>
