@@ -1,5 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { canJoinSociety, societySignupsClosed } from "@/lib/societySignup";
+import { selectableSocietyThemes } from "@/lib/societyPreferences";
 import { SocietyBookVote } from "@/components/society/SocietyBookVote";
 import { SocietyCurrentlyReading, SocietyNextRound, useSocietyRounds, gatheringWhen, bookFor } from "@/components/society/SocietyCurrentlyReading";
 import { useEffect, useState } from "react";
@@ -40,7 +41,7 @@ export default function HigherSelfSociety() {
 
   useEffect(() => {
     if (!mine) return;
-    setThemes(mine.themes ?? []);
+    setThemes(selectableSocietyThemes(mine.themes ?? []));
     setRhythm(mine.preferred_rhythm ?? "thursday_evening");
     // Old round answers shouldn't prefill the next-round book pick.
     const inNextRound = (mine as any).joined_round_key === "round-2";
@@ -109,7 +110,7 @@ export default function HigherSelfSociety() {
         <details open id="join" className="mt-8 text-left group"><summary className={`cursor-pointer list-none text-center text-xs uppercase tracking-[0.2em] ${gold}`}>Sign up for the next round</summary><div className="max-w-2xl mx-auto">
           
           <p className={`text-center mt-3 ${muted}`}>
-            Thursday, January 7 · 7:00–9:00 PM. Book recommendations are optional.
+            Thursday, January 7 · 7:00–9:00 PM. Nonfiction books only.
           </p>
 
           {!user ? (
@@ -143,7 +144,7 @@ export default function HigherSelfSociety() {
                 </p>
               )}
               <div>
-                <label className="font-serif text-xl">What would you love to read about?</label>
+                <label className="font-serif text-xl">What would you like to read about?</label>
                 <div className="mt-4 flex flex-wrap gap-2">
                   {SOCIETY_THEMES.map((t) => {
                     const on = themes.includes(t);
@@ -152,10 +153,11 @@ export default function HigherSelfSociety() {
                         type="button"
                         key={t}
                         onClick={() => toggle(t)}
+                        aria-pressed={on}
                         className={`px-4 py-2 text-sm border rounded-full transition-colors ${
                           on
-                            ? "bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] border-[hsl(var(--society-gold))]"
-                            : "border-[hsl(var(--society-line))] text-[hsl(var(--society-cream))] hover:border-[hsl(var(--society-gold))]"
+                            ? "bg-[hsl(var(--society-gold))] hover:bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] border-[hsl(var(--society-gold))]"
+                            : "bg-transparent hover:bg-[hsl(var(--society-surface))] border-[hsl(var(--society-line))] text-[hsl(var(--society-cream))] hover:border-[hsl(var(--society-gold))]"
                         }`}
                       >
                         {t}
@@ -171,8 +173,8 @@ export default function HigherSelfSociety() {
               </div>
 
               <div className="space-y-3">
-                <label className="font-serif text-xl block">Recommend a book (optional)</label>
-                <input className={field} value={book} maxLength={300} onChange={(e) => setBook(e.target.value)} placeholder="Title and author" />
+                <label htmlFor="society-book-recommendation" className="font-serif text-xl block">Other recommendations</label>
+                <input id="society-book-recommendation" className={field} value={book} maxLength={300} onChange={(e) => setBook(e.target.value)} placeholder="Nonfiction title and author (optional)" />
                 <textarea className={field} rows={3} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} placeholder="Why it stayed with you (optional)" />
               </div>
 
@@ -211,7 +213,7 @@ export default function HigherSelfSociety() {
           {[
             ["Monthly gathering", "One carefully chosen book, discussed by candlelight in an unhurried evening."],
             ["Members only", "Open to every Storm Wellness Club member. Founding and Diamond members may request a guest seat."],
-            ["How books are chosen", "Members may recommend titles. Storm Wellness Club chooses the book for each round."],
+            ["How books are chosen", "Members may recommend nonfiction titles. Storm Wellness Club chooses the book for each round."],
           ].map(([t, d]) => (
             <div key={t}>
               <h3 className={`font-serif text-2xl ${gold}`}>{t}</h3>

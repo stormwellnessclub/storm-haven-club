@@ -1,17 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
-
-export const SOCIETY_THEMES = [
-  "Philosophy & meaning",
-  "Personal growth",
-  "Women's stories",
-  "Wellness & the body",
-  "Spirituality",
-  "Literary fiction",
-  "Memoir",
-  "Leadership & purpose",
-];
+import { selectableSocietyThemes } from "@/lib/societyPreferences";
+export { SOCIETY_THEMES } from "@/lib/societyPreferences";
 
 export const SOCIETY_RHYTHMS = [
   { value: "thursday_evening", label: "Thursday evening · 7:00–9:00 PM" },
@@ -25,10 +16,11 @@ export function useMySocietyInterest() {
     queryKey: ["hss-mine", user?.id],
     enabled: !!user,
     queryFn: async () => {
+      if (!user) return null;
       const { data, error } = await supabase
         .from("higher_self_society_interest")
         .select("*")
-        .eq("user_id", user!.id)
+        .eq("user_id", user.id)
         .maybeSingle();
       if (error) throw error;
       return data;
@@ -62,7 +54,7 @@ export function useSubmitSocietyInterest() {
       guestName: string;
     }) => {
       const { data, error } = await supabase.rpc("submit_higher_self_society_interest", {
-        _themes: v.themes,
+        _themes: selectableSocietyThemes(v.themes),
         _preferred_rhythm: v.rhythm,
         _book_suggestion: v.book,
         _book_reason: v.reason,

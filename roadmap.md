@@ -1,5 +1,9 @@
 # Booking conversion roadmap
 
+## Society nonfiction choices and restrained colors
+- [x] Keep reading-topic choices with Other recommendations; exclude fiction from new selections without changing historical records. Eight isolated preference/signup tests pass.
+- [x] Replace the burgundy-dominant Society background with neutral ink; desktop/402px phone form and isolated member selection/save/read-back checked. No live records or messages changed.
+
 ## Higher Self Society simple next-round signup
 - [x] Reopen January round member sign-ups without reopening December RSVPs; live January event is open and selection pending.
 - [x] Remove active voting and voting wording; keep optional recommendations, original book list and historical vote records.
