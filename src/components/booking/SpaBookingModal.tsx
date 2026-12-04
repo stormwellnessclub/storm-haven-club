@@ -1022,9 +1022,9 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
               <div className="space-y-2"><Label htmlFor="spa-guest-phone">Mobile number</Label><Input id="spa-guest-phone" type="tel" autoComplete="tel" value={guestPhone} onChange={e=>setGuestPhone(e.target.value)} maxLength={30} required /></div>
               <SmsConsentCheckbox id="spa-guest-sms" checked={guestSms} onCheckedChange={setGuestSms} />
               <div className="space-y-2 rounded-md border border-border p-3">
-                <Label htmlFor="spa-guest-code" className="flex items-center gap-2"><Heart className="h-4 w-4 text-accent" />Gift card or voucher code (optional)</Label>
+                <Label htmlFor="spa-guest-code" className="flex items-center gap-2"><Heart className="h-4 w-4 text-accent" />Voucher or gift card (optional)</Label>
                 <Input id="spa-guest-code" placeholder="MOM-XXXXXX or STORM-XXXX-XXXX" value={guestCode} onChange={e=>{setGuestCode(e.target.value.toUpperCase());setGuestCodeError('');}} maxLength={40} className="font-mono tracking-wider" autoComplete="off" />
-                {guestCodeError ? <p role="alert" className="text-xs text-destructive">{guestCodeError}</p> : <p className="text-xs text-muted-foreground">Enter your Storm gift card or Mother's Day code here — not in the card number box. Your card is only charged for anything the code doesn't cover.</p>}
+                {guestCodeError ? <p role="alert" className="text-xs text-destructive">{guestCodeError}</p> : <p className="text-xs text-muted-foreground">Enter your voucher or gift card code here — not in the card number box. Your card is only charged for anything the code doesn't cover.</p>}
               </div>
             </section>
           )}
@@ -1033,7 +1033,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
           {user && <>
           <div className="rounded-md border p-3 space-y-2" style={{ borderColor: "#c9a86a", background: "#fdfaf3" }}>
             <Label className="flex items-center gap-2 text-sm" style={{ color: "#a17e3a" }}>
-              <Heart className="h-4 w-4" /> Mother's Day voucher or gift card
+              <Heart className="h-4 w-4" /> Voucher or gift card
             </Label>
             {appliedVoucher ? (
               <div className="flex items-center justify-between gap-2 p-2 rounded bg-emerald-50 border border-emerald-200">
@@ -1064,7 +1064,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                   <p className="text-xs text-destructive">{voucherError}</p>
                 )}
                 <p className="text-xs text-muted-foreground">
-                  Have a Mother's Day or Storm gift card code? Enter it here (not in the card number box) — your card is only charged for anything it doesn't cover.
+                  Have a voucher or gift card code? Enter it here (not in the card number box) — your card is only charged for anything it doesn't cover.
                 </p>
               </>
             )}
