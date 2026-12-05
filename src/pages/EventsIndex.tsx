@@ -74,10 +74,12 @@ export default function EventsIndex() {
 
   const featured = filtered[0] ?? null;
 
-  const gridEvents = useMemo(
-    () => filtered.filter((e) => !featured || (e.id ?? e.slug) !== (featured.id ?? featured.slug)),
-    [filtered, featured],
-  );
+  // Every upcoming event stays in the calendar so it never looks empty.
+  const gridEvents = filtered;
+  const isSociety = (e: EventDetailRecord) => !!e.slug?.startsWith("higher-self-society-");
+  // Voting was retired; hide legacy vote wording on older records.
+  const noVote = (t?: string | null) => (t && /vot/i.test(t) ? null : t);
+  const imageFor = (e: EventDetailRecord) => e.image_url || (isSociety(e) ? societyImg.url : supperClubImage.url);
 
   const eventLd = (events ?? []).map((e) =>
     buildEventLd({
@@ -135,8 +137,8 @@ export default function EventsIndex() {
 
       {/* 1 — Editorial hero */}
       <section className="relative bg-primary text-primary-foreground overflow-hidden">
-        <div className="grid lg:grid-cols-[1.05fr_1fr] min-h-[72vh]">
-          <div className="flex items-center px-6 md:px-14 lg:px-20 pt-32 pb-16 lg:py-32">
+        <div className="grid lg:grid-cols-[1.05fr_1fr] min-h-[60vh]">
+          <div className="flex items-center px-6 md:px-14 lg:px-20 pt-28 pb-14 lg:py-24">
             <div className="max-w-xl">
               <p className="text-[11px] md:text-xs uppercase tracking-[0.4em] text-[hsl(var(--gold-light))]">
                 Events &amp; Experiences
@@ -152,6 +154,14 @@ export default function EventsIndex() {
                 A curated calendar of experiences bringing wellness, culture, learning and
                 community together within the club.
               </p>
+              <div className="mt-9 flex flex-wrap gap-3">
+                <Button asChild size="lg" className="bg-[hsl(var(--gold-light))] text-primary hover:bg-[hsl(var(--gold))]">
+                  <a href="#event-listing">See the calendar</a>
+                </Button>
+                <Button asChild size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+                  <a href="#member-rituals">Member Rituals</a>
+                </Button>
+              </div>
             </div>
           </div>
           <div className="relative min-h-[46vh] lg:min-h-full">
@@ -167,7 +177,7 @@ export default function EventsIndex() {
 
       {/* 2 — Featured upcoming event, overlapping the hero */}
       {featured && (
-        <section className="relative z-10 -mt-12 lg:-mt-24 pb-4">
+        <section className="relative z-10 -mt-10 lg:-mt-16">
           <div className="container mx-auto px-6">
             <div className="grid lg:grid-cols-[1.15fr_1fr] bg-card shadow-[var(--shadow-elevated)] overflow-hidden">
               <button
@@ -176,15 +186,12 @@ export default function EventsIndex() {
                 className="group relative aspect-[16/10] lg:aspect-auto lg:min-h-[28rem] overflow-hidden"
                 aria-label={`View ${featured.title}`}
               >
-                {featured.image_url ? (
-                  <img
-                    src={featured.image_url}
-                    alt={featured.title}
-                    className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-primary" />
-                )}
+                <img
+                  src={imageFor(featured)}
+                  alt={featured.title}
+                  onError={(ev) => { ev.currentTarget.src = societyImg.url; }}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                />
                 <span className="absolute top-5 left-5 bg-background/95 px-4 py-2 text-[10px] uppercase tracking-[0.3em]">
                   Next at the club
                 </span>
@@ -196,9 +203,9 @@ export default function EventsIndex() {
                 <h2 className="font-serif text-3xl md:text-5xl leading-tight mt-5 text-primary">
                   {featured.title}
                 </h2>
-                {featured.subtitle && (
+                {noVote(featured.subtitle) && (
                   <p className="font-serif italic text-lg md:text-xl text-muted-foreground mt-2">
-                    {featured.subtitle}
+                    {noVote(featured.subtitle)}
                   </p>
                 )}
                 <p className="mt-6 text-sm uppercase tracking-[0.18em] text-foreground/75">
@@ -208,15 +215,24 @@ export default function EventsIndex() {
                     "EEEE, MMMM d · h:mm a",
                   )}
                 </p>
-                {featured.description && (
+                {isSociety(featured) ? (
+                  <p className="mt-5 text-muted-foreground leading-relaxed">
+                    Our monthly members&rsquo; reading circle — an evening of real conversation around a nonfiction book.
+                  </p>
+                ) : featured.description && (
                   <p className="mt-5 text-muted-foreground leading-relaxed">
                     {shortPreview(featured.description)}
                   </p>
                 )}
-                <div className="mt-8">
+                <div className="mt-8 flex flex-wrap items-center gap-5">
                   <Button size="lg" onClick={() => openEvent(featured)}>
                     View Event
                   </Button>
+                  {isSociety(featured) && (
+                    <Link to="/rituals/higher-self-society" className="text-xs uppercase tracking-[0.22em] text-accent underline-offset-4 hover:underline">
+                      About the Society
+                    </Link>
+                  )}
                 </div>
               </div>
             </div>
@@ -225,20 +241,7 @@ export default function EventsIndex() {
       )}
 
       {/* 3 — Calendar and event discovery */}
-      <section className="container mx-auto px-6 pt-16">
-        <Link to="/rituals/higher-self-society" className="society-theme group relative block overflow-hidden rounded-sm">
-          <img src={societyImg.url} alt="Shelves of leather-bound books" className="absolute inset-0 w-full h-full object-cover opacity-40 transition-transform duration-700 group-hover:scale-105" loading="lazy" />
-          <div className="absolute inset-0 bg-gradient-to-r from-[hsl(var(--society-bg))] via-[hsl(var(--society-bg)/0.8)] to-transparent" />
-          <div className="relative p-8 md:p-14 max-w-xl">
-            <p className="text-[11px] uppercase tracking-[0.35em] text-[hsl(var(--society-gold))]">New · Member Ritual</p>
-            <h2 className="font-serif text-4xl md:text-5xl mt-3">The Higher Self Society</h2>
-            <p className="mt-4 text-[hsl(var(--society-muted))]">A monthly reading circle for members, gathering one Thursday evening a month.</p>
-            <span className="inline-block mt-6 text-xs uppercase tracking-[0.25em] text-[hsl(var(--society-gold))]">See the current round →</span>
-          </div>
-        </Link>
-      </section>
-
-      <section id="event-listing" className="container mx-auto px-6 pt-16 md:pt-24 pb-20 scroll-mt-24">
+      <section id="event-listing" className="container mx-auto px-6 pt-16 md:pt-20 pb-16 md:pb-20 scroll-mt-24">
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-10">
             <p className="text-[11px] uppercase tracking-[0.35em] text-accent">The Calendar</p>
@@ -248,7 +251,7 @@ export default function EventsIndex() {
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-y border-border/70 py-4 mb-12">
-            <div className="flex gap-6 overflow-x-auto min-w-0 max-w-full -mx-6 px-6 pb-1 sm:mx-0 sm:px-0 sm:pb-0 [&>*]:shrink-0">
+            <div className="flex flex-wrap gap-x-6 gap-y-3">
               {(
                 [
                   ["all", "All Events"],
@@ -269,7 +272,7 @@ export default function EventsIndex() {
                 </button>
               ))}
             </div>
-            <div className="flex gap-4 [&>*]:shrink-0">
+            <div className="flex gap-4 [&>*]:shrink-0 sm:ml-auto">
               <button
                 onClick={() => setView("grid")}
                 className={`inline-flex items-center gap-2 text-xs uppercase tracking-[0.22em] pb-1 border-b-2 transition-colors ${
@@ -374,16 +377,13 @@ export default function EventsIndex() {
                   className="overflow-hidden border-0 rounded-none shadow-[var(--shadow-card)] hover:shadow-[var(--shadow-card-hover)] transition-shadow cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
                   <div className="relative aspect-[16/9] overflow-hidden bg-secondary/40">
-                    {event.image_url ? (
-                      <img
-                        src={event.image_url}
-                        alt={event.title}
-                        loading="lazy"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full bg-primary/90" />
-                    )}
+                    <img
+                      src={imageFor(event)}
+                      alt={event.title}
+                      loading="lazy"
+                      onError={(ev) => { ev.currentTarget.src = societyImg.url; }}
+                      className="w-full h-full object-cover"
+                    />
                     <div className="absolute top-4 left-4 bg-background/95 px-3 py-2 text-center">
                       <div className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
                         {formatInTimeZone(new Date(event.starts_at), CLUB_TZ, "MMM")}
@@ -399,8 +399,8 @@ export default function EventsIndex() {
                     </p>
                     <div>
                       <h3 className="font-serif text-2xl text-primary">{event.title}</h3>
-                      {event.subtitle && (
-                        <p className="font-serif italic text-muted-foreground">{event.subtitle}</p>
+                      {noVote(event.subtitle) && (
+                        <p className="font-serif italic text-muted-foreground">{noVote(event.subtitle)}</p>
                       )}
                     </div>
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -416,7 +416,7 @@ export default function EventsIndex() {
                         <MapPin className="h-4 w-4 text-accent" /> {event.venue}
                       </div>
                     )}
-                    {event.description && (
+                    {noVote(event.description) && (
                       <p className="text-sm text-muted-foreground line-clamp-2">
                         {shortPreview(event.description, 140)}
                       </p>
@@ -428,39 +428,21 @@ export default function EventsIndex() {
                 </Card>
               ))}
 
-              {/* Intentional composition when the calendar is light */}
-              <div
-                className={`bg-secondary/40 min-w-0 p-8 md:p-12 flex flex-col justify-center min-h-[18rem] ${
-                  gridEvents.length % 2 === 0 ? "md:col-span-2 md:items-start" : ""
-                }`}
-              >
-                <p className="text-[10px] uppercase tracking-[0.3em] text-accent">
-                  {filter === "open" ? "Open to all" : "Coming next"}
-                </p>
-                <h3 className="font-serif text-2xl md:text-3xl text-primary mt-4 leading-snug">
-                  {!featured
-                    ? "More experiences are being planned"
-                    : "New gatherings are added through the season"}
-                </h3>
-                <p className="mt-4 text-muted-foreground leading-relaxed">
-                  New gatherings are announced through the season — screenings, conversations,
-                  restorative evenings and seasonal rituals.
-                </p>
-                <div className="mt-7">
-                  <Button variant="outline" asChild className="h-auto whitespace-normal py-3 text-center">
-                    <Link to="/rituals">See what members experience</Link>
-                  </Button>
+              {gridEvents.length === 0 && (
+                <div className="md:col-span-2 bg-secondary/40 p-8 md:p-12 text-center">
+                  <h3 className="font-serif text-2xl md:text-3xl text-primary">More experiences are being planned</h3>
+                  <p className="mt-3 text-muted-foreground">New gatherings are added through the season — check back soon.</p>
                 </div>
-              </div>
+              )}
             </div>
           )}
         </div>
       </section>
 
       {/* 4 — Member Rituals editorial feature */}
-      <section className="bg-primary text-primary-foreground">
+      <section id="member-rituals" className="bg-primary text-primary-foreground scroll-mt-24">
         <div className="grid lg:grid-cols-2">
-          <div className="relative min-h-[18rem] lg:min-h-[34rem]">
+          <div className="relative min-h-[16rem] lg:min-h-[30rem]">
             <img
               src={supperClubImage.url}
               alt="A candlelit table set for an intimate members' dinner"
@@ -469,7 +451,7 @@ export default function EventsIndex() {
             />
             <div className="absolute inset-0 bg-gradient-to-t from-primary/70 to-transparent lg:bg-gradient-to-r lg:from-transparent lg:to-primary/60" />
           </div>
-          <div className="flex items-center px-6 md:px-14 lg:px-20 py-16 lg:py-24">
+          <div className="flex items-center px-6 md:px-14 lg:px-20 py-14 lg:py-20">
             <div className="max-w-xl">
               <p className="text-[11px] uppercase tracking-[0.35em] text-[hsl(var(--gold-light))]">
                 A Private Part of Membership
@@ -481,9 +463,8 @@ export default function EventsIndex() {
                 and make membership feel like more than access to the club.
               </p>
               <p className="mt-5 leading-relaxed text-primary-foreground/70">
-                From private screenings and book discussions to expert-led conversations,
-                restorative evenings and intimate dining experiences, Member Rituals create new
-                ways to participate in the Storm Wellness Club community.
+                Private screenings, book discussions, expert-led conversations, restorative
+                evenings and intimate dinners.
               </p>
               <div className="mt-9">
                 <Button
