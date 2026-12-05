@@ -1660,6 +1660,13 @@
       "when": 1796459324405,
       "tag": "0236_save_reapplications",
       "breakpoints": true
+    },
+    {
+      "idx": 237,
+      "version": "7",
+      "when": 1796474385887,
+      "tag": "0237_hss_round2_book_vote",
+      "breakpoints": true
     }
   ]
 }

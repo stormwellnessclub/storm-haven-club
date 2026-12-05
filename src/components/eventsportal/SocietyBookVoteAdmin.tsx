@@ -20,14 +20,14 @@ function downloadCsv(name: string, header: string[], rows: any[][]) {
   a.click();
 }
 
-export function SocietyBookVoteAdmin() {
-  const { data: tallies = [] } = useEventVoteTallies(SOCIETY_BOOK_VOTE_SLUG);
+export function SocietyBookVoteAdmin({ slug = SOCIETY_BOOK_VOTE_SLUG, bookKeys, showNextRound = true }: { slug?: string; bookKeys?: string[]; showNextRound?: boolean } = {}) {
+  const { data: tallies = [] } = useEventVoteTallies(slug);
   const { data: votes = [] } = useQuery({
-    queryKey: ["hss-book-votes-admin"],
+    queryKey: ["hss-book-votes-admin", slug],
     refetchInterval: 20000,
     queryFn: async () => {
       const { data, error } = await supabase.from("event_votes").select("user_id, option_key, updated_at")
-        .eq("event_slug", SOCIETY_BOOK_VOTE_SLUG).order("updated_at", { ascending: false });
+        .eq("event_slug", slug).order("updated_at", { ascending: false });
       if (error) throw error;
       const ids = (data ?? []).map((v) => v.user_id);
       const { data: roster } = ids.length
@@ -63,7 +63,8 @@ export function SocietyBookVoteAdmin() {
   const shown = nextRound.filter((r: any) => filter === "all" || (filter === "member") === r.isMember);
 
   const total = tallies[0]?.total_votes ?? 0;
-  const ranked = SOCIETY_BOOKS.map((b) => ({ ...b, n: tallies.find((t) => t.option_key === b.key)?.vote_count ?? 0 }))
+  const ballot = bookKeys ? SOCIETY_BOOKS.filter((b) => bookKeys.includes(b.key)) : SOCIETY_BOOKS;
+  const ranked = ballot.map((b) => ({ ...b, n: tallies.find((t) => t.option_key === b.key)?.vote_count ?? 0 }))
     .sort((a, b) => b.n - a.n);
 
   return (
@@ -72,7 +73,7 @@ export function SocietyBookVoteAdmin() {
         <CardHeader className="flex-row items-center justify-between space-y-0">
           <CardTitle className="text-sm">Book vote · {total} vote{total === 1 ? "" : "s"}</CardTitle>
           <Button size="sm" variant="outline" disabled={!votes.length}
-            onClick={() => downloadCsv("hss-book-votes.csv", ["Name", "Email", "Book", "Voted"],
+            onClick={() => downloadCsv(`${slug}.csv`, ["Name", "Email", "Book", "Voted"],
               votes.map((v: any) => [v.name, v.email, titleOf(v.option_key), v.updated_at]))}>Export CSV</Button>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
@@ -93,7 +94,7 @@ export function SocietyBookVoteAdmin() {
           </div>
         </CardContent>
       </Card>
-      <Card>
+      {showNextRound && <Card>
         <CardHeader className="flex-row items-center justify-between space-y-0 gap-2 flex-wrap">
           <CardTitle className="text-sm">Next round list · {shown.length}</CardTitle>
           <div className="flex gap-1">
@@ -119,7 +120,7 @@ export function SocietyBookVoteAdmin() {
             </div>
           ))}
         </CardContent>
-      </Card>
+      </Card>}
     </div>
   );
 }

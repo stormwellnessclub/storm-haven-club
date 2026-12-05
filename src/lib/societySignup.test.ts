@@ -23,3 +23,13 @@ test("closed December replies and elapsed gatherings stay closed", () => {
 test("book voting cannot open even before its former deadline", () => {
   assert.equal(isBookVoteOpen(new Date("2026-10-01")), false);
 });
+import { isRound2VoteOpen, ROUND2_BALLOT_KEYS, SOCIETY_BOOKS } from "./societyBooks";
+test("January vote is open through 11:59 PM Detroit on Dec 18 and closed after", () => {
+  assert.equal(isRound2VoteOpen(new Date("2026-12-19T04:59:00Z")), true);
+  assert.equal(isRound2VoteOpen(new Date("2026-12-19T05:00:00Z")), false);
+});
+test("January ballot lists the 7 new books first, then the 3 returning picks, each with pages", () => {
+  assert.deepEqual(ROUND2_BALLOT_KEYS.slice(0, 1), ["power_of_now"]);
+  assert.deepEqual(ROUND2_BALLOT_KEYS.slice(7), ["breaking_the_habit", "atomic_habits", "mountain_is_you"]);
+  for (const k of ROUND2_BALLOT_KEYS) assert.ok(SOCIETY_BOOKS.find((b) => b.key === k)?.pages, k);
+});

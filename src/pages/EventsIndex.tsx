@@ -161,6 +161,9 @@ export default function EventsIndex() {
                 <Button asChild size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
                   <a href="#member-rituals">Member Rituals</a>
                 </Button>
+                <Button asChild size="lg" variant="outline" className="bg-transparent border-primary-foreground/40 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
+                  <Link to="/rituals/higher-self-society#next-round">Join the January 7 gathering</Link>
+                </Button>
               </div>
             </div>
           </div>
