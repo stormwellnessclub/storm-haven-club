@@ -12,3 +12,15 @@ it("selects only the December 31 special session", () => {
 it("leaves every other class unchanged, including other December 31 classes", () => {
   expect(classSessionPresentation({ ...ride, id: "another-class" })).toBeNull();
 });
+
+it("selects the Mat Sculpt finale only on December 31", () => {
+  const sculpt = { id: "ab437f88-083b-487d-a7cf-bf83360f731d", session_date: "2026-12-31" };
+  expect(classSessionPresentation(sculpt)?.category).toBe("aerobics");
+  expect(classSessionPresentation({ ...sculpt, session_date: "2027-01-07" })).toBeNull();
+});
+
+it("keeps cycling and Mat Sculpt separate for class display", () => {
+  expect(classSessionPresentation(ride)?.category).toBe("cycling");
+  expect(classSessionPresentation(ride)?.theme).toBe("spin");
+  expect(classSessionPresentation({ ...ride, id: "ab437f88-083b-487d-a7cf-bf83360f731d" })?.theme).toBe("sculpt");
+});

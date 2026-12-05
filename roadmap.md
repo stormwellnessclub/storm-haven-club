@@ -1,5 +1,10 @@
 # Booking conversion roadmap
 
+## December 31 Mat Sculpt finale
+- [x] Add Storm's one-time 11 AM Mat Sculpt class using its existing 50-minute length, 10 spots and Aerobics Studio, with the owner's year-end copy; saved schedule/session verified and no overlapping class or PT appointment found.
+- [x] Give only this class a festive jade-and-champagne theme; preserve the cycling finale and other classes.
+- [x] Verify saved class, public booking/details and phone/desktop appearance without booking clients or sending messages; six tests pass, full copy and correct 11 AM/Storm/December 31 booking entry checked, no browser errors, preview build OK. Publish needed for new title/colors on live website.
+
 ## December 31 cycling class
 - [x] Apply the owner's Final Spin-Down title and full description only to the December 31 session, including its booking details.
 - [x] Verify the isolated New Year's Eve card on desktop and phone and test that other sessions remain unchanged; four tests pass, live public card/details show the full owner copy and exactly one themed session, with no browser errors or client records changed.

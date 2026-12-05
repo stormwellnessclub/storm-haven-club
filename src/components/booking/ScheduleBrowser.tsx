@@ -9,7 +9,7 @@ import {
 import { isSessionFinishedToday } from "@/lib/classSessionFilters";
 import {
   ChevronLeft, ChevronRight, Clock, Users, Flame, Snowflake, Heart,
-  CircleDot, Bike, Activity, CalendarDays, CalendarIcon, MapPin, Info, Crown, Star,
+  CircleDot, Bike, Activity, CalendarDays, CalendarIcon, MapPin, Info, Crown, Star, Sparkles,
 } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -590,7 +590,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                         {daySessions.map((session) => {
                           const ct = session.class_types;
                           const presentation = classSessionPresentation(session);
-                          const config = categoryConfig[presentation ? "cycling" : ct.category] || { icon: Activity, label: ct.category, color: "bg-muted text-muted-foreground" };
+                          const config = categoryConfig[presentation?.category ?? ct.category] || { icon: Activity, label: ct.category, color: "bg-muted text-muted-foreground" };
                           const Icon = config.icon;
                           const spotsLeft = session.max_capacity - session.current_enrollment;
                           const isFull = spotsLeft <= 0;
@@ -606,7 +606,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                           return (
                             <article
                               key={session.id}
-                              className={`card-luxury p-4 flex flex-col cursor-pointer hover:shadow-md transition-shadow ${presentation ? "final-spin-card" : ""}`}
+                              className={`card-luxury p-4 flex flex-col cursor-pointer hover:shadow-md transition-shadow ${presentation ? "final-spin-card" : ""} ${presentation?.theme === "sculpt" ? "finale-sculpt-card" : ""}`}
                               onClick={openDetails}
                               role="button"
                               tabIndex={0}
@@ -625,7 +625,11 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                                   </div>
                                   <div className="flex items-center justify-between mt-3">
                                     <span className="font-serif text-3xl leading-none">2026 <span className="text-lg">→</span> 2027</span>
-                                    <Bike className="h-9 w-9" strokeWidth={1.25} aria-hidden="true" />
+                                    {presentation.theme === "sculpt" ? (
+                                      <Sparkles className="h-9 w-9" strokeWidth={1.25} aria-hidden="true" />
+                                    ) : (
+                                      <Bike className="h-9 w-9" strokeWidth={1.25} aria-hidden="true" />
+                                    )}
                                   </div>
                                 </div>
                               )}
@@ -736,7 +740,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                                   </Badge>
                                 )}
                                 <Badge variant="outline" className="text-[10px]">
-                                  {config.label}
+                                  {presentation?.categoryLabel ?? config.label}
                                 </Badge>
                                 {!presentation && ct.category !== "cycling" && (
                                   ct.is_heated ? (

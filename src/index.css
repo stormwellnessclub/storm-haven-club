@@ -70,6 +70,11 @@
     --final-spin-muted: 38 22% 78%;
     --final-spin-gold: 40 49% 68%;
     --final-spin-line: 38 28% 37%;
+    --finale-sculpt-surface: 158 34% 18%;
+    --finale-sculpt-ink: 45 47% 94%;
+    --finale-sculpt-muted: 150 22% 83%;
+    --finale-sculpt-accent: 147 35% 79%;
+    --finale-sculpt-line: 147 25% 48%;
 
     /* Gradients using brand colors */
     --gradient-gold: linear-gradient(135deg, hsl(38 45% 58%), hsl(38 50% 70%));
@@ -216,6 +221,19 @@
   .final-spin-card .inline-flex.rounded-full {
     background: hsl(var(--final-spin-gold) / 0.14);
     color: hsl(var(--final-spin-ink));
+  }
+
+  .finale-sculpt-card {
+    --final-spin-surface: var(--finale-sculpt-surface);
+    --final-spin-ink: var(--finale-sculpt-ink);
+    --final-spin-muted: var(--finale-sculpt-muted);
+    --final-spin-gold: var(--finale-sculpt-accent);
+    --final-spin-line: var(--finale-sculpt-line);
+  }
+
+  .finale-sculpt-card .final-spin-banner {
+    background: hsl(var(--finale-sculpt-accent));
+    border-bottom-color: hsl(var(--gold-light));
   }
 
   /* ========================================
