@@ -6,6 +6,7 @@ import { ROUND2_BOOK_VOTE_SLUG, isRound2VoteOpen, SOCIETY_BOOKS } from "@/lib/so
 import { useMyEventVote } from "@/hooks/useEventVote";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { SocietyRsvp } from "@/components/society/SocietyRsvp";
 import { SocietyCurrentlyReading, SocietyNextRound, useSocietyRounds, gatheringWhen, bookFor } from "@/components/society/SocietyCurrentlyReading";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
@@ -47,6 +48,23 @@ export default function HigherSelfSociety() {
     const t = window.setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
     return () => window.clearTimeout(t);
   }, []);
+  const onList = !!mine && (mine as any).status !== "removed";
+  const canVote = !!user && canJoinSociety(membership) ;
+  const [savingVote, setSavingVote] = useState(false);
+  const saveVote = async () => {
+    if (!user || !vote) return;
+    setSavingVote(true);
+    try { await upsertVote(user.id); toast.success("Your vote is saved"); }
+    catch (err: any) { toast.error(err?.message || "Your vote didn't save. Please try again."); }
+    finally { setSavingVote(false); }
+  };
+  const upsertVote = async (uid: string) => {
+    const { error } = await supabase.from("event_votes").upsert(
+      { event_slug: ROUND2_BOOK_VOTE_SLUG, user_id: uid, option_key: vote, voter_type: "member" },
+      { onConflict: "event_slug,user_id" });
+    if (error) throw error;
+    qc.invalidateQueries({ queryKey: ["my-event-vote", ROUND2_BOOK_VOTE_SLUG] });
+  };
   const votedTitle = SOCIETY_BOOKS.find((b) => b.key === (myVote as any)?.option_key)?.title;
 
   const [themes, setThemes] = useState<string[]>([]);
@@ -89,13 +107,7 @@ export default function HigherSelfSociety() {
     }
     try {
       await submit.mutateAsync({ themes, rhythm, book, reason, guest, guestName });
-      if (vote && voteOpen && vote !== (myVote as any)?.option_key) {
-        const { error } = await supabase.from("event_votes").upsert(
-          { event_slug: ROUND2_BOOK_VOTE_SLUG, user_id: user.id, option_key: vote, voter_type: "member" },
-          { onConflict: "event_slug,user_id" });
-        if (error) throw error;
-        qc.invalidateQueries({ queryKey: ["my-event-vote", ROUND2_BOOK_VOTE_SLUG] });
-      }
+      if (vote && voteOpen && vote !== (myVote as any)?.option_key) await upsertVote(user.id);
       toast.success((mine as any)?.joined_round_key === "round-2" ? "Your preferences are updated." : "You're on the list for the next round.");
     } catch (err: any) {
       toast.error(err?.message || "We couldn't save that. Please try again.");
@@ -130,17 +142,29 @@ export default function HigherSelfSociety() {
 
         <SocietyCurrentlyReading />
         <SocietyNextRound>
-        {/* Form or access message */}
-        <details open id="join" className="mt-8 text-left group"><summary className={`cursor-pointer list-none text-center text-xs uppercase tracking-[0.2em] ${gold}`}>Sign up for the next round</summary><div className="max-w-2xl mx-auto">
-          
-          <p className={`text-center mt-3 ${muted}`}>
-            Thursday, January 14 · 7:00–9:00 PM. Nonfiction books only.
-          </p>
+        {/* House rules, ballot, then the member's action */}
+        <div id="join" className="mt-8 text-left max-w-2xl mx-auto">
+          <div className="border border-[hsl(var(--society-line)/0.6)] p-6 rounded-sm">
+            <p className={`text-xs uppercase tracking-[0.2em] ${gold}`}>How it works</p>
+            <ul className={`mt-3 space-y-2 text-sm leading-relaxed ${muted}`}>
+              <li><span className="text-[hsl(var(--society-cream))]">Join once.</span> You stay on the list for every monthly gathering. No need to sign up again.</li>
+              <li><span className="text-[hsl(var(--society-cream))]">Skipping a month?</span> Tap "Can't make it" for that gathering so your seat goes to another member.</li>
+              <li><span className="text-[hsl(var(--society-cream))]">Vote for the next book</span> before voting closes. Nonfiction only.</li>
+            </ul>
+          </div>
+
+          <div className="mt-10">
+            <p className="font-serif text-2xl text-center">Vote for the book we'll read</p>
+            <p className={`mt-2 text-sm text-center ${muted}`}>
+              {voteOpen ? "Pick one. Voting closes Friday, December 11 at 11:59 PM." : "Voting is closed."}
+            </p>
+            <div className="mt-4"><SocietyRound2Ballot value={vote} onChange={setVote} disabled={!voteOpen || !canVote} /></div>
+          </div>
 
           {!user ? (
             <AccessPanel
               title="Reserved for members"
-              body="Sign in to your Storm Wellness Club member account to join the next round."
+              body="Sign in to your Storm Wellness Club member account to join and vote."
               cta={{ to: "/auth?redirect=/rituals/higher-self-society", label: "Sign in" }}
               secondary={{ to: "/memberships", label: "Explore membership" }}
             />
@@ -153,63 +177,32 @@ export default function HigherSelfSociety() {
               cta={{ to: "/memberships", label: "Explore membership" }}
               secondary={{ to: "/apply", label: "Apply" }}
             />
-          ) : societySignupsClosed(rounds.signupRound) ? (
-            <p className={`text-center mt-10 ${muted}`}>
-              Sign-ups are closed for this round.
-            </p>
-          ) : (
-            <form
-              onSubmit={onSubmit}
-              className="mt-10 space-y-8 bg-[hsl(var(--society-surface))] border border-[hsl(var(--society-line)/0.6)] p-8 rounded-sm"
-            >
-              {mine && (
-                <p className={`text-sm ${gold}`}>
-                  {(mine as any)?.joined_round_key === "round-2"
-                    ? `You're in for January 14.${votedTitle ? ` Your vote: ${votedTitle}.` : ""}`
-                    : "You're on the Higher Self Society list. Add or update your next-round sign-up below."}
-                </p>
+          ) : onList ? (
+            <div className="mt-8 space-y-6 bg-[hsl(var(--society-surface))] border border-[hsl(var(--society-line)/0.6)] p-8 rounded-sm text-center">
+              <p className="font-serif text-xl">You're on the list for Thursday, January 14.</p>
+              {votedTitle && <p className={`text-sm ${gold}`}>Your vote: {votedTitle}</p>}
+              {voteOpen && (
+                <Button type="button" disabled={!vote || vote === (myVote as any)?.option_key || savingVote} onClick={saveVote}
+                  className="w-full py-4 uppercase tracking-[0.25em] text-sm bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] hover:opacity-90 disabled:opacity-50">
+                  {savingVote ? "Saving…" : votedTitle ? "Change my vote" : "Save my vote"}
+                </Button>
               )}
-              <div>
-                <label className="font-serif text-xl">What would you like to read about?</label>
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {SOCIETY_THEMES.map((t) => {
-                    const on = themes.includes(t);
-                    return (
-                      <Button
-                        type="button"
-                        key={t}
-                        onClick={() => toggle(t)}
-                        aria-pressed={on}
-                        className={`px-4 py-2 text-sm border rounded-full transition-colors ${
-                          on
-                            ? "bg-[hsl(var(--society-gold))] hover:bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] border-[hsl(var(--society-gold))]"
-                            : "bg-transparent hover:bg-[hsl(var(--society-surface))] border-[hsl(var(--society-line))] text-[hsl(var(--society-cream))] hover:border-[hsl(var(--society-gold))]"
-                        }`}
-                      >
-                        {t}
-                      </Button>
-                    );
-                  })}
+              {rounds.signupRound && (
+                <div>
+                  <p className={`text-sm ${muted}`}>Can't make January? Let us know so your seat goes to another member.</p>
+                  <SocietyRsvp eventId={rounds.signupRound.id} />
                 </div>
-              </div>
-
-              <div>
-                <p className="font-serif text-xl">When we meet</p>
-                <p className={`mt-2 ${muted}`}>One Thursday evening a month, 7:00–9:00 PM.</p>
-              </div>
-
-              <div>
-                <p className="font-serif text-xl">Vote for the book we'll read</p>
-                <p className={`mt-2 text-sm ${muted}`}>
-                  {voteOpen ? "Pick one. Voting closes Friday, December 11 at 11:59 PM." : "Voting is closed."}
-                </p>
-                <div className="mt-4"><SocietyRound2Ballot value={vote} onChange={setVote} disabled={!voteOpen} /></div>
-              </div>
-
+              )}
+            </div>
+          ) : societySignupsClosed(rounds.signupRound) ? (
+            <p className={`text-center mt-10 ${muted}`}>Sign-ups are closed for this round.</p>
+          ) : (
+            <form onSubmit={onSubmit}
+              className="mt-8 space-y-8 bg-[hsl(var(--society-surface))] border border-[hsl(var(--society-line)/0.6)] p-8 rounded-sm">
+              <p className={`text-sm ${muted}`}>Pick a book above, then join. You'll stay on the list for every month after this.</p>
               <div className="space-y-3">
                 <label htmlFor="society-book-recommendation" className="font-serif text-xl block">Other recommendations</label>
                 <input id="society-book-recommendation" className={field} value={book} maxLength={300} onChange={(e) => setBook(e.target.value)} placeholder="Nonfiction title and author (optional)" />
-                <textarea className={field} rows={3} value={reason} maxLength={1000} onChange={(e) => setReason(e.target.value)} placeholder="Why it stayed with you (optional)" />
               </div>
 
               {guestAllowed && (
@@ -224,22 +217,16 @@ export default function HigherSelfSociety() {
                   {guest && (
                     <input className={field} value={guestName} maxLength={120} onChange={(e) => setGuestName(e.target.value)} placeholder="Guest's name" />
                   )}
-                  {mine?.guest_status && mine.guest_status !== "none" && (
-                    <p className={`text-sm ${gold}`}>Guest request: {mine.guest_status}</p>
-                  )}
                 </div>
               )}
 
-              <Button
-                type="submit"
-                disabled={submit.isPending}
-                className="w-full py-4 uppercase tracking-[0.25em] text-sm bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] hover:opacity-90 disabled:opacity-50"
-              >
-                {submit.isPending ? "Saving…" : mine ? (mine as any).joined_round_key === "round-2" ? "Update my sign-up" : "Join & vote" : "Join & vote"}
+              <Button type="submit" disabled={submit.isPending}
+                className="w-full py-4 uppercase tracking-[0.25em] text-sm bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] hover:opacity-90 disabled:opacity-50">
+                {submit.isPending ? "Saving…" : "Join & vote"}
               </Button>
             </form>
           )}
-        </div></details>
+        </div>
         </SocietyNextRound>
 
         {/* About the Society */}
@@ -247,7 +234,7 @@ export default function HigherSelfSociety() {
           {[
             ["Monthly gathering", "One carefully chosen book, discussed by candlelight in an unhurried evening."],
             ["Members only", "Open to every Storm Wellness Club member. Founding and Diamond members may request a guest seat."],
-            ["How books are chosen", "Members may recommend nonfiction titles. Storm Wellness Club chooses the book for each round."],
+            ["How books are chosen", "Members vote on a nonfiction ballot and can recommend titles. Storm Wellness Club confirms the book for each round."],
           ].map(([t, d]) => (
             <div key={t}>
               <h3 className={`font-serif text-2xl ${gold}`}>{t}</h3>

@@ -71,3 +71,11 @@ test("the Dec 3 breakdown adds up: roster = going + maybe + can't + not answered
   expect(s.guestsGoing).toBe(1);
   expect(s.totalGoing).toBe(4);
 });
+test("members who joined an earlier round stay on later rounds without rejoining; a skipped month shows as can't", () => {
+  const roster = [{ user_id: "a", full_name: "A", joined_round_key: null }, { user_id: "b", full_name: "B", joined_round_key: "round-2" }];
+  const r2 = buildRoundAttendance("round-2", roster, [{ user_id: "a", response: "no" }], []);
+  expect(r2.filter((r) => r.onRoster).length).toBe(2);
+  expect(r2.find((r) => r.key === "u:a")?.status).toBe("no");
+  const r1 = buildRoundAttendance("round-1", roster, [], []);
+  expect(r1.filter((r) => r.onRoster).map((r) => r.key)).toEqual(["u:a"]);
+});

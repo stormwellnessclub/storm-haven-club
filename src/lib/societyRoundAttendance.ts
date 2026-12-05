@@ -10,6 +10,9 @@ type Spot = { user_id?: string | null; name?: string | null; email?: string | nu
 
 export const FIRST_ROUND = "round-1";
 export const roundOfInterest = (i: Interest) => i.joined_round_key || FIRST_ROUND;
+const roundNo = (k: string) => Number(/(\d+)$/.exec(k)?.[1] ?? 0);
+/** Join once: a member stays on every later round's list; "Can't make it" marks a skipped month. */
+export const inRoundRoster = (i: Interest, roundKey: string) => roundNo(roundOfInterest(i)) <= roundNo(roundKey);
 
 export function buildRoundAttendance(roundKey: string, roster: Interest[], rsvps: Rsvp[], spots: Spot[]): AttendanceRow[] {
   const rows = new Map<string, AttendanceRow>();
@@ -35,7 +38,7 @@ export function buildRoundAttendance(roundKey: string, roster: Interest[], rsvps
     const k = i.user_id || i.email?.toLowerCase() || "";
     roundsByUser.set(k, [...(roundsByUser.get(k) ?? []), r]);
   });
-  roster.filter((i) => roundOfInterest(i) === roundKey).forEach((i) => {
+  roster.filter((i) => inRoundRoster(i, roundKey)).forEach((i) => {
     upsert(i.user_id, i.email, { name: i.full_name || i.email || "Member", email: i.email ?? null, phone: i.phone ?? null, status: "none" }).onRoster = true;
   });
   const answered = new Set<string>();
