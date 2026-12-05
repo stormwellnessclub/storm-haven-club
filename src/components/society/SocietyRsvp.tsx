@@ -113,10 +113,11 @@ export function SocietyRsvp({ eventId, compact = false, allowDismiss = false }: 
       <div className="mt-3 flex flex-wrap gap-2">
         {OPTIONS.map((o) => (
           <Button variant="outline" key={o.value} type="button" disabled={save.isPending || deadlinePending || deadlineError}
+            aria-pressed={current === o.value}
             onClick={(e) => { stop(e); save.mutate({ eventId, response: o.value }, { onSuccess: () => setEditing(false) }); }}
-            className={`px-4 py-2 rounded-sm border text-sm transition-colors ${current === o.value
+            className={`px-4 py-2 rounded-sm border text-sm transition-colors hover:bg-[hsl(var(--society-gold))] hover:text-[hsl(var(--society-bg))] focus-visible:ring-[hsl(var(--society-gold))] ${current === o.value
               ? "bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] border-[hsl(var(--society-gold))]"
-              : "border-[hsl(var(--society-line))] hover:border-[hsl(var(--society-gold))]"}`}>
+              : "bg-transparent text-[hsl(var(--society-cream))] border-[hsl(var(--society-line))] hover:border-[hsl(var(--society-gold))]"}`}>
             {o.label}
           </Button>
         ))}
