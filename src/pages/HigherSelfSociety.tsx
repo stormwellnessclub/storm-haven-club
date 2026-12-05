@@ -123,7 +123,7 @@ export default function HigherSelfSociety() {
             {statusLine && <p className={`mt-6 text-sm ${gold}`}>{statusLine}</p>}
             <a href="#next-round"
               className="inline-block mt-6 px-6 py-3 uppercase tracking-[0.2em] text-xs bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))]">
-              Join the January 7 gathering &amp; vote
+              Join the January 14 gathering &amp; vote
             </a>
           </div>
         </section>
@@ -134,7 +134,7 @@ export default function HigherSelfSociety() {
         <details open id="join" className="mt-8 text-left group"><summary className={`cursor-pointer list-none text-center text-xs uppercase tracking-[0.2em] ${gold}`}>Sign up for the next round</summary><div className="max-w-2xl mx-auto">
           
           <p className={`text-center mt-3 ${muted}`}>
-            Thursday, January 7 · 7:00–9:00 PM. Nonfiction books only.
+            Thursday, January 14 · 7:00–9:00 PM. Nonfiction books only.
           </p>
 
           {!user ? (
@@ -165,7 +165,7 @@ export default function HigherSelfSociety() {
               {mine && (
                 <p className={`text-sm ${gold}`}>
                   {(mine as any)?.joined_round_key === "round-2"
-                    ? `You're in for January 7.${votedTitle ? ` Your vote: ${votedTitle}.` : ""}`
+                    ? `You're in for January 14.${votedTitle ? ` Your vote: ${votedTitle}.` : ""}`
                     : "You're on the Higher Self Society list. Add or update your next-round sign-up below."}
                 </p>
               )}
@@ -201,7 +201,7 @@ export default function HigherSelfSociety() {
               <div>
                 <p className="font-serif text-xl">Vote for the book we'll read</p>
                 <p className={`mt-2 text-sm ${muted}`}>
-                  {voteOpen ? "Pick one. Voting closes Friday, December 18 at 11:59 PM." : "Voting is closed."}
+                  {voteOpen ? "Pick one. Voting closes Friday, December 11 at 11:59 PM." : "Voting is closed."}
                 </p>
                 <div className="mt-4"><SocietyRound2Ballot value={vote} onChange={setVote} disabled={!voteOpen} /></div>
               </div>

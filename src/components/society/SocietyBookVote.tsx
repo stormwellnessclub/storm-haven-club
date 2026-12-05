@@ -18,7 +18,7 @@ export function SocietyBookVote() {
   );
 }
 
-/** January 7 ballot: cover, author, page count and description, one choice. */
+/** January 14 ballot: cover, author, page count and description, one choice. */
 export function SocietyRound2Ballot({ value, onChange, disabled }: { value: string; onChange: (k: string) => void; disabled?: boolean }) {
   const pick = (keys: string[]) => keys.map((k) => SOCIETY_BOOKS.find((b) => b.key === k)).filter(Boolean) as typeof SOCIETY_BOOKS;
   const row = (book: (typeof SOCIETY_BOOKS)[number]) => {

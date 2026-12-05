@@ -97,7 +97,7 @@ export default function EventsPortalSociety() {
         </TabsContent>
 
         <TabsContent value={SOCIETY_ROUNDS[1].key}>
-          <p className="text-sm text-muted-foreground mb-4">Sign-ups are open. Members vote on the ballot until Friday, December 18 at 11:59 PM; you pick the final book. Meeting: {SOCIETY_ROUNDS[1].meetingLabel}.</p>
+          <p className="text-sm text-muted-foreground mb-4">Sign-ups are open. Members vote on the ballot until Friday, December 11 at 11:59 PM; you pick the final book. Meeting: {SOCIETY_ROUNDS[1].meetingLabel}.</p>
           <SocietyBookVoteAdmin slug={ROUND2_BOOK_VOTE_SLUG} bookKeys={ROUND2_BALLOT_KEYS} showNextRound={false} />
           <SocietyRsvpAdmin round={SOCIETY_ROUNDS[1]} />
           <SocietyRoundSignups rows={rows} roundKey={SOCIETY_ROUNDS[1].key} roundLabel={SOCIETY_ROUNDS[1].label} />

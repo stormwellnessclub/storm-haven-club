@@ -1667,6 +1667,13 @@
       "when": 1796474385887,
       "tag": "0237_hss_round2_book_vote",
       "breakpoints": true
+    },
+    {
+      "idx": 238,
+      "version": "7",
+      "when": 1796475967714,
+      "tag": "0238_hss_round2_vote_closes_dec11",
+      "breakpoints": true
     }
   ]
 }

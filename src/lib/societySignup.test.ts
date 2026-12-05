@@ -24,9 +24,9 @@ test("book voting cannot open even before its former deadline", () => {
   assert.equal(isBookVoteOpen(new Date("2026-10-01")), false);
 });
 import { isRound2VoteOpen, ROUND2_BALLOT_KEYS, SOCIETY_BOOKS } from "./societyBooks";
-test("January vote is open through 11:59 PM Detroit on Dec 18 and closed after", () => {
-  assert.equal(isRound2VoteOpen(new Date("2026-12-19T04:59:00Z")), true);
-  assert.equal(isRound2VoteOpen(new Date("2026-12-19T05:00:00Z")), false);
+test("January vote is open through 11:59 PM Detroit on Dec 11 and closed after", () => {
+  assert.equal(isRound2VoteOpen(new Date("2026-12-12T04:59:00Z")), true);
+  assert.equal(isRound2VoteOpen(new Date("2026-12-12T05:00:00Z")), false);
 });
 test("January ballot lists the 7 new books first, then the 3 returning picks, each with pages", () => {
   assert.deepEqual(ROUND2_BALLOT_KEYS.slice(0, 1), ["power_of_now"]);

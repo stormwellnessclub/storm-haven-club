@@ -5,9 +5,9 @@ export const SOCIETY_BOOK_VOTE_CLOSES_AT = new Date("2026-10-24T03:59:59Z");
 /** Round 1 vote is closed; kept for history. */
 export const isBookVoteOpen = (_now: Date = new Date()) => false;
 
-/** January 7 round ballot. Closes 11:59:59 PM Detroit time, Friday Dec 18, 2026 (EST, UTC-5). Mirrored in event_votes policy. */
+/** January 14 round ballot. Closes 11:59:59 PM Detroit time, Friday Dec 11, 2026 (EST, UTC-5). Mirrored in event_votes policy. */
 export const ROUND2_BOOK_VOTE_SLUG = "hss-book-vote-2027-01";
-export const ROUND2_BOOK_VOTE_CLOSES_AT = new Date("2026-12-19T04:59:59Z");
+export const ROUND2_BOOK_VOTE_CLOSES_AT = new Date("2026-12-12T04:59:59Z");
 export const isRound2VoteOpen = (now: Date = new Date()) => now < ROUND2_BOOK_VOTE_CLOSES_AT;
 /** New books first, then picks from the previous list. */
 export const ROUND2_NEW_BOOK_KEYS = ["power_of_now", "the_one_thing", "the_alchemist", "seven_habits", "four_agreements", "dopamine_nation", "pivot_year"];
@@ -73,8 +73,8 @@ export interface SocietyRound {
 export const SOCIETY_ROUNDS: SocietyRound[] = [
   { key: "round-1", label: "Round 1: The 48 Laws of Power", bookKey: "48_laws_of_power",
     meetingLabel: "Thursday, December 3 · 7:00–9:00 PM", meetingAt: "2026-12-04T00:00:00Z" },
-  { key: "round-2", label: "Round 2: January", meetingLabel: "Thursday, January 7 · 7:00–9:00 PM",
-    meetingAt: "2027-01-08T00:00:00Z" },
+  { key: "round-2", label: "Round 2: January", meetingLabel: "Thursday, January 14 · 7:00–9:00 PM",
+    meetingAt: "2027-01-15T00:00:00Z" },
 ];
 export const CURRENT_ROUND = SOCIETY_ROUNDS[0];
 export const NEXT_ROUND = SOCIETY_ROUNDS[1];
