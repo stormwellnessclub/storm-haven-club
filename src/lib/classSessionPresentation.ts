@@ -15,7 +15,7 @@ export function classSessionPresentation(session: { id: string; session_date: st
   if (session.id !== FINAL_SPIN_SESSION_ID || session.session_date !== "2026-12-31") return null;
   return {
     name: "The Final Spin-Down",
-    description: "Close out 2026 in the saddle with our ultimate New Year’s Eve indoor cycle session. Packed with the biggest tracks of the year, steep resistance climbs, and high-speed sprints, this high-output ride is built to leave everything on the bike before 2027 begins. Clip in, ride with the pack, and earn your night out.",
+    description: "Close out 2026 in the saddle with our ultimate New Year’s Eve indoor cycle session. Packed with the biggest tracks of the year, steep resistance climbs, and high-speed sprints, this high-output ride is built to leave everything on the bike before 2027 begins. Clip in, ride with the pack, and earn your night out. Stick around afterward for complimentary wellness shots as we send off 2026 feeling energized, clear-headed, and centered for the new year.",
     categoryLabel: "Cycling",
     category: "cycling",
     theme: "spin",
