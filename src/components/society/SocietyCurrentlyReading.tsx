@@ -59,7 +59,7 @@ export function SocietyNextRound({ children }: { children?: React.ReactNode }) {
       <h2 className="font-serif text-3xl mt-4">{b ? b.title : "Book not yet selected"}</h2>
       <p className="mt-3">{gatheringWhen(next)}</p>
       <p className={`mt-3 text-sm leading-relaxed ${muted}`}>
-        {b ? "The book has been chosen." : "The book will be announced by Storm Wellness Club. Recommendations are welcome."}
+        {b ? "The book has been chosen." : "Members vote for the book below."}
       </p>
       {children}
     </section>
