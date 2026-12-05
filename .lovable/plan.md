@@ -1,15 +1,17 @@
-# Restore Klaudia's Monday hours for clients
+# Delete paused cycling classes
 
 ## What I found
-- Klaudia's Monday hours were saved as single days only: Nov 16 (10–12), Nov 23 (8–9, 11–12) and Nov 30 (8–10, 11:15–12:15). Nothing exists for Monday Dec 7 or later, so clients see no Monday times.
-- Her Wednesday and Friday hours were saved on Nov 27 to repeat Dec 2–Dec 30, and Saturday through Jan 5. The Mondays saved that same day were set for Nov 30 only, so the repeat was most likely missed for Monday.
-- Nothing was deleted: there are no Monday day-off exceptions, and the change history shows no removed Monday hours.
+- There are 37 cycling ("Cycle") class time slots: **34 paused** and 3 active. The 3 active ones stay.
+- 29 paused slots never ran a class. Deleting them removes nothing else.
+- 5 paused slots ran a class once in November (Nov 5, 17, 18 and 19). The Nov 5 6 PM class had 12 bookings. None of them have future classes.
+- Deleting a slot directly would also wipe out its past classes, bookings and reviews, so those 5 past classes will be kept as history first.
 
 ## Fix
-1. Add Klaudia's latest Monday hours, **8:00–10:00 AM and 11:15 AM–12:15 PM**, repeating every Monday from Dec 7 through Dec 28, the same end date as her Wednesday and Friday hours. Clients can see them.
-2. Check that the client request screen shows Klaudia's Monday times for Dec 7, and that a time it offers passes the request check.
-3. Leave her other days, the Tuesday Dec 8 day off and Storm's hidden coverage unchanged. Nobody is contacted.
+1. Keep the 5 past November cycling classes and their 12 bookings by detaching them from the paused slots. They stay in reports, payroll and member history.
+2. Delete all 34 paused cycling time slots.
+3. Check that only the 3 active cycling slots are left, that the 5 past classes and 12 bookings still exist, and that the schedule still shows the active cycling classes.
+4. Pilates and Reformer classes are not touched. Nobody is contacted.
 
 ## Technical details
-- Insert two `pt_trainer_availability` rows for instructor f8f47f6d-2657-4a73-9539-735812041f12: weekday 1, effective_start 2026-12-07, effective_end 2026-12-30, is_public true.
-- Verify with the client available-times RPC for 2026-12-07 for both the single-trainer and all-trainer paths (codebase note #3).
+- `UPDATE class_sessions SET schedule_id = NULL` for sessions whose schedule is a paused 'Cycle' schedule (5 rows), then `DELETE FROM class_schedules` where class type name = 'Cycle' and is_active = false (34 rows).
+- Before deleting, check that the session generator and admin lists handle sessions with no schedule_id. If they don't, keep those 5 slots and delete the other 29.
