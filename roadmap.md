@@ -1,5 +1,9 @@
 # Booking conversion roadmap
 
+## December 31 cycling class
+- [x] Apply the owner's Final Spin-Down title and full description only to the December 31 session, including its booking details.
+- [x] Verify the isolated New Year's Eve card on desktop and phone and test that other sessions remain unchanged; four tests pass, live public card/details show the full owner copy and exactly one themed session, with no browser errors or client records changed.
+
 ## Society nonfiction choices and restrained colors
 - [x] Keep reading-topic choices with Other recommendations; exclude fiction from new selections without changing historical records. Eight isolated preference/signup tests pass.
 - [x] Replace the burgundy-dominant Society background with neutral ink; desktop/402px phone form and isolated member selection/save/read-back checked. No live records or messages changed.

@@ -65,6 +65,11 @@
     --cream-dark: 38 20% 68%; /* Still Sand */
     --warm-gray: 0 1% 78%; /* Silver Drift */
     --spa-stone: 0 0% 65%; /* Spa leaf-photo grey */
+    --final-spin-surface: 30 12% 12%;
+    --final-spin-ink: 40 42% 92%;
+    --final-spin-muted: 38 22% 78%;
+    --final-spin-gold: 40 49% 68%;
+    --final-spin-line: 38 28% 37%;
 
     /* Gradients using brand colors */
     --gradient-gold: linear-gradient(135deg, hsl(38 45% 58%), hsl(38 50% 70%));
@@ -180,6 +185,39 @@
 }
 
 @layer components {
+  /* One New Year's Eve session only; local tokens preserve readable controls. */
+  .final-spin-card {
+    --card: var(--final-spin-surface);
+    --foreground: var(--final-spin-ink);
+    --card-foreground: var(--final-spin-ink);
+    --muted-foreground: var(--final-spin-muted);
+    --border: var(--final-spin-line);
+    --primary: var(--final-spin-gold);
+    --primary-foreground: var(--final-spin-surface);
+    --accent: var(--final-spin-gold);
+    --ring: var(--final-spin-gold);
+    background: hsl(var(--card));
+    color: hsl(var(--foreground));
+    border-color: hsl(var(--final-spin-gold));
+    overflow: hidden;
+  }
+
+  .final-spin-banner {
+    margin: -1rem -1rem 1rem;
+    padding: 1rem;
+    background: hsl(var(--final-spin-gold));
+    color: hsl(var(--final-spin-surface));
+    border-bottom: 3px double hsl(var(--final-spin-line));
+    letter-spacing: 0;
+  }
+
+  .final-spin-card h3 { letter-spacing: 0; }
+
+  .final-spin-card .inline-flex.rounded-full {
+    background: hsl(var(--final-spin-gold) / 0.14);
+    color: hsl(var(--final-spin-ink));
+  }
+
   /* ========================================
      TYPOGRAPHY SYSTEM - Fluid Scaling
      ======================================== */

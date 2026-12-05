@@ -26,6 +26,7 @@ import { useWaitlistStatus, useWaitlistCounts } from "@/hooks/useWaitlist";
 import { useClassTypeRatings } from "@/hooks/useClassReviews";
 import { useClassPassCheckoutReturn } from "@/hooks/useClassPassCheckoutReturn";
 import { classScheduleWindowEnd } from "@/lib/classScheduleWindow";
+import { classSessionPresentation } from "@/lib/classSessionPresentation";
 
 type RoomFilter = "all" | "Reformer Studio" | "Cycle Studio" | "Aerobics Studio";
 type HeatFilter = "all" | "heated" | "non_heated";
@@ -106,6 +107,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
 
   const buildBookable = (session: ClassSession): BookableSession => {
     const ct = session.class_types;
+    const presentation = classSessionPresentation(session);
     return {
       id: session.id,
       session_date: session.session_date,
@@ -121,9 +123,9 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
       override_price_cents: session.override_price_cents,
       class_type: {
         id: ct.id,
-        name: ct.name,
+        name: presentation?.name ?? ct.name,
         category: ct.category,
-        description: ct.description,
+        description: presentation?.description ?? ct.description,
         duration_minutes: ct.duration_minutes,
         is_heated: ct.is_heated,
         is_signature: ct.is_signature,
@@ -146,6 +148,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
     extras: { isBooked: boolean; isOnWaitlist: boolean; waitlistCount?: number }
   ) => {
     const ct = session.class_types;
+    const presentation = classSessionPresentation(session);
     const spotsLeft = session.max_capacity - session.current_enrollment;
     sessionMapRef.current.set(session.id, buildBookable(session));
     setDetailsData({
@@ -159,9 +162,9 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
       room: session.room,
       classType: {
         id: ct.id,
-        name: ct.name,
+        name: presentation?.name ?? ct.name,
         category: ct.category,
-        description: ct.description,
+        description: presentation?.description ?? ct.description,
         duration_minutes: ct.duration_minutes,
         is_heated: ct.is_heated,
       },
@@ -586,7 +589,8 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
                         {daySessions.map((session) => {
                           const ct = session.class_types;
-                          const config = categoryConfig[ct.category] || { icon: Activity, label: ct.category, color: "bg-muted text-muted-foreground" };
+                          const presentation = classSessionPresentation(session);
+                          const config = categoryConfig[presentation ? "cycling" : ct.category] || { icon: Activity, label: ct.category, color: "bg-muted text-muted-foreground" };
                           const Icon = config.icon;
                           const spotsLeft = session.max_capacity - session.current_enrollment;
                           const isFull = spotsLeft <= 0;
@@ -602,7 +606,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                           return (
                             <article
                               key={session.id}
-                              className="card-luxury p-4 flex flex-col cursor-pointer hover:shadow-md transition-shadow"
+                              className={`card-luxury p-4 flex flex-col cursor-pointer hover:shadow-md transition-shadow ${presentation ? "final-spin-card" : ""}`}
                               onClick={openDetails}
                               role="button"
                               tabIndex={0}
@@ -613,6 +617,18 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                                 }
                               }}
                             >
+                              {presentation && (
+                                <div className="final-spin-banner" aria-label="New Year’s Eve 2026">
+                                  <div className="flex items-center gap-2 text-xs font-medium">
+                                    <Star className="h-3.5 w-3.5" aria-hidden="true" />
+                                    <span>NEW YEAR’S EVE</span>
+                                  </div>
+                                  <div className="flex items-center justify-between mt-3">
+                                    <span className="font-serif text-3xl leading-none">2026 <span className="text-lg">→</span> 2027</span>
+                                    <Bike className="h-9 w-9" strokeWidth={1.25} aria-hidden="true" />
+                                  </div>
+                                </div>
+                              )}
                               {/* Time + availability row */}
                               <div className="flex items-center justify-between gap-2">
                                 <span className="flex items-center gap-1.5 text-sm font-medium">
@@ -656,7 +672,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                                 </div>
                                 <div className="min-w-0">
                                   <h3 className="font-serif text-lg font-medium leading-snug break-words">
-                                    {ct.name}
+                                    {presentation?.name ?? ct.name}
                                   </h3>
                                   <p className="text-xs text-muted-foreground mt-0.5">
                                     {instructor
@@ -696,9 +712,9 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                               )}
 
                               {/* Description — visible up front, no extra click */}
-                              {ct.description && (
-                                <p className="mt-2 text-sm text-muted-foreground leading-relaxed line-clamp-3">
-                                  {ct.description}
+                              {(presentation?.description ?? ct.description) && (
+                                <p className={`mt-2 text-sm text-muted-foreground leading-relaxed ${presentation ? "" : "line-clamp-3"}`}>
+                                  {presentation?.description ?? ct.description}
                                 </p>
                               )}
 
@@ -722,7 +738,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                                 <Badge variant="outline" className="text-[10px]">
                                   {config.label}
                                 </Badge>
-                                {ct.category !== "cycling" && (
+                                {!presentation && ct.category !== "cycling" && (
                                   ct.is_heated ? (
                                     <Badge variant="outline" className="text-[10px] border-accent/50 text-accent bg-accent/10">
                                       <Flame className="w-2.5 h-2.5 mr-0.5" /> Heated
