@@ -79,6 +79,14 @@ export async function logSubmitResult(args: {
   await send({ phase: "result", ...args });
 }
 
+/** Save a reapplication onto the person's existing pending application. */
+export async function saveReapplication(clientKey: string): Promise<boolean> {
+  const { data, error } = await supabase.functions.invoke("log-application-submit", {
+    body: { phase: "reapply", clientKey },
+  });
+  return !error && !!(data as { saved?: boolean } | null)?.saved;
+}
+
 /** Flush anything that couldn't be logged on a previous visit. */
 export async function flushSubmitLogQueue() {
   let items: LogBody[] = [];

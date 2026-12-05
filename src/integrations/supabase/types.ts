@@ -7283,6 +7283,8 @@ export type Database = {
           payment_link_sent_at: string | null
           phone: string
           previous_member: string | null
+          previous_versions: NonNullable<Json>
+          reapplied_at: string | null
           referred_by_member: string | null
           services_interested: string[]
           skip_tour_activate_immediately: boolean | null
@@ -7334,6 +7336,8 @@ export type Database = {
           payment_link_sent_at?: string | null
           phone: string
           previous_member?: string | null
+          previous_versions?: NonNullable<Json>
+          reapplied_at?: string | null
           referred_by_member?: string | null
           services_interested?: string[]
           skip_tour_activate_immediately?: boolean | null
@@ -7384,6 +7388,8 @@ export type Database = {
           payment_link_sent_at?: string | null
           phone?: string
           previous_member?: string | null
+          previous_versions?: NonNullable<Json>
+          reapplied_at?: string | null
           referred_by_member?: string | null
           services_interested?: string[]
           skip_tour_activate_immediately?: boolean | null
@@ -18434,6 +18440,10 @@ export type Database = {
           p_stripe_event_id?: string
           p_target: string
         }
+        Returns: string
+      }
+      apply_pending_reapplication: {
+        Args: { p_client_key: string }
         Returns: string
       }
       approve_event_guest_request: {

@@ -2369,7 +2369,7 @@ export default function Applications() {
                         )}
                       </div>
                     </TableCell>
-                    <TableCell>{getStatusBadge(app.status)}</TableCell>
+                    <TableCell>{getStatusBadge(app.status)}{(app as any).reapplied_at && <Badge variant="outline" className="ml-1">Reapplied {new Date((app as any).reapplied_at).toLocaleDateString("en-US", { timeZone: "America/Detroit", month: "short", day: "numeric" })}</Badge>}</TableCell>
                     <TableCell>
                       {(() => {
                         const emailInfo = emailStatusByApplication.get(app.id);
@@ -2844,6 +2844,7 @@ export default function Applications() {
                       <div>
                         <p className="text-sm text-muted-foreground">Status</p>
                         {getStatusBadge(selectedApplication.status)}
+                        {(selectedApplication as any).reapplied_at && <Badge variant="outline" className="ml-1">Reapplied {new Date((selectedApplication as any).reapplied_at).toLocaleDateString("en-US", { timeZone: "America/Detroit", month: "short", day: "numeric" })}</Badge>}
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Founding Member</p>

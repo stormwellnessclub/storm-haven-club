@@ -27,7 +27,7 @@ import {
   logSubmitStart,
   logSubmitResult,
   flushSubmitLogQueue,
-  isDuplicateApplicationError,
+  isDuplicateApplicationError, saveReapplication,
 } from "@/lib/applicationSubmitLog";
 import { trackMetaEvent } from "@/lib/metaPixel";
 
@@ -841,9 +841,17 @@ export default function Apply() {
         .from("membership_applications")
         .insert(applicationPayload);
 
-      // A pending application already exists for this email (double tap or
-      // resent request): the first save went through, so treat it as success.
-      if (error && !isDuplicateApplicationError(error)) {
+      // A pending application already exists for this email: save these new
+      // answers onto it (identical double taps change nothing). Only show
+      // success if they were actually saved.
+      let insertError = error;
+      if (error && isDuplicateApplicationError(error)) {
+        insertError = (await saveReapplication(submitKey))
+          ? null
+          : { ...error, message: "We couldn't update your existing application. Please call us." };
+      }
+      if (insertError) {
+        const error = insertError;
         console.error("Error submitting application:", error);
         logSubmitResult({
           clientKey: submitKey,

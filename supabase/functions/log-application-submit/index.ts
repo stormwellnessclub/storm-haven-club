@@ -39,8 +39,8 @@ serve(async (req) => {
   }
 
   const phase = body.phase;
-  if (phase !== "start" && phase !== "result") {
-    return json({ error: "phase must be 'start' or 'result'" }, 400);
+  if (phase !== "start" && phase !== "result" && phase !== "reapply") {
+    return json({ error: "phase must be 'start', 'result' or 'reapply'" }, 400);
   }
 
   const clientKey = str(body.clientKey, 120);
@@ -83,6 +83,14 @@ serve(async (req) => {
         .upsert(row, { onConflict: "client_key", ignoreDuplicates: true });
       if (error) throw error;
       return json({ success: true });
+    }
+
+    if (phase === "reapply") {
+      // The applicant already has a pending application: save the answers from
+      // this attempt's own logged payload onto it (old answers are kept).
+      const { data, error } = await supabase.rpc("apply_pending_reapplication", { p_client_key: clientKey });
+      if (error) throw error;
+      return json({ success: true, saved: !!data });
     }
 
     // phase === "result"
