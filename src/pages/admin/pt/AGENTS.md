@@ -1,0 +1,1 @@
+- PT Schedule shows a "Waiting on you" strip (pending requests + waitlisted hours) that opens the existing request panel/slot card in place; side panels use a light overlay. Why: staff couldn't tell who was waiting without leaving the schedule.

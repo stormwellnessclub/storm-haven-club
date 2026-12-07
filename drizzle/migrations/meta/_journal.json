@@ -1674,6 +1674,13 @@
       "when": 1796475967714,
       "tag": "0238_hss_round2_vote_closes_dec11",
       "breakpoints": true
+    },
+    {
+      "idx": 239,
+      "version": "7",
+      "when": 1796610804051,
+      "tag": "0239_fix_pt_waitlist_names",
+      "breakpoints": true
     }
   ]
 }

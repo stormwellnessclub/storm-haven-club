@@ -253,6 +253,28 @@ export default function PTSchedule() {
 
       <div className="mb-4"><PTNeedsCheckout onOpen={setSelected} /></div>
 
+      {(holds.length > 0 || wlSlots.some((s) => s.waiting.length > 0)) && (
+        <div className="pt-card mb-4 p-3" data-testid="pt-waiting-on-you">
+          <p className="text-[11px] uppercase tracking-widest text-pt-muted mb-2">Waiting on you</p>
+          <div className="flex flex-wrap gap-2">
+            {holds.map((h) => (
+              <button key={h.id} onClick={() => setSelectedRequestId(h.id)}
+                className="rounded-lg border border-dashed border-pt-gold bg-pt-gold/10 px-3 py-2 text-left text-xs hover:bg-pt-gold/20">
+                <span className="block font-semibold text-pt-ink">{h.client_name ?? "Client"} · Request</span>
+                <span className="text-pt-muted">{fmtDate(new Date(h.starts_at), "EEE MMM d, h:mm a")}{h.trainer_id && trainerMap[h.trainer_id] ? ` · ${trainerMap[h.trainer_id]}` : ""} · Tap to approve</span>
+              </button>
+            ))}
+            {wlSlots.filter((s) => s.waiting.length > 0).map((s) => (
+              <button key={`w-${s.key}`} onClick={() => setWlOpen(s.key)}
+                className="rounded-lg border border-pt-line bg-white px-3 py-2 text-left text-xs hover:bg-pt-beige/40">
+                <span className="block font-semibold text-pt-ink">{s.waiting.length} waiting: {s.waiting.map((w) => w.client_name ?? "Client").join(", ")}</span>
+                <span className="text-pt-muted">{fmtDate(new Date(s.starts_at), "EEE MMM d, h:mm a")}{trainerMap[s.trainer_id] ? ` · ${trainerMap[s.trainer_id]}` : ""}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
       <PTCard className="p-0 overflow-hidden">
         <div className="overflow-x-auto pt-scroll">
           <div className="min-w-[760px] flex">
@@ -412,7 +434,7 @@ export default function PTSchedule() {
         onBooked={() => qc.invalidateQueries({ queryKey: ["pt-appointments"] })}
       />
       <Sheet open={!!openSlot} onOpenChange={(o) => !o && setWlOpen(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-md overflow-y-auto">
+        <SheetContent side="right" overlayClassName="bg-black/15" className="w-full sm:max-w-md overflow-y-auto">
           <SheetHeader><SheetTitle>This hour</SheetTitle></SheetHeader>
           <div className="mt-4">{openSlot && <PTSlotCard slot={openSlot} trainerName={trainerMap[openSlot.trainer_id]}
             onOpenRequest={(id) => { setWlOpen(null); setSelectedRequestId(id); }} />}</div>
@@ -420,7 +442,7 @@ export default function PTSchedule() {
       </Sheet>
 
       <Sheet open={!!selectedRequestId} onOpenChange={(o) => !o && setSelectedRequestId(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-lg overflow-y-auto">
+        <SheetContent side="right" overlayClassName="bg-black/15" className="w-full sm:max-w-lg overflow-y-auto">
           <SheetHeader><SheetTitle>Client request</SheetTitle></SheetHeader>
           <div className="mt-4">{selectedRequestId && <PTRequestPanel requestId={selectedRequestId} />}</div>
         </SheetContent>
