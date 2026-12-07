@@ -13,7 +13,6 @@ import {
   Car,
   Clock,
   Coffee,
-  Baby,
   Dumbbell,
   Waves,
   Flame,
@@ -148,12 +147,6 @@ const lifestyleAmenities = [
     title: "Storm Café",
     description: "Fresh juices, smoothies, protein shakes, and healthy dining.",
   },
-  {
-    icon: Baby,
-    title: "Kids Care",
-    description: "Supervised childcare while you enjoy your wellness experience.",
-    addon: true,
-  },
 ];
 
 // Membership tiers
@@ -228,7 +221,7 @@ export default function Amenities() {
     <Layout>
       <SEOHead
         title="Sauna, Salt Room & Cold Plunge Amenities in Livonia, MI"
-        description="Infrared sauna, Himalayan salt room, cold plunge, steam room, locker rooms, café and kids care — all included with membership at Storm Wellness Club in Livonia, MI."
+        description="Infrared sauna, Himalayan salt room, cold plunge, steam room, locker rooms, and café — all included with membership at Storm Wellness Club in Livonia, MI."
         path="/amenities"
         jsonLd={[
           buildBreadcrumbLd([
@@ -239,7 +232,7 @@ export default function Amenities() {
             name: "Club Amenities",
             serviceType: "Health Club Amenities",
             description:
-              "Infrared sauna, Himalayan salt room, cold plunge, steam room, locker rooms, café, and kids care at Storm Wellness Club in Livonia, Michigan.",
+              "Infrared sauna, Himalayan salt room, cold plunge, steam room, locker rooms, and café at Storm Wellness Club in Livonia, Michigan.",
             path: "/amenities",
           }),
         ]}
@@ -447,11 +440,6 @@ export default function Amenities() {
                 <div>
                   <h3 className="font-serif text-lg mb-1">{amenity.title}</h3>
                   <p className="text-muted-foreground text-sm">{amenity.description}</p>
-                  {amenity.addon && (
-                    <span className="inline-block mt-2 text-xs text-gold uppercase tracking-wider">
-                      Add-on Available
-                    </span>
-                  )}
                 </div>
               </div>
             ))}

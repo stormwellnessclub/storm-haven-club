@@ -1468,6 +1468,7 @@ serve(async (req) => {
       }
 
       case 'create_kids_care_checkout': {
+        return new Response(JSON.stringify({ success: false, error: 'Kids Care passes are no longer sold.' }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
         const { successUrl, cancelUrl, embedded } = body;
 
         if (!embedded && (!successUrl || !cancelUrl)) {

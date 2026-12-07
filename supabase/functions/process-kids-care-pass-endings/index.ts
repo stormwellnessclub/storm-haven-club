@@ -14,6 +14,8 @@ function detroitDate(iso: string): string {
 }
 
 Deno.serve(async (req) => {
+  // Kids Care is no longer sold: never send "buy another pass" notices.
+  return new Response(JSON.stringify({ skipped: true, reason: "kids_care_not_sold" }), { headers: { "Content-Type": "application/json" } });
   if (req.method === "OPTIONS") return new Response("ok");
   const auth = await requireTrustedCaller(req);
   if (!auth.ok) return auth.response;

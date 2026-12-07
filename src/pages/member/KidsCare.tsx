@@ -232,17 +232,6 @@ export default function MemberKidsCare() {
                           </div>
                         </div>
                       ))}
-                      <p className="text-xs text-muted-foreground">Passes don't renew automatically. We'll text and email you when a pass ends so you can buy another. Your children's details stay saved.</p>
-                      <Button
-                        onClick={handlePurchase}
-                        loading={isPurchasing}
-                        loadingText="Starting checkout..."
-                        variant="outline"
-                        className="w-full"
-                      >
-                        <Baby className="h-4 w-4 mr-2" />
-                        Buy Additional Pass — $75
-                      </Button>
                     </div>
                   ) : (
                     <div className="space-y-3">
@@ -254,20 +243,10 @@ export default function MemberKidsCare() {
                               : `Your last pass ended on ${new Date(endedPass.endedAt).toLocaleDateString("en-US", { timeZone: "America/Detroit", month: "long", day: "numeric" })}.`}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
-                            Your children's details are saved. Buy a new pass to keep booking.
+                            Your children's details are saved. Kids Care passes are no longer being sold.
                           </p>
                         </div>
                       )}
-                      <Button
-                        onClick={handlePurchase}
-                        loading={isPurchasing}
-                        loadingText="Starting checkout..."
-                        size="lg"
-                        className="w-full"
-                      >
-                        <Baby className="h-4 w-4 mr-2" />
-                        {endedPass ? "Buy a New Kids Care Pass — $75" : "Purchase Kids Care Pass — $75"}
-                      </Button>
                     </div>
                   )}
                 </CardContent>

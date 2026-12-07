@@ -246,14 +246,11 @@ export default function KidsCare() {
               <div className="flex items-center gap-4 p-4 bg-background border border-border rounded-sm">
                 <Lock className="w-5 h-5 text-muted-foreground" />
                 <div>
-                  <p className="text-sm font-medium">Kids Care Pass Required</p>
+                  <p className="text-sm font-medium">Kids Care passes are no longer available</p>
                   <p className="text-xs text-muted-foreground">
-                    $75 per child — 4 sessions, 2hr max each. One-time purchase, no auto-renew.
+                    We are not selling new Kids Care passes at this time.
                   </p>
                 </div>
-                <Button variant="outline" size="sm" className="ml-auto" onClick={handlePurchasePass} disabled={purchaseLoading}>
-                  {purchaseLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Get Pass"}
-                </Button>
               </div>
             )}
           </div>

@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { BlackFridayPortalCard } from "@/components/portal/BlackFridayPortalCard";
 import { BringAFriendCard } from "@/components/portal/BringAFriendCard";
 import { HolidayHoursBanner } from "@/components/portal/HolidayHoursBanner";
-import { KidsCarePassEndedBanner } from "@/components/kids-care/KidsCarePassEndedBanner";
 import { Link } from "react-router-dom";
 import { MemberLayout } from "@/components/member/MemberLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -180,7 +179,6 @@ export default function MemberDashboard() {
         {/* Upcoming Event Announcement */}
         <EventAnnouncementBanner />
         <HolidayHoursBanner />
-        <KidsCarePassEndedBanner />
         <BlackFridayPortalCard />
         <BringAFriendCard />
         <UpcomingRitualsSection basePath="/member" />

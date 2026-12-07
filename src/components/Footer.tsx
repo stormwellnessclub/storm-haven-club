@@ -12,7 +12,6 @@ const footerLinks = {
     { label: "Events", href: "/events" },
     { label: "Café", href: "/cafe" },
     { label: "Gut Reset", href: "/gut-reset" },
-    { label: "Kids Care", href: "/kids-care" },
   ],
   membership: [
     { label: "Memberships & Pricing", href: "/memberships" },
@@ -101,17 +100,6 @@ export function Footer() {
                 <p className="text-xs uppercase tracking-wider text-primary-foreground/50 mb-2">Club Hours</p>
                 <ul className="space-y-1 text-sm text-primary-foreground/70">
                   {clubHours.map((item) => (
-                    <li key={item.days} className="flex justify-between gap-4">
-                      <span>{item.days}</span>
-                      <span className="text-primary-foreground/90">{item.hours}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-              <div>
-                <p className="text-xs uppercase tracking-wider text-primary-foreground/50 mb-2">Kids Care</p>
-                <ul className="space-y-1 text-sm text-primary-foreground/70">
-                  {kidsCareHours.map((item) => (
                     <li key={item.days} className="flex justify-between gap-4">
                       <span>{item.days}</span>
                       <span className="text-primary-foreground/90">{item.hours}</span>

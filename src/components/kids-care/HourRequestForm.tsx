@@ -60,13 +60,6 @@ export function HourRequestForm() {
 
   return (
     <div className="space-y-4">
-      {/* Limited Launch Banner */}
-      <Alert className="border-primary/30 bg-primary/5">
-        <Megaphone className="h-4 w-4 text-primary" />
-        <AlertDescription className="text-sm">
-          <strong>Limited Launch Hours</strong> — Kids Care is now open with limited hours as we launch! As more families sign up, we'll continue to expand our schedule. Stay tuned for more availability!
-        </AlertDescription>
-      </Alert>
 
       {/* Request Form */}
       <Card>
