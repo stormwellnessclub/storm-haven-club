@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { trustedOrigin } from "../_shared/security.ts";
+import { eventSeatDescription, eventSeatSummary, eventSeatTypes } from "../_shared/eventTicketPricing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -103,9 +104,9 @@ serve(async (req) => {
     }
 
     const ticketType = isMember ? "member" : "non_member";
-    const priceId = isMember ? event.member_stripe_price_id : event.non_member_stripe_price_id;
-    const amountCents = isMember ? event.member_price_cents : event.non_member_price_cents;
-    if (!priceId) throw new Error("Pricing not configured for this event");
+    if (!event.non_member_stripe_price_id || (isMember && !event.member_stripe_price_id)) {
+      throw new Error("Pricing not configured for this event");
+    }
 
     // Mark any prior pending rows for this buyer+event older than 15 minutes as abandoned
     // so we don't accumulate stale "pending" tickets from repeated open-and-close attempts.
@@ -189,6 +190,18 @@ serve(async (req) => {
     }
     const isGift = !!body.is_gift || !!attendees;
 
+    // Member price covers only the member's own seat; seats for others pay non-member price.
+    const seatTypes = eventSeatTypes({
+      isMember,
+      quantity: qty,
+      buyerEmail: userEmail || email,
+      attendeeEmails: attendees ? attendees.map((a) => a.email) : null,
+    });
+    const seatCents = (t: string) => (t === "member" ? event.member_price_cents : event.non_member_price_cents);
+    const seatSummary = eventSeatSummary(seatTypes, event.member_price_cents, event.non_member_price_cents);
+    const totalCents = seatSummary.totalCents;
+    const seatDescription = eventSeatDescription(event.title, seatSummary.memberCount, seatSummary.nonMemberCount, isMember);
+
     // Insert pending ticket rows
     const rows = Array.from({ length: qty }).map((_, i) => {
       const a = attendees?.[i];
@@ -205,8 +218,8 @@ serve(async (req) => {
         attendee_phone: a ? a.phone : null,
         is_gift: isGift,
         gifted_by_user_id: isGift ? userId : null,
-        ticket_type: ticketType,
-        amount_cents: amountCents,
+        ticket_type: seatTypes[i],
+        amount_cents: seatCents(seatTypes[i]),
         status: "pending",
       };
     });
@@ -220,11 +233,11 @@ serve(async (req) => {
 
     if (body.embedded) {
       const paymentIntent = await stripe.paymentIntents.create({
-        amount: amountCents * qty,
+        amount: totalCents,
         currency: "usd",
         receipt_email: email,
         payment_method_types: ["card"],
-        description: `Event Ticket — ${event.title} — ${qty} × ${ticketType === "member" ? "Member" : "Non-Member"}`,
+        description: seatDescription,
         metadata: {
           type: "event_ticket",
           category: "events",
@@ -249,8 +262,11 @@ serve(async (req) => {
           paymentIntentId: paymentIntent.id,
           ticket_ids: ticketIds,
           ticketType,
-          amountCents,
-          totalCents: amountCents * qty,
+          memberCount: seatSummary.memberCount,
+          nonMemberCount: seatSummary.nonMemberCount,
+          memberPriceCents: event.member_price_cents,
+          nonMemberPriceCents: event.non_member_price_cents,
+          totalCents,
           quantity: qty,
         }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
@@ -261,7 +277,10 @@ serve(async (req) => {
     const checkout = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: email,
-      line_items: [{ price: priceId, quantity: qty }],
+      line_items: [
+        ...(seatSummary.memberCount ? [{ price: event.member_stripe_price_id, quantity: seatSummary.memberCount }] : []),
+        ...(seatSummary.nonMemberCount ? [{ price: event.non_member_stripe_price_id, quantity: seatSummary.nonMemberCount }] : []),
+      ],
       success_url: userId
         ? `${origin}/portal/my-tickets?session_id={CHECKOUT_SESSION_ID}&just_purchased=1`
         : `${origin}/events/${event.slug}/success?session_id={CHECKOUT_SESSION_ID}`,
@@ -277,7 +296,7 @@ serve(async (req) => {
         quantity: String(qty),
       },
       payment_intent_data: {
-        description: `Event Ticket — ${event.title} — ${qty} × ${ticketType === "member" ? "Member" : "Non-Member"}`,
+        description: seatDescription,
         metadata: {
           type: "event_ticket",
           category: "events",

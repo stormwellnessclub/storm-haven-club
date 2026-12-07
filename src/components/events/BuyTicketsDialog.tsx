@@ -46,6 +46,8 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
     ticketType: string;
     quantity: number;
     totalCents: number;
+    memberCount?: number;
+    nonMemberCount?: number;
     tickets?: Array<any>;
   } | null>(null);
   const [firstName, setFirstName] = useState("");
@@ -165,6 +167,8 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
           ticketType: data.ticketType || "event",
           quantity: data.quantity || quantity,
           totalCents: data.totalCents || 0,
+          memberCount: data.memberCount ?? 0,
+          nonMemberCount: data.nonMemberCount ?? 0,
         });
         setStep("payment");
       } else {
@@ -245,7 +249,21 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
                   <span className="font-medium">${nonMemberPrice}</span>
                 </div>
                 {checkoutSummary ? (
-                  <div className="border-t pt-3">
+                  <div className="border-t pt-3 space-y-1">
+                    {checkoutSummary.memberCount ? (
+                      <div className="flex justify-between gap-4">
+                        <span>Member price · {checkoutSummary.memberCount} × ${memberPrice}</span>
+                        <span>{formatCurrency(checkoutSummary.memberCount * event.member_price_cents)}</span>
+                      </div>
+                    ) : null}
+                    {checkoutSummary.nonMemberCount ? (
+                      <div className="flex justify-between gap-4">
+                        <span>
+                          {checkoutSummary.memberCount || checkoutSummary.ticketType === "member" ? "Guests (non-member price)" : "Non-member price"} · {checkoutSummary.nonMemberCount} × ${nonMemberPrice}
+                        </span>
+                        <span>{formatCurrency(checkoutSummary.nonMemberCount * event.non_member_price_cents)}</span>
+                      </div>
+                    ) : null}
                     <div className="flex justify-between gap-4 text-base">
                       <span className="font-medium">Total</span>
                       <span className="font-semibold">{formatCurrency(checkoutSummary.totalCents)}</span>
@@ -254,7 +272,7 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
                 ) : null}
               </div>
               <p className="mt-3 text-xs text-muted-foreground">
-                Member rate is applied automatically if your email matches an active membership.
+                Signed-in members pay the member price for their own spot. Spots for anyone else are the non-member price.
               </p>
             </aside>
 

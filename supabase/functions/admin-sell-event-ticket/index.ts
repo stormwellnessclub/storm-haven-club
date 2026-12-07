@@ -96,12 +96,22 @@ serve(async (req) => {
     if (remaining < qty) throw new Error(`Only ${remaining} ticket(s) remaining`);
 
     const ticketType = body.ticket_type || "member";
-    const amountCents = ticketType === "member" ? event.member_price_cents : event.non_member_price_cents;
-    const totalCents = amountCents * qty;
+    // Member price covers only the member's own seat (matched by email or name); guests pay non-member price.
+    const norm = (v: string | null | undefined) => (v || "").trim().toLowerCase();
+    let selfUsed = false;
+    const seatTypes = attendees.map((a) => {
+      if (ticketType !== "member" || selfUsed) return "non_member";
+      const isSelf = (!!a.email && norm(a.email) === norm(member.email)) ||
+        (norm(a.first_name) === norm(member.first_name) && norm(a.last_name) === norm(member.last_name));
+      if (isSelf) selfUsed = true;
+      return isSelf ? "member" : "non_member";
+    });
+    const seatCents = (t: string) => (t === "member" ? event.member_price_cents : event.non_member_price_cents);
+    const totalCents = seatTypes.reduce((sum, t) => sum + seatCents(t), 0);
 
     // Insert pending tickets
     const buyerEmail = (member.email || "").toLowerCase();
-    const rows = attendees.map((a) => ({
+    const rows = attendees.map((a, i) => ({
       event_id: event.id,
       user_id: member.user_id,
       buyer_email: buyerEmail,
@@ -114,8 +124,8 @@ serve(async (req) => {
       attendee_phone: a.phone,
       is_gift: true,
       gifted_by_user_id: member.user_id,
-      ticket_type: ticketType,
-      amount_cents: amountCents,
+      ticket_type: seatTypes[i],
+      amount_cents: seatCents(seatTypes[i]),
       status: "pending",
     }));
     const { data: inserted, error: insErr } = await supabase
@@ -134,7 +144,9 @@ serve(async (req) => {
         await supabase.from("event_tickets").delete().in("id", ticketIds);
         throw new Error("Member has no card on file");
       }
-      const description = `Event Ticket — ${event.title} — ${qty} × ${ticketType === "member" ? "Member" : "Non-Member"}`;
+      const memberSeats = seatTypes.filter((t) => t === "member").length;
+      const guestSeats = qty - memberSeats;
+      const description = `Event Ticket — ${event.title} — ${[memberSeats ? `${memberSeats} × Member` : "", guestSeats ? `${guestSeats} × ${ticketType === "member" ? "Guest of member (non-member price)" : "Non-Member"}` : ""].filter(Boolean).join(" + ")}`;
       // Invoke stripe-payment as the admin (forward their JWT) so its auth check passes.
       const { data: charge, error: cErr } = await anon.functions.invoke("stripe-payment", {
         headers: { Authorization: auth },
