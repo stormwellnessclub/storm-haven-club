@@ -82,7 +82,7 @@ export function EventDetailView({ event }: { event: EventDetailRecord }) {
   return (
     <div className="space-y-6">
       {event.image_url && (
-        <div className="aspect-[16/7] w-full overflow-hidden rounded-xl bg-muted">
+        <div className={`${event.slug === "the-2027-blueprint" ? "aspect-[3/4]" : "aspect-[16/7]"} w-full overflow-hidden rounded-xl bg-muted`}>
           <img src={event.image_url} alt={event.title} className="h-full w-full object-cover" />
         </div>
       )}
