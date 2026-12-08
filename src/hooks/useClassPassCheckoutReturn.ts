@@ -1,3 +1,4 @@
+import { trackClassPassPurchased } from "@/lib/classAdEvents";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/contexts/AuthContext";
@@ -25,6 +26,7 @@ export function useClassPassCheckoutReturn(enabled = true) {
       }
       await queryClient.invalidateQueries({ queryKey: ["user-credits", user.id] });
       setPass(data.pass);
+      trackClassPassPurchased(data.pass);
       const params = new URLSearchParams(window.location.search.replace(/\?(?=session_id=)/g, "&"));
       params.delete("purchase");
       params.delete("session_id");

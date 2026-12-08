@@ -590,7 +590,11 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                         {daySessions.map((session) => {
                           const ct = session.class_types;
                           const presentation = classSessionPresentation(session);
-                          const config = categoryConfig[presentation?.category ?? ct.category] || { icon: Activity, label: ct.category, color: "bg-muted text-muted-foreground" };
+                          // Legacy "pilates_cycling" class types cover both studios; the room says which.
+                          const category =
+                            presentation?.category ??
+                            (ct.category === "pilates_cycling" && session.room === "Cycling Studio" ? "cycling" : ct.category);
+                          const config = categoryConfig[category] || { icon: Activity, label: ct.category, color: "bg-muted text-muted-foreground" };
                           const Icon = config.icon;
                           const spotsLeft = session.max_capacity - session.current_enrollment;
                           const isFull = spotsLeft <= 0;
@@ -742,7 +746,7 @@ export function ScheduleBrowser({ embedded = false, authRedirect = "/schedule" }
                                 <Badge variant="outline" className="text-[10px]">
                                   {presentation?.categoryLabel ?? config.label}
                                 </Badge>
-                                {!presentation && ct.category !== "cycling" && (
+                                {!presentation && category !== "cycling" && (
                                   ct.is_heated ? (
                                     <Badge variant="outline" className="text-[10px] border-accent/50 text-accent bg-accent/10">
                                       <Flame className="w-2.5 h-2.5 mr-0.5" /> Heated

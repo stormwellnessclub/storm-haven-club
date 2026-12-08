@@ -527,7 +527,7 @@ export default function ClassPasses({ embedded = false }: { embedded?: boolean }
     <Wrap>
       {!embedded && <SEOHead
         title="Class Passes"
-        description="Buy single class passes ($25 member / $30 non-member) or 10-class packs ($170 / $285) for Reformer Pilates, cycling, and yoga at Storm Wellness Club, Livonia MI."
+        description="Buy single class passes ($25 member / $35 non-member) or 10-class packs ($170 / $285) for Reformer Pilates, cycling and aerobics at Storm Wellness Club, Livonia MI."
         path="/class-passes"
         jsonLd={[
           buildBreadcrumbLd([
@@ -536,15 +536,15 @@ export default function ClassPasses({ embedded = false }: { embedded?: boolean }
           ]),
           buildProductLd({
             name: "Single Class Pass",
-            description: "One drop-in class for any Reformer Pilates, indoor cycling, or yoga session.",
+            description: "One drop-in class for any Reformer Pilates, indoor cycling or aerobics session.",
             path: "/class-passes",
-            price: 30,
+            price: 35,
             sku: "class-pass-single",
             category: "Class Pass",
           }),
           buildProductLd({
             name: "10 Class Pack",
-            description: "Ten-class pack valid for any Reformer Pilates, indoor cycling, or yoga session. Members save with discounted pricing.",
+            description: "Ten-class pack valid for any Reformer Pilates, indoor cycling or aerobics session. Members save with discounted pricing.",
             path: "/class-passes",
             price: 285,
             sku: "class-pass-10pack",

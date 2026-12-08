@@ -164,7 +164,10 @@ export function prerenderPages(): Plugin {
         const manifest = fs.existsSync(manifestPath) ? JSON.parse(fs.readFileSync(manifestPath, "utf8")) : {};
         const robots = fs.readFileSync(path.join(root, "public", "robots.txt"), "utf8");
         const disallowed = robotsDisallows(robots);
-        const blocked = (p: string) => disallowed.some((d) => p === d.replace(/\/$/, "") || p.startsWith(d.endsWith("/") ? d : d + "/"));
+        // robots.txt prefix rules: "/admin" blocks /admin and /admin/...;
+        // "/schedule/" blocks only pages under it, not /schedule itself.
+        const blocked = (p: string) =>
+          disallowed.some((d) => (d.endsWith("/") ? p.startsWith(d) : p === d || p.startsWith(d + "/")));
 
         const appSource = fs.readFileSync(path.join(root, "src", "App.tsx"), "utf8");
         const routes = publicRoutesFromApp(appSource).filter((p) => !blocked(p));

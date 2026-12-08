@@ -113,6 +113,13 @@ export function Navigation() {
 
           {/* CTA & Account Button */}
           <div className="hidden lg:flex items-center gap-3">
+            {/* Classes are open to everyone (no membership needed), so the
+                schedule gets its own quiet door next to membership. */}
+            <Link to="/schedule" className="hidden xl:block">
+              <Button variant={isHome && !isScrolled ? "hero-outline" : "outline"} size="sm">
+                Reserve a Class
+              </Button>
+            </Link>
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -187,10 +194,8 @@ export function Navigation() {
               </DropdownMenu>
             ) : (
               <>
-                <Link to="/auth">
-                  <Button variant={isHome && !isScrolled ? "hero-outline" : "outline"} size="sm">
-                    Sign In
-                  </Button>
+                <Link to="/auth" className={`nav-link ${linkColor} px-1 whitespace-nowrap`}>
+                  Sign In
                 </Link>
                 <Link to="/memberships#tiers">
                   <Button variant={isHome && !isScrolled ? "hero" : "default"} size="sm">
@@ -241,6 +246,11 @@ export function Navigation() {
             ))}
 
             <div className="border-t border-border pt-4 mt-2 space-y-2">
+              <Link to="/schedule" className="block">
+                <Button variant="outline" className="w-full touch-target" size="lg">
+                  Reserve a Class
+                </Button>
+              </Link>
               {user ? (
                 <>
                   <p className="text-muted-foreground text-xs mb-3 px-2">{user.email}</p>

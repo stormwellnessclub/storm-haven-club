@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { trackClassBooked } from "@/lib/classAdEvents";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
@@ -481,10 +482,13 @@ export function useBookClass() {
 
       return { booking, confirmationDetails };
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["my-bookings"] });
       queryClient.invalidateQueries({ queryKey: ["class-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["user-credits"] });
+      if (data?.booking?.id) {
+        trackClassBooked({ bookingId: data.booking.id, className: data.confirmationDetails?.className });
+      }
       // Toast is suppressed here — the BookingModal shows a rich confirmation dialog instead.
     },
     onError: (error: Error) => {

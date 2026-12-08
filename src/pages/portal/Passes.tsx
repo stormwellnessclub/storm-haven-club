@@ -1,3 +1,4 @@
+import { trackClassPassPurchased } from "@/lib/classAdEvents";
 import { PortalLayout } from "@/components/portal/PortalLayout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,6 +37,7 @@ export default function PortalPasses() {
           .then(({ data }: any) => {
             if (data?.success && data?.paid) {
               setSuccessPass(data.pass);
+              if (data.pass) trackClassPassPurchased(data.pass);
               setSuccessOpen(true);
             } else {
               toast.success("Class pass purchased!");
