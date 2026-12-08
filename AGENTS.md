@@ -53,3 +53,4 @@
 - Event pages list Society RSVPs (`useSocietyEventRsvps`) beside tickets, never summed into sold. Why: RSVPs have no tickets.
 - Apply form reads its card via `stripe-payment` `get_application_setup_card` (SetupIntent secret), not sign-in-only lookups; self-referrals via `selfReferral.ts`. Why: cards stopped saving; autofill.
 - Kids Care not sold: checkout refuses, end notices off. Why: owner.
+- Public pages are written as their own HTML files at build time (vite-plugins/prerender.ts renders AppRoutes from src/App.tsx), and the sitemap is generated from the same list. Keep page imports in App.tsx as lazyPage(() => import(...)), and don't read window, localStorage or sessionStorage while a public page renders (do it in effects, or guard with typeof window). Why: every URL used to return the same homepage HTML inside one 8 MB script, so search engines, AI search and link previews couldn't see individual pages.

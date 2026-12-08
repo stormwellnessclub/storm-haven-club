@@ -4,10 +4,15 @@ import path from "path";
 import { componentTagger } from "lovable-tagger";
 import { VitePWA } from "vite-plugin-pwa";
 import { mcpPlugin } from "@lovable.dev/mcp-js/stacks/supabase/vite";
+import { prerenderPages } from "./vite-plugins/prerender";
 
 // https://vitejs.dev/config/
 export default defineConfig(({ mode }) => ({
   assetsInclude: ['**/*.pdf'],
+  build: {
+    // Read by vite-plugins/prerender.ts to map image paths, then deleted.
+    manifest: true,
+  },
   server: {
     host: "::",
     port: 8080,
@@ -16,6 +21,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     mcpPlugin(),
     mode === "development" && componentTagger(),
+    prerenderPages(),
     VitePWA({
       selfDestroying: true,
       registerType: "autoUpdate",

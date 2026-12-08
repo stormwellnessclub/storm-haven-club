@@ -23,6 +23,14 @@ Disallow: /portal/
 Disallow: /kiosk
 Disallow: /kiosk/
 Disallow: /front-desk
+Disallow: /frontdesk
+Disallow: /instructor/
+Disallow: /events-portal
+Disallow: /event-portal/
+Disallow: /schedule/
+Disallow: /private-events/pay/
+Disallow: /gifts/open
+Disallow: /card-added
 Disallow: /auth
 Disallow: /reset-password
 Disallow: /update-password

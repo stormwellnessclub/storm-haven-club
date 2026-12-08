@@ -18,6 +18,7 @@ export function guestCheckoutReturnUrl(access: GuestCheckoutAccess) {
   return `${window.location.origin}/spa?guestCheckout=${access.id}#guestAccess=${access.token}`;
 }
 export function readGuestCheckoutAccess(): GuestCheckoutAccess | null {
+  if (typeof window === 'undefined') return null; // build-time page render
   const id = new URLSearchParams(window.location.search).get('guestCheckout');
   const token = new URLSearchParams(window.location.hash.slice(1)).get('guestAccess');
   if (id && token && /^[0-9a-f-]{36}$/.test(id) && /^[0-9a-f]{64}$/.test(token)) return { id, token };

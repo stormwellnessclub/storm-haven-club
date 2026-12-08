@@ -9,7 +9,7 @@ import { toast } from "sonner";
 export function useClassPassCheckoutReturn(enabled = true) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
-  const [returnSession] = useState(() => enabled ? checkoutSessionFromSearch(window.location.search) : null);
+  const [returnSession] = useState(() => enabled && typeof window !== "undefined" ? checkoutSessionFromSearch(window.location.search) : null);
   const [isConfirming, setIsConfirming] = useState(!!returnSession);
   const [error, setError] = useState<string | null>(null);
   const [pass, setPass] = useState<any>(null);

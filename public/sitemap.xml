@@ -1,110 +1,104 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://stormwellnessclub.com/</loc><lastmod>2026-06-16</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://stormwellnessclub.com/schedule</loc><lastmod>2026-08-31</lastmod><changefreq>daily</changefreq><priority>0.9</priority></url>
-  <url><loc>https://stormwellnessclub.com/reviews</loc><lastmod>2026-08-31</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/events</loc><changefreq>weekly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/book</loc><lastmod>2026-06-16</lastmod><changefreq>daily</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/memberships</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://stormwellnessclub.com/apply</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-
-  <url><loc>https://stormwellnessclub.com/spa</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.9</priority></url>
-  <url><loc>https://stormwellnessclub.com/gut-reset</loc><lastmod>2026-06-29</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/red-light-therapy</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/cryotherapy</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/infrared-sauna</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/cold-plunge</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/sauna-steam</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/salt-room</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/zerobody</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/recovery-guide</loc><lastmod>2026-06-23</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <!-- Aella Spa category hubs -->
-  <url><loc>https://stormwellnessclub.com/spa/massage</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/recovery</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-
-  <!-- Massage services -->
-  <url><loc>https://stormwellnessclub.com/spa/massage/storm-signature</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/massage/deep-relief</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/massage/sports-performance</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/massage/lymph-and-flow</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/massage/prenatal</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-
-  <!-- Facials -->
-  <url><loc>https://stormwellnessclub.com/spa/facials/customized</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/botanical-bliss</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/age-defying</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/detoxifying-purity</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/hydration-infusion</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/radiant-glow</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/vitamin-c-brightening</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/facials/peptide-renewal</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-
-  <!-- Body Wraps -->
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/avocado-coconut</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/body-sculpting</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/detox-seaweed-charcoal</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/brightening-vitamin-c</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/anti-aging-collagen</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/mud-therapy</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/hydration-aloe</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-wraps/relaxing-chamomile</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-
-  <!-- Body Rituals -->
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/root-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/sacral-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/solar-plexus-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/heart-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/throat-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/third-eye-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/spa/body-rituals/crown-chakra</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-
-  <!-- Recovery sub-services -->
-  <url><loc>https://stormwellnessclub.com/spa/recovery/sports-stretching</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-
-
-  <url><loc>https://stormwellnessclub.com/personal-training</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/personal-training/one-on-one</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/personal-training/private-pilates</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/personal-training/semi-private</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-
-  <url><loc>https://stormwellnessclub.com/cafe</loc><lastmod>2026-06-16</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
-  <url><loc>https://stormwellnessclub.com/amenities</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/kids-care</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/class-passes</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.7</priority></url>
-  <url><loc>https://stormwellnessclub.com/guest-pass</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://stormwellnessclub.com/merch</loc><lastmod>2026-06-16</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://stormwellnessclub.com/shop</loc><lastmod>2026-06-16</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://stormwellnessclub.com/faq</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-
-
-  <url><loc>https://stormwellnessclub.com/mothers-day</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://stormwellnessclub.com/mothers-day/redeem</loc><lastmod>2026-06-16</lastmod><changefreq>monthly</changefreq><priority>0.4</priority></url>
-
-  <url><loc>https://stormwellnessclub.com/terms</loc><lastmod>2026-06-16</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://stormwellnessclub.com/privacy</loc><lastmod>2026-06-16</lastmod><changefreq>yearly</changefreq><priority>0.3</priority></url>
-  <url><loc>https://stormwellnessclub.com/sms-opt-in-proof</loc><lastmod>2026-06-16</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
-
-  <!-- Class type pages -->
-  <url><loc>https://stormwellnessclub.com/classes/2584d9dc-65cd-436a-bcad-a20dfa8c47c0</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Buns of Steel -->
-  <url><loc>https://stormwellnessclub.com/classes/764d2cca-e4d8-42a4-9ff8-57286b518c91</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Category 5 -->
-  <url><loc>https://stormwellnessclub.com/classes/d6b871f6-a9c2-4ed2-a5d0-cca4e7b75fbc</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Core and Tone -->
-  <url><loc>https://stormwellnessclub.com/classes/9897fcea-d668-4caf-97f4-fb05820060b0</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Mat Pilates -->
-  <url><loc>https://stormwellnessclub.com/classes/56c782bf-983f-411c-861c-7152ad949d37</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Restorative Mat Pilates -->
-  <url><loc>https://stormwellnessclub.com/classes/1ac2110c-4b9a-4c61-9559-d9c7c39fb543</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Bootcamp Glutes -->
-  <url><loc>https://stormwellnessclub.com/classes/22fde2d1-6f9e-4663-ab48-afb9c63e8ca6</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Full Body Strength -->
-  <url><loc>https://stormwellnessclub.com/classes/7f7dca98-26e3-4b37-a424-dff153120308</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Pilates Flow -->
-  <url><loc>https://stormwellnessclub.com/classes/9f7ed2b2-ef99-460d-bfa1-e0f848d7229c</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Pilates Foundations -->
-  <url><loc>https://stormwellnessclub.com/classes/a24c817c-4ecd-4ab8-a083-fd092488614f</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Power Flow Yoga -->
-  <url><loc>https://stormwellnessclub.com/classes/91b712e2-a6e9-4389-9708-d66087a2a3b9</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Reformer Sculpt Adv/Int -->
-  <url><loc>https://stormwellnessclub.com/classes/86348f0e-9025-4fac-b195-89a0e536216a</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Reformer Sculpt Adv/Int Heated -->
-  <url><loc>https://stormwellnessclub.com/classes/a06d7b5c-80b2-4aa4-8b65-ee9a19048681</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Reformer Sculpt All Levels -->
-  <url><loc>https://stormwellnessclub.com/classes/8d29b6d1-1b37-4bca-aa7d-13aca36b8059</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Signature Flow Pilates -->
-  <url><loc>https://stormwellnessclub.com/classes/a8b5fee4-4ec8-4ea8-9c96-62a63304ea1c</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Vinyasa Yoga -->
-  <url><loc>https://stormwellnessclub.com/classes/3a9eadcc-fc06-47bc-88f6-fa81880e9ef7</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Yoga Sculpt -->
-  <url><loc>https://stormwellnessclub.com/classes/ebc77675-0fc0-407c-89f3-73959ce2cf32</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Reformer Flow -->
-  <url><loc>https://stormwellnessclub.com/classes/3ba080fa-42e2-41de-b022-b25b81fded30</loc><changefreq>weekly</changefreq><priority>0.5</priority></url> <!-- Reformer Sculpt -->
-  <url><loc>https://stormwellnessclub.com/journal/lymphatic-body-roller</loc><changefreq>monthly</changefreq><priority>0.7</priority></url>
+  <url><loc>https://stormwellnessclub.com/</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes</loc></url>
+  <url><loc>https://stormwellnessclub.com/schedule</loc></url>
+  <url><loc>https://stormwellnessclub.com/private-events</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/aella-sculpt</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/red-light-therapy</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/cryotherapy</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/infrared-sauna</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/cold-plunge</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/sauna-steam</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/salt-room</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/zerobody</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/massage</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/recovery</loc></url>
+  <url><loc>https://stormwellnessclub.com/seasonal-edit</loc></url>
+  <url><loc>https://stormwellnessclub.com/mothers-day</loc></url>
+  <url><loc>https://stormwellnessclub.com/gut-reset</loc></url>
+  <url><loc>https://stormwellnessclub.com/journal/lymphatic-body-roller</loc></url>
+  <url><loc>https://stormwellnessclub.com/cafe</loc></url>
+  <url><loc>https://stormwellnessclub.com/amenities</loc></url>
+  <url><loc>https://stormwellnessclub.com/recovery-guide</loc></url>
+  <url><loc>https://stormwellnessclub.com/kids-care</loc></url>
+  <url><loc>https://stormwellnessclub.com/personal-training</loc></url>
+  <url><loc>https://stormwellnessclub.com/personal-training/one-on-one</loc></url>
+  <url><loc>https://stormwellnessclub.com/personal-training/private-pilates</loc></url>
+  <url><loc>https://stormwellnessclub.com/personal-training/semi-private</loc></url>
+  <url><loc>https://stormwellnessclub.com/reviews</loc></url>
+  <url><loc>https://stormwellnessclub.com/memberships</loc></url>
+  <url><loc>https://stormwellnessclub.com/apply</loc></url>
+  <url><loc>https://stormwellnessclub.com/terms</loc></url>
+  <url><loc>https://stormwellnessclub.com/privacy</loc></url>
+  <url><loc>https://stormwellnessclub.com/faq</loc></url>
+  <url><loc>https://stormwellnessclub.com/about</loc></url>
+  <url><loc>https://stormwellnessclub.com/shop</loc></url>
+  <url><loc>https://stormwellnessclub.com/events</loc></url>
+  <url><loc>https://stormwellnessclub.com/rituals</loc></url>
+  <url><loc>https://stormwellnessclub.com/rituals/calendar</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/massage/storm-signature</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/massage/deep-relief</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/massage/sports-performance</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/massage/lymph-and-flow</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/massage/prenatal</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/customized</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/botanical-bliss</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/age-defying</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/detoxifying-purity</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/hydration-infusion</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/radiant-glow</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/vitamin-c-brightening</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/facials/peptide-renewal</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/body-sculpting</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/fire-and-ice</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/detox-seaweed-charcoal</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/brightening-vitamin-c</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/anti-aging-collagen</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/mud-therapy</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-wraps/moroccan-clay</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/root-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/sacral-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/solar-plexus-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/heart-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/throat-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/third-eye-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/body-rituals/crown-chakra</loc></url>
+  <url><loc>https://stormwellnessclub.com/spa/recovery/sports-stretching</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/9897fcea-d668-4caf-97f4-fb05820060b0</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/2584d9dc-65cd-436a-bcad-a20dfa8c47c0</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/46ea383a-cb23-4382-acde-588244275254</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/5e09a67b-e5a5-4166-ab76-d5520265772d</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/22fde2d1-6f9e-4663-ab48-afb9c63e8ca6</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/ff434c0c-49ca-441a-84bf-a5b7f8f9d835</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/3ba080fa-42e2-41de-b022-b25b81fded30</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/cf22bbe2-298d-4f36-9741-85559b242e9e</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/6136d50b-cb7a-4bf3-9e2e-c507e40be9a1</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/86348f0e-9025-4fac-b195-89a0e536216a</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/91b712e2-a6e9-4389-9708-d66087a2a3b9</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/a06d7b5c-80b2-4aa4-8b65-ee9a19048681</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/8d29b6d1-1b37-4bca-aa7d-13aca36b8059</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/9f7ed2b2-ef99-460d-bfa1-e0f848d7229c</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/7f7dca98-26e3-4b37-a424-dff153120308</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/8cd3886d-c702-450b-ab31-10e1a215373a</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/a8b5fee4-4ec8-4ea8-9c96-62a63304ea1c</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/1ac2110c-4b9a-4c61-9559-d9c7c39fb543</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/3a9eadcc-fc06-47bc-88f6-fa81880e9ef7</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/a24c817c-4ecd-4ab8-a083-fd092488614f</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/764d2cca-e4d8-42a4-9ff8-57286b518c91</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/a0f0d82f-5346-4083-8622-e6dec59acaa4</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/ebc77675-0fc0-407c-89f3-73959ce2cf32</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/56c782bf-983f-411c-861c-7152ad949d37</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/49780ddf-76d3-42ba-8af3-7660f0ceba40</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/d6b871f6-a9c2-4ed2-a5d0-cca4e7b75fbc</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/c9af1452-14f2-4b4a-88b2-22bb6436581e</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/b092085e-4239-4253-8ce7-61a746ced57d</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/63589ab3-91f8-4791-acbc-d7b9275c81de</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/fc4d622a-d3c0-4b12-86b3-d08226b3e8d8</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/60918db0-2d3a-478f-be74-e174fea9cfb9</loc></url>
+  <url><loc>https://stormwellnessclub.com/classes/4ab0f8d5-2354-4011-bccb-d1c574c98894</loc></url>
 </urlset>
