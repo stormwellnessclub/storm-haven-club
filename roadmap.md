@@ -250,5 +250,5 @@
 - [x] Create separate simple Teresa-facing Nov 2–15 PDF/XLSX with service hours, treatment, client and tip type/amount; internal copies preserved. Both printouts checked, spreadsheet pagination and row alignment fixed, 17 formulas recalculated with zero errors.
 
 ## Staff Society and curated-event access
-- [ ] Grant Diala Kawar and Yassmena Dabaja account-linked participation access without administrative or pricing privileges.
-- [ ] Verify Society voting and curated-event eligibility without live votes, reservations or messages.
+- [x] Grant Diala Kawar and Yassmena Dabaja account-linked participation access without administrative or pricing privileges.
+- [x] Verify Society voting and curated-event eligibility without live votes, reservations or messages; 13 tests pass and Diala's signed-in ballot is enabled.
