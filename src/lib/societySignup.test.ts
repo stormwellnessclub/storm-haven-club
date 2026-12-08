@@ -6,6 +6,10 @@ test("non-members cannot self-register for the next book club round", () => {
   assert.equal(canJoinSociety(null), false);
   assert.equal(canJoinSociety(undefined), false);
 });
+test("explicit staff participation grants allow Society access without membership", () => {
+  assert.equal(canJoinSociety(null, true), true);
+  assert.equal(canJoinSociety(null, false), false);
+});
 test("current members can join without treating a freeze as loss of membership", () => {
   for (const status of ["active", "frozen", "past_due"]) assert.equal(canJoinSociety({ status }), true);
 });

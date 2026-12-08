@@ -1681,6 +1681,13 @@
       "when": 1796610804051,
       "tag": "0239_fix_pt_waitlist_names",
       "breakpoints": true
+    },
+    {
+      "idx": 240,
+      "version": "7",
+      "when": 1796695432222,
+      "tag": "0240_staff_curated_event_participation",
+      "breakpoints": true
     }
   ]
 }

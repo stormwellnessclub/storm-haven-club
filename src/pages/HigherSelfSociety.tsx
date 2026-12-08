@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Layout } from "@/components/Layout";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserMembership } from "@/hooks/useUserMembership";
+import { useStaffEventAccess } from "@/hooks/useStaffEventAccess";
 import {
   SOCIETY_RHYTHMS,
   SOCIETY_THEMES,
@@ -34,6 +35,7 @@ const field =
 export default function HigherSelfSociety() {
   const { user } = useAuth();
   const { data: membership, isLoading: memLoading } = useUserMembership();
+  const { data: staffAccess, isLoading: staffLoading } = useStaffEventAccess();
   const { data: mine } = useMySocietyInterest();
   const submit = useSubmitSocietyInterest();
   const qc = useQueryClient();
@@ -49,7 +51,7 @@ export default function HigherSelfSociety() {
     return () => window.clearTimeout(t);
   }, []);
   const onList = !!mine && (mine as any).status !== "removed";
-  const canVote = !!user && canJoinSociety(membership) ;
+  const canVote = !!user && canJoinSociety(membership, staffAccess === true);
   const [savingVote, setSavingVote] = useState(false);
   const saveVote = async () => {
     if (!user || !vote) return;
@@ -86,7 +88,7 @@ export default function HigherSelfSociety() {
     setGuestName(mine.guest_name ?? "");
   }, [mine]);
 
-  const isMember = canJoinSociety(membership);
+  const isMember = canJoinSociety(membership, staffAccess === true);
   const rounds = useSocietyRounds();
   const curBook = bookFor(rounds.current);
   const statusLine = rounds.current
@@ -168,7 +170,7 @@ export default function HigherSelfSociety() {
               cta={{ to: "/auth?redirect=/rituals/higher-self-society", label: "Sign in" }}
               secondary={{ to: "/memberships", label: "Explore membership" }}
             />
-          ) : memLoading ? (
+          ) : memLoading || staffLoading ? (
             <p className={`text-center mt-10 ${muted}`}>One moment…</p>
           ) : !isMember ? (
             <AccessPanel

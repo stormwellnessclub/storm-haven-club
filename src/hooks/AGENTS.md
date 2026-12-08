@@ -1,1 +1,2 @@
 - Member Kids Care booking/cancel use member_book_kids_care / member_cancel_kids_care_booking (booking and pass balance change together); never write class_passes balances directly from member code. Why: tamper guards block those writes, so visits silently weren't deducted or refunded.
+- Curated-event participation grants use staff_event_participants and has_staff_event_access; never treat them as admin roles or paid-event member pricing. Why: staff participation must not grant unrelated privileges.

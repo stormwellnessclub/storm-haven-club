@@ -16215,6 +16215,25 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_event_participants: {
+        Row: {
+          enabled: boolean
+          granted_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          enabled?: boolean
+          granted_at?: string
+          user_id: string
+        }
+        Update: {
+          enabled?: boolean
+          granted_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       staff_invites: {
         Row: {
           claimed_at: string | null
@@ -19504,6 +19523,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      has_staff_event_access: { Args: { _uid: string }; Returns: boolean }
       import_marketing_contacts: {
         Args: { _source_label: string; rows: Json }
         Returns: Json

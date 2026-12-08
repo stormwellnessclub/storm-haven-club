@@ -6,5 +6,5 @@ export const societySignupsClosed = (
   || (!!gathering.rsvp_closes_at && now > new Date(gathering.rsvp_closes_at));
 
 /** Mirrors the membership statuses accepted by submit_higher_self_society_interest. */
-export const canJoinSociety = (membership: { status: string } | null | undefined) =>
-  !!membership && ["active", "frozen", "past_due"].includes(membership.status);
+export const canJoinSociety = (membership: { status: string } | null | undefined, staffEventAccess = false) =>
+  staffEventAccess || (!!membership && ["active", "frozen", "past_due"].includes(membership.status));
