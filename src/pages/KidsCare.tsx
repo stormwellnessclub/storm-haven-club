@@ -165,6 +165,7 @@ export default function KidsCare() {
         title="Kids Care & Childcare in Livonia, MI"
         description="Supervised childcare for ages 4 months to 8 years while you work out at Storm Wellness Club in Livonia, MI. Safe, engaging, member-only."
         path="/kids-care"
+        noindex
         jsonLd={[
           buildBreadcrumbLd([
             { name: "Home", path: "/" },

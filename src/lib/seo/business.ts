@@ -17,7 +17,7 @@ export const BUSINESS = {
   logo: "https://stormwellnessclub.com/pwa-512x512.png",
   image: "https://stormwellnessclub.com/pwa-512x512.png",
   description:
-    "Premium fitness and wellness club in Livonia, Michigan offering Reformer Pilates, Indoor Cycling, Yoga, Recovery Spa, Café, and Kids Care.",
+    "Premium fitness and wellness club in Livonia, Michigan offering Reformer Pilates, Indoor Cycling, Yoga, Recovery Spa, and Café.",
   telephone: "+1-248-232-8487",
   email: "contact@stormwellnessclub.com",
   priceRange: "$$",
