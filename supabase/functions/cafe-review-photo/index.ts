@@ -1,7 +1,7 @@
 // Public: returns a short-lived signed URL for a café review photo,
 // but only when that photo belongs to an approved review.
 // Storage reads are owner-bound, so this is the only public path to approved photos.
-import { createClient } from 'npm:@supabase/supabase-js@2.57.2';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
