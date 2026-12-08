@@ -214,6 +214,15 @@ export function prerenderPages(): Plugin {
               const file = route === "/" ? shellPath : path.join(outDir, `${route.slice(1)}.html`);
               fs.mkdirSync(path.dirname(file), { recursive: true });
               fs.writeFileSync(file, page);
+              // The live host only serves "/x.html" for an address ending in
+              // .html; "/x" gets index.html. Also write "x/index.html" (hosts
+              // that serve a folder's index) and list "/x -> /x.html" in
+              // _redirects below (hosts that read a _redirects file).
+              if (route !== "/") {
+                const dirIndex = path.join(outDir, route.slice(1), "index.html");
+                fs.mkdirSync(path.dirname(dirIndex), { recursive: true });
+                fs.writeFileSync(dirIndex, page);
+              }
               const canonical = canonicalOf(head);
               const indexable = !/name="robots"[^>]*noindex/i.test(head) && canonical === `${BASE_URL}${route}`;
               written.push({ path: route, indexable });
@@ -225,6 +234,15 @@ export function prerenderPages(): Plugin {
           await server.close();
           process.env.NODE_ENV = prevNodeEnv;
         }
+
+        // Rewrites (status 200: same address, page file's content).
+        const rewrites = written
+          .filter((w) => w.path !== "/")
+          .map((w) => `${w.path} ${w.path}.html 200`)
+          .join("\n");
+        const redirectsFile = path.join(outDir, "_redirects");
+        const existing = fs.existsSync(redirectsFile) ? fs.readFileSync(redirectsFile, "utf8").trimEnd() + "\n" : "";
+        fs.writeFileSync(redirectsFile, `${existing}${rewrites}\n`);
 
         // The manifest was only needed to map asset paths; don't publish it.
         fs.rmSync(path.join(outDir, ".vite"), { recursive: true, force: true });
