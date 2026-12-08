@@ -1,3 +1,4 @@
+import { CookieSettingsLink } from "@/components/consent/CookieBanner";
 import { Link } from "react-router-dom";
 import logo from "@/assets/storm-logo-gold.png";
 
@@ -143,6 +144,7 @@ export function Footer() {
             <Link to="/terms" className="text-xs text-primary-foreground/50 hover:text-primary-foreground transition-colors">
               Terms of Service
             </Link>
+            <CookieSettingsLink className="text-xs text-primary-foreground/50 hover:text-primary-foreground transition-colors" />
           </div>
         </div>
       </div>

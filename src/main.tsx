@@ -7,6 +7,12 @@ import App from "./App.tsx";
 import "@fontsource/instrument-serif/400.css";
 import "@fontsource/instrument-serif/400-italic.css";
 import "./index.css";
+import { startGoogleAds } from "./lib/googleAds";
+import { startMetaPixel } from "./lib/metaPixel";
+
+// Ad tags load only when the cookie choice allows (asked only in consent regions).
+startGoogleAds();
+startMetaPixel();
 
 // Benign browser warning (layout settles next frame); stop it from surfacing as a crash.
 const isResizeObserverNoise = (msg: unknown) =>

@@ -1,6 +1,7 @@
 import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { NoIndex } from "@/components/seo/NoIndex";
+import { CookieSettingsLink } from "@/components/consent/CookieBanner";
 
 const NotFound = () => {
   const location = useLocation();
@@ -18,6 +19,9 @@ const NotFound = () => {
         <a href="/" className="text-primary underline hover:text-primary/90">
           Return to Home
         </a>
+        <div className="mt-6">
+          <CookieSettingsLink className="text-xs text-muted-foreground underline" />
+        </div>
       </div>
     </div>
   );

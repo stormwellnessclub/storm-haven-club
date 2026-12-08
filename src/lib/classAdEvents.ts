@@ -1,5 +1,6 @@
 import { trackMetaEvent } from "@/lib/metaPixel";
 import { trackGoogleEvent } from "@/lib/googleTag";
+import { GOOGLE_ADS_SEND_TO, reportGoogleAdsConversion } from "@/lib/googleAds";
 
 // Class bookings and class-pass purchases, reported to Meta and Google so ads
 // can find people who book classes. Ids are booking / payment ids, never
@@ -9,6 +10,7 @@ export function trackClassBooked(details: { bookingId: string; className?: strin
   const name = details.className || "Class";
   trackMetaEvent("Schedule", { content_name: name, content_category: "Class" }, `class-booking-${details.bookingId}`);
   trackGoogleEvent("class_booked", { class_name: name });
+  void reportGoogleAdsConversion(GOOGLE_ADS_SEND_TO.classBooking, { transaction_id: `class-booking-${details.bookingId}` });
 }
 
 export function trackClassPassPurchased(pass: {
@@ -29,6 +31,7 @@ export function trackClassPassPurchased(pass: {
     item_category: "Class pass",
     item_name: name,
   });
+  void reportGoogleAdsConversion(GOOGLE_ADS_SEND_TO.classPassPurchase, { value, currency: "USD", ...(id ? { transaction_id: id } : {}) });
 }
 
 // Spa and café, same rules: value in dollars, deduped by appointment or

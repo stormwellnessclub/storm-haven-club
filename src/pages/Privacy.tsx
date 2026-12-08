@@ -97,6 +97,8 @@ export default function Privacy() {
                   <li><strong>Resend</strong> — transactional email delivery.</li>
                   <li><strong>Lovable Cloud / Supabase</strong> — application hosting, database, authentication, and file storage.</li>
                   <li><strong>Google Analytics</strong> — aggregate website analytics.</li>
+                  <li><strong>Google Ads</strong> — measuring which of our Google ads lead to a class booking or class-pass purchase, and improving who our ads are shown to.</li>
+                  <li><strong>Meta (Facebook and Instagram)</strong> — measuring which of our Meta ads lead to a booking or purchase, and improving who our ads are shown to.</li>
                 </ul>
               </li>
               <li><strong>Legal Authorities:</strong> Law enforcement or regulatory agencies when required by law, valid legal process, or to protect our rights, our facility, our staff, or our members.</li>
@@ -267,7 +269,14 @@ export default function Privacy() {
               <li>Maintain authenticated sessions</li>
               <li>Analyze website traffic and usage patterns (Google Analytics)</li>
               <li>Improve our website and services</li>
+              <li>Measure our advertising: when you book a class or buy a class pass, Google Ads and Meta are told that a booking or purchase happened (with the amount and an order reference, never your name, email or phone) so we can see which ads work and they can show our ads to people more likely to be interested</li>
             </ul>
+            <p>
+              <strong>Your choices:</strong> Visitors in the EU/EEA, the UK, Switzerland and Canada are asked before
+              analytics or advertising tracking runs, and can accept or reject each one. Anyone can change their choice
+              at any time with the &ldquo;Cookie settings&rdquo; link at the bottom of our website. If your browser sends
+              a Global Privacy Control signal, we treat it as a refusal of advertising and analytics tracking.
+            </p>
             <p>
               You can manage cookie preferences through your browser settings. However, disabling
               cookies may affect the functionality of our website, including the ability to stay
