@@ -970,7 +970,7 @@ export const SPA_CATEGORIES: Record<string, CategoryContent> = {
     dbCategory: "Facials",
     h1: "Facials in Livonia, MI",
     subhead: "Customized and targeted facials performed by licensed estheticians — every skin type, every concern, every season.",
-    title: "Facials — Livonia, MI",
+    title: "Facials in Livonia, MI | Aella Spa at Storm",
     description: "Facials in Livonia, MI. Customized, anti-aging, hydrating, brightening, and detox facials at Storm Wellness Club's Aella Spa.",
     intro: [
       "Our facial menu spans the full range of skin needs — from the Customized Facial (built around your skin that day) to targeted treatments for anti-aging, hydration, brightening, detox, and barrier repair.",

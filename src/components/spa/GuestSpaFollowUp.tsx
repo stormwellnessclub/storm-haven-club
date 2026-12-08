@@ -1,3 +1,4 @@
+import { trackSpaBooked } from "@/lib/classAdEvents";
 import { useEffect, useState } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { type GuestCheckoutAccess } from '@/lib/spaGuestCheckout';
@@ -30,7 +31,9 @@ export function GuestSpaFollowUp({access,onDone}: {access:GuestCheckoutAccess;on
     try {
       // Reserve also resumes a card-authentication return, without a second payment.
       await call('reserve');
-      const data=await call('read');setBooking(data.appointment);setContact(data.contact);setName(data.contact.name);setIntakeDone(data.intakeDone);setWaiverDone(data.waiverDone);
+      const data=await call('read');setBooking(data.appointment);
+      if(data.appointment?.id) trackSpaBooked({id:data.appointment.id,serviceName:data.appointment.service_name,category:data.appointment.service_category,value:data.appointment.service_price ?? (data.amountCents ? data.amountCents/100 : null)});
+      setContact(data.contact);setName(data.contact.name);setIntakeDone(data.intakeDone);setWaiverDone(data.waiverDone);
     }catch(e){setError(e instanceof Error?e.message:'Unable to load your booking.');}finally{setBusy(false);}
   }
   useEffect(()=>{void load();},[access.id]);

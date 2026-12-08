@@ -73,8 +73,10 @@ export default function ServiceLandingPage({
     name: serviceName,
     serviceType: serviceName,
     provider: {
-      "@type": "HealthClub",
+      // Spa treatments are offered by the club's day spa (open to everyone).
+      "@type": path.startsWith("/spa/") ? ["DaySpa", "HealthClub"] : "HealthClub",
       name: "Storm Wellness Club",
+      telephone: "+1-248-232-8487",
       url: BASE_URL,
       address: {
         "@type": "PostalAddress",

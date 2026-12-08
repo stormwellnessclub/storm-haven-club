@@ -30,3 +30,33 @@ export function trackClassPassPurchased(pass: {
     item_name: name,
   });
 }
+
+// Spa and café, same rules: value in dollars, deduped by appointment or
+// payment id, no personal data. GA4 "purchase" dedupes on transaction_id.
+
+export function trackSpaBooked(appt: { id: string; serviceName?: string | null; category?: string | null; value?: number | string | null }): void {
+  const value = Number(appt.value);
+  const name = appt.serviceName || "Spa treatment";
+  const priced = Number.isFinite(value) && value > 0;
+  trackMetaEvent(
+    "Schedule",
+    { content_name: name, content_category: "Spa", ...(priced ? { value, currency: "USD" } : {}) },
+    `spa-booking-${appt.id}`,
+  );
+  trackGoogleEvent("spa_booked", { service_name: name, ...(appt.category ? { service_category: appt.category } : {}) });
+  if (priced) {
+    trackGoogleEvent("purchase", { value, currency: "USD", transaction_id: `spa-${appt.id}`, item_category: "Spa", item_name: name });
+  }
+}
+
+export function trackCafeOrder(order: { paymentIntentId?: string | null; value: number; itemCount: number }): void {
+  if (!Number.isFinite(order.value) || order.value <= 0) return;
+  const id = order.paymentIntentId ?? undefined;
+  trackMetaEvent("Purchase", { value: order.value, currency: "USD", content_category: "Café", num_items: order.itemCount }, id);
+  trackGoogleEvent("purchase", {
+    value: order.value,
+    currency: "USD",
+    ...(id ? { transaction_id: id } : {}),
+    item_category: "Café",
+  });
+}

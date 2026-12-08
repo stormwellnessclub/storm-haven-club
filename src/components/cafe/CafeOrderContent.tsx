@@ -1,3 +1,4 @@
+import { trackCafeOrder } from "@/lib/classAdEvents";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Plus, Minus, ShoppingBag, Loader2, CreditCard, User, ChevronDown, MessageSquare, CheckCircle, AlertCircle } from "lucide-react";
@@ -640,6 +641,7 @@ export function CafeOrderContent({ variant, showHero = false, section = "cafe" }
         paymentMethod: paymentMethod === "member_account" ? "member_account" : "card",
         paymentIntentId,
       });
+      trackCafeOrder({ paymentIntentId, value: cartSubtotal, itemCount: orderItems.reduce((n, i) => n + (i.quantity || 1), 0) });
 
       if (smsOptIn && user) {
         await supabase.from("profiles").update({ sms_opt_in: true }).eq("id", user.id);

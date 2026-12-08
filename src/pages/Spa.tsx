@@ -328,8 +328,8 @@ export default function Spa() {
   return (
     <Layout>
       <SEOHead
-        title="Recovery Spa & Massage Livonia, MI | Aella at Storm"
-        description="Recovery spa in Livonia, MI open to the public — no membership needed. Himalayan salt room, infrared sauna, red light therapy, cold plunge, cryotherapy and massage."
+        title="Massage & Facials in Livonia, MI | Aella Spa"
+        description="Massage, facials and body wraps at Aella Spa in Livonia, MI, open to everyone. Plus salt room, infrared sauna, red light, cold plunge and cryotherapy."
         path="/spa"
         image="/og/og-spa.jpg"
         imageAlt="Aella Massage & Recovery Spa at Storm Wellness Club in Livonia, Michigan"

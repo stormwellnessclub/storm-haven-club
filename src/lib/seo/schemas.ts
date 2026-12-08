@@ -55,7 +55,7 @@ export function buildOrganizationLd() {
 export function buildLocalBusinessLd() {
   return {
     "@context": "https://schema.org",
-    "@type": ["HealthClub", "LocalBusiness", "SportsActivityLocation"],
+    "@type": ["HealthClub", "DaySpa", "LocalBusiness", "SportsActivityLocation"],
     "@id": PLACE_ID,
     name: BUSINESS.name,
     description: BUSINESS.description,

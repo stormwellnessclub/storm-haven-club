@@ -1,3 +1,4 @@
+import { trackSpaBooked } from "@/lib/classAdEvents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SPA_PATHS } from "@/lib/spaRoutes";
 import { supabase } from "@/integrations/supabase/client";
@@ -393,6 +394,9 @@ export function useSpaBookAppointment() {
       queryClient.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-booked-slots"] });
       toast.success("Spa appointment booked successfully!");
+      if (appt?.id) {
+        trackSpaBooked({ id: appt.id, serviceName: appt.service_name, category: appt.service_category, value: appt.service_price });
+      }
 
       // Fire confirmation email + SMS (best-effort, never block the success path).
       try {
