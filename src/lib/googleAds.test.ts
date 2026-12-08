@@ -1,26 +1,37 @@
-// @vitest-environment jsdom
-import { beforeEach, describe, expect, it, vi } from "vitest";
+// @ts-nocheck -- Bun test runner types are not part of browser compilation.
+import { beforeEach, describe, expect, it, mock } from "bun:test";
+
+const store = new Map<string, string>();
+const gtag = mock(() => {});
+globalThis.localStorage = {
+  getItem: (k) => store.get(k) ?? null,
+  setItem: (k, v) => store.set(k, String(v)),
+  removeItem: (k) => store.delete(k),
+  clear: () => store.clear(),
+};
+globalThis.window = globalThis;
+globalThis.gtag = gtag;
+globalThis.addEventListener ??= () => {};
+globalThis.location ??= { hostname: "stormwellnessclub.com" };
+
+const { reportGoogleAdsConversion, GOOGLE_ADS_SEND_TO } = await import("./googleAds");
+const conversions = () => gtag.mock.calls.filter((c) => c[0] === "event" && c[1] === "conversion");
 
 describe("Google Ads conversions follow the advertising choice", () => {
   beforeEach(() => {
-    vi.resetModules();
-    localStorage.clear();
-    (window as unknown as { gtag: unknown }).gtag = vi.fn();
+    store.clear();
+    gtag.mockClear();
   });
 
   it("sends nothing after the visitor rejects advertising", async () => {
-    localStorage.setItem("cookie_consent_advertising", JSON.stringify({ choice: "denied", at: Date.now() }));
-    const { reportGoogleAdsConversion, GOOGLE_ADS_SEND_TO } = await import("./googleAds");
+    store.set("cookie_consent_advertising", JSON.stringify({ choice: "denied", at: Date.now() }));
     await reportGoogleAdsConversion(GOOGLE_ADS_SEND_TO.classBooking);
-    const calls = (window as unknown as { gtag: ReturnType<typeof vi.fn> }).gtag.mock.calls;
-    expect(calls.some((c) => c[0] === "event" && c[1] === "conversion")).toBe(false);
+    expect(conversions()).toHaveLength(0);
   });
 
   it("sends the booking conversion after the visitor accepts advertising", async () => {
-    localStorage.setItem("cookie_consent_advertising", JSON.stringify({ choice: "granted", at: Date.now() }));
-    const { reportGoogleAdsConversion, GOOGLE_ADS_SEND_TO } = await import("./googleAds");
+    store.set("cookie_consent_advertising", JSON.stringify({ choice: "granted", at: Date.now() }));
     await reportGoogleAdsConversion(GOOGLE_ADS_SEND_TO.classBooking, { transaction_id: "class-booking-1" });
-    const calls = (window as unknown as { gtag: ReturnType<typeof vi.fn> }).gtag.mock.calls;
-    expect(calls).toContainEqual(["event", "conversion", { send_to: GOOGLE_ADS_SEND_TO.classBooking, transaction_id: "class-booking-1" }]);
+    expect(conversions()).toEqual([["event", "conversion", { send_to: GOOGLE_ADS_SEND_TO.classBooking, transaction_id: "class-booking-1" }]]);
   });
 });
