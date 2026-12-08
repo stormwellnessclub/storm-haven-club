@@ -1,5 +1,12 @@
 # Booking conversion roadmap
 
+## December Google Search test (class bookings)
+- [x] Google Ads goals "Class booking" and "Class pass purchase" created; site reports them after a booking/pass purchase.
+- [x] Regional cookie banner (owner choice) gates Google Ads and Meta in strict-privacy regions; Cookie settings link in footer; privacy policy updated.
+- [ ] Owner publishes so the tag is live (needed before launch).
+- [ ] Owner approves final ad wording and budget card; create campaign, end date Dec 31.
+- [ ] Mid-December and post-Dec 31 review; plan January.
+
 ## December 31 Mat Sculpt finale
 - [x] Add Storm's one-time 11 AM Mat Sculpt class using its existing 50-minute length, 10 spots and Aerobics Studio, with the owner's year-end copy; saved schedule/session verified and no overlapping class or PT appointment found.
 - [x] Give only this class a festive jade-and-champagne theme; preserve the cycling finale and other classes.

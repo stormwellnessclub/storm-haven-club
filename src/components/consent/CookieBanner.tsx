@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link, useLocation } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -213,6 +214,10 @@ export function CookieBanner() {
     </div>
   );
 
-  if (!modal) return panel;
-  return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">{panel}</div>;
+  // Rendered outside #root so making the page inert never disables the banner.
+  if (!modal) return createPortal(panel, document.body);
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 p-4">{panel}</div>,
+    document.body,
+  );
 }
