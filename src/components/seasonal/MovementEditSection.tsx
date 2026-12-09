@@ -9,6 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { formatUsd } from "@/lib/blackFriday";
+import { trackClassPassPurchased } from "@/lib/classAdEvents";
 import { MOVEMENT_COPY, processingFeeCents, type MovementOfferKey } from "@/lib/movementEdit";
 import reformer from "@/assets/movement/reformer-class.jpg.asset.json";
 import aerobics from "@/assets/movement/aerobics-studio.jpg.asset.json";
@@ -68,6 +69,7 @@ export function MovementEditSection({ audience, authLink }: {
     setChecking(true);
     supabase.functions.invoke("class-pass-confirm", { body: { session_id: sid } }).then(({ data }) => {
       setChecking(false);
+      if (data?.pass) trackClassPassPurchased(data.pass);
       if (data?.pass) setDone({ classes: data.pass.classes_total, expires: new Date(data.pass.expires_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) });
       else if (data?.paid) setDone({ classes: 0, expires: "" });
       else setErr("We couldn't confirm your payment. If you were charged, your classes will appear in your account shortly.");

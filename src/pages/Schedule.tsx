@@ -3,6 +3,7 @@ import { Layout } from "@/components/Layout";
 import ClassPasses from "@/pages/ClassPasses";
 import { useScrollToHash } from "@/pages/StormShop";
 import { ScheduleBrowser } from "@/components/booking/ScheduleBrowser";
+import { DiscoveryPassOffer } from "@/components/class-passes/DiscoveryPassOffer";
 import { buildBreadcrumbLd, buildServiceLd } from "@/lib/seo/schemas";
 
 export default function Schedule() {
@@ -43,6 +44,7 @@ export default function Schedule() {
         </div>
       </section>
 
+      <DiscoveryPassOffer />
       <ScheduleBrowser />
       <ClassPasses embedded />
     </Layout>

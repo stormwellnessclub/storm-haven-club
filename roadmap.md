@@ -5,6 +5,9 @@
 - [x] Regional cookie banner (owner choice) gates Google Ads and Meta in strict-privacy regions; Cookie settings link in footer; privacy policy updated.
 - [ ] Owner publishes so the tag is live (needed before launch).
 - [ ] Owner approves final ad wording and budget card; create campaign, end date Dec 31.
+- [x] Reopen the Discovery Pass ($75, 3 classes, first-time class guests only) through Dec 31 and show it on the class schedule page the ads open; signed-out view checked on desktop/phone. Owner publishes to show it live.
+- [x] Add the Discovery Pass to the ad wording (saved in the ad plan).
+- [ ] After publishing, create the Google Search campaign (owner approves the Google card).
 - [ ] Mid-December and post-Dec 31 review; plan January.
 
 ## December 31 Mat Sculpt finale

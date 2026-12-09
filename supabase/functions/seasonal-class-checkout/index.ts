@@ -20,6 +20,7 @@ Deno.serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const key = typeof body.offerKey === "string" ? body.offerKey : "";
     if (!/^[a-z_]{3,40}$/.test(key)) return json({ success: false, error: "Unknown package." });
+    const fromSchedule = body.returnTo === "schedule";
 
     const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
     const { data: reason, error: rErr } = await supabase.rpc("seasonal_class_offer_block_reason", { _user_id: user.id, _email: user.email, _key: key });
@@ -42,8 +43,9 @@ Deno.serve(async (req) => {
         { price_data: { currency: "usd", unit_amount: fee, product_data: { name: "Payment processing fee" } }, quantity: 1 },
       ],
       payment_intent_data: { description: label, metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id } },
-      success_url: `${origin}/seasonal-edit?movement=done&session_id={CHECKOUT_SESSION_ID}#movement-edit`,
-      cancel_url: `${origin}/seasonal-edit#movement-edit`,
+      // The class schedule (where ads land) can sell the Discovery Pass; it confirms the return itself.
+      success_url: fromSchedule ? `${origin}/schedule?session_id={CHECKOUT_SESSION_ID}` : `${origin}/seasonal-edit?movement=done&session_id={CHECKOUT_SESSION_ID}#movement-edit`,
+      cancel_url: fromSchedule ? `${origin}/schedule?purchase=cancelled` : `${origin}/seasonal-edit#movement-edit`,
       metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id },
     });
     try {
