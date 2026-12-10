@@ -262,3 +262,4 @@
 ## Staff Society and curated-event access
 - [x] Grant Diala Kawar and Yassmena Dabaja account-linked participation access without administrative or pricing privileges.
 - [x] Verify Society voting and curated-event eligibility without live votes, reservations or messages; 13 tests pass and Diala's signed-in ballot is enabled.
+- [x] Fix check-in block for Nada Shatila & Jessica Dagenais (nightly sync picks wrong subscription); leave Siham Aoun (cancelled) as is

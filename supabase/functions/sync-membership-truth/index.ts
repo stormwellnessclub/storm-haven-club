@@ -119,8 +119,18 @@ serve(async (req) => {
         const isAnnual = (s: Stripe.Subscription) =>
           s.items.data.some((i) => i.price?.recurring?.interval === "year");
 
-        let dues = live.find((s) => !isAnnual(s)) ?? subs.data.find((s) => !isAnnual(s)) ?? null;
-        let annual = live.find(isAnnual) ?? subs.data.find(isAnnual) ?? null;
+        // The subscriptions saved on the member are authoritative. Only guess
+        // when none is saved: yearly-dues members also hold other monthly subs
+        // (e.g. Kids Care) that must never be mistaken for their membership.
+        const saved = (id?: string | null) => (id ? subs.data.find((s) => s.id === id) ?? null : null);
+        let dues = saved(m.stripe_subscription_id);
+        let annual = saved(m.annual_fee_subscription_id);
+        if (!m.stripe_subscription_id) {
+          dues = live.find((s) => !isAnnual(s)) ?? subs.data.find((s) => !isAnnual(s)) ?? null;
+        }
+        if (!m.annual_fee_subscription_id) {
+          annual = live.find((s) => isAnnual(s) && s.id !== dues?.id) ?? subs.data.find((s) => isAnnual(s) && s.id !== dues?.id) ?? null;
+        }
 
         // Some members exist twice in Stripe: the subscription bills a different
         // customer record than the one saved on the member. When the customer
