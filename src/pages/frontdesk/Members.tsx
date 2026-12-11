@@ -44,6 +44,7 @@ export default function FrontDeskMembersPage() {
       let req = supabase
         .from("members")
         .select(select)
+        .neq("status", "cancelled")
         .or(
           `first_name.ilike.${like},last_name.ilike.${like},email.ilike.${like},member_id.ilike.${like},phone.ilike.${like}`
         );
@@ -55,6 +56,7 @@ export default function FrontDeskMembersPage() {
         req = supabase
           .from("members")
           .select(select)
+          .neq("status", "cancelled")
           .ilike("first_name", `%${parts[0]}%`)
           .ilike("last_name", `%${parts.slice(1).join(" ")}%`);
       }
@@ -86,7 +88,7 @@ export default function FrontDeskMembersPage() {
   const isBlocked = (m: any) => {
     const s = (m.status || "").toLowerCase();
     const ss = (m.subscription_status || "").toLowerCase();
-    return s === "past_due" || ss === "past_due" || s === "frozen" || s === "cancelled" || s === "expired" || s === "suspended";
+    return s === "past_due" || ss === "past_due" || s === "frozen" || s === "expired" || s === "suspended";
   };
 
   const blockReason = (m: any) => {
@@ -95,7 +97,6 @@ export default function FrontDeskMembersPage() {
     if (s === "past_due" || ss === "past_due") return "Payment past due";
     if (s === "frozen") return "Frozen";
     if (s === "suspended") return "Suspended";
-    if (s === "cancelled") return "Cancelled member — do not check in";
     if (s === "expired") return "Expired";
     return "Cannot check in";
   };

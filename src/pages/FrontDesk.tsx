@@ -572,7 +572,7 @@ function FrontDeskKiosk() {
     const statusOk = selected.type !== "member" || selected.status === "active";
     const isActive = statusOk && !isBillingBlocked;
     const statusLabel = selected.type === "member" && !statusOk
-      ? `Status: ${selected.status?.replace(/_/g, " ") || "inactive"}`
+      ? (selected.status === "cancelled" ? "No active membership" : `Status: ${selected.status?.replace(/_/g, " ") || "inactive"}`)
       : "";
 
     // Human-readable block reason
@@ -594,8 +594,8 @@ function FrontDeskKiosk() {
         detail: "Membership subscription is unpaid. Direct member to front desk manager.",
       },
       subscription_canceled: {
-        title: "SUBSCRIPTION CANCELED",
-        detail: "This member's subscription has been canceled. Direct them to front desk manager.",
+        title: "NO ACTIVE MEMBERSHIP",
+        detail: "Please see a manager.",
       },
       subscription_incomplete_expired: {
         title: "SUBSCRIPTION INCOMPLETE",
@@ -667,7 +667,7 @@ function FrontDeskKiosk() {
               <Ban className="h-5 w-5" /> Cannot Check In
             </div>
             <p className="text-sm text-red-600 dark:text-red-400 mt-2">
-              This member's status is "{selected.status?.replace(/_/g, " ")}". Please direct them to the front desk manager.
+              {selected.status === "cancelled" ? "No active membership." : <>This member's status is "{selected.status?.replace(/_/g, " ")}".</>} Please direct them to the front desk manager.
             </p>
           </div>
         )}
