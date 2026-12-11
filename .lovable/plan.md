@@ -1,19 +1,20 @@
-# Front desk: stop showing "Cancelled" on people
+# Front desk: cancelled members look like regular non-member customers
 
 ## What staff will see after this
-- **Member Lookup (front desk):** people whose membership is cancelled no longer appear in member search at all. Typing their name shows "No members match", the same as anyone who was never a member. No "Cancelled" badge, no profile, no dates.
-- **Check-in screen:** if a cancelled person is scanned or searched, staff see a plain neutral message: "No active membership — please see a manager." It never says "cancelled" or "subscription canceled".
-- **They still can't get in.** The check-in block stays exactly as it is today; only the wording staff see changes.
-- **Admins (you and managers) see everything as before** in the admin Members area, including cancelled status and history.
-- If a cancelled person also buys classes or spa as a non-member, they still show up through the normal non-member/visitor lookup, without any "cancelled member" label.
+- **Member Lookup:** people whose membership is cancelled no longer appear as members. No "Cancelled" badge, no membership dates or contract details.
+- **They appear as a regular non-member customer instead**, the same as anyone who buys classes or spa without a membership. Front desk can still find them, sell to them and book them at non-member prices, with nothing hinting they were ever a member.
+- **Check-in:** they are treated like any non-member: no member check-in. If something still blocks them, staff see a neutral "No active membership — please see a manager", never "cancelled".
+- **Only admins and managers** see the cancellation, history and contract in the admin Members area, exactly as today.
 
 ## What does not change
-- No member records, statuses, payments, contracts or history are changed or deleted.
+- No records, payments, contracts or history are deleted; the membership record stays for admins.
 - No messages go out to anyone.
-- Frozen, past-due and other front desk warnings stay as they are (tell me if you want those softened too).
+- Frozen and past-due warnings stay as they are.
 
 ## Technical details
-- `src/pages/frontdesk/Members.tsx`: add `.neq("status","cancelled")` to both member search queries; remove the "Cancelled member — do not check in" label branch.
-- `src/pages/FrontDesk.tsx`: change the `subscription_canceled` block text (and any cancelled-status banner) to "NO ACTIVE MEMBERSHIP" / "Please see a manager." Check-in eligibility logic (`evaluate_member_check_in_eligibility`) untouched.
-- Check the shared `MemberDetailSheet` in `viewerMode="frontdesk"` and front desk POS search for any visible "cancelled" status text and neutralize it for front desk only.
-- Verify in the browser that admin views are unchanged; record the rule in memory (front desk never sees cancellation status).
+- Front desk member search (`src/pages/frontdesk/Members.tsx`, front desk POS/check-in search): exclude `members.status = 'cancelled'`; drop the cancelled badge text.
+- Make sure each cancelled member with an account has a non-member customer record so they show in the non-member/visitor lookup (create a `non_member_profiles` row from their profile only where missing; no member data copied beyond name/email/phone). Existing app rule already routes cancelled people to the non-member portal and prices.
+- `src/pages/FrontDesk.tsx`: replace "SUBSCRIPTION CANCELED" wording with neutral text; check-in eligibility logic unchanged.
+- Front desk view of the shared member detail sheet: hide cancelled status text.
+- Admin pages untouched. Save the rule to memory: front desk never sees cancellation status.
+- Verify in the browser as front desk and as admin.
