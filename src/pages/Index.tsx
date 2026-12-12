@@ -72,7 +72,7 @@ export default function Index() {
   const { isIOS, showIOSModal, closeIOSModal } = usePWAInstall();
 
   return <Layout>
-      <SEOHead title="Wellness Club in Livonia, MI" description="A wellness club in Livonia, MI where training, recovery, Spa Aella, the café and kids care fit into one routine you can keep." path="/" />
+      <SEOHead title="Wellness Club in Livonia, MI" description="A wellness club in Livonia, MI where training, recovery, Spa Aella and the café fit into one routine you can keep." path="/" />
 
       {/* 01 — ARRIVAL */}
       <section className="relative h-[100svh] min-h-[560px] overflow-hidden bg-primary">
@@ -218,11 +218,10 @@ export default function Index() {
           </div>
           <Reveal delay={350} className="md:col-span-4">
             <p className="ed-body text-primary-foreground/70">
-              Four tiers. Kids Care for the youngest members of the household.
+              Four tiers, each built around how you train, recover and unwind.
             </p>
             <div className="mt-10 flex flex-col gap-6 items-start">
               <QuietLink to="/memberships#tiers" light>Explore Memberships</QuietLink>
-              <QuietLink to="/kids-care" light>Kids Care</QuietLink>
             </div>
           </Reveal>
         </div>

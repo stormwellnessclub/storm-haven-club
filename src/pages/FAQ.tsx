@@ -27,16 +27,6 @@ const faqCategories = [
     ],
   },
   {
-    title: "Childcare Services",
-    questions: [
-      {
-        question: "What childcare services do you offer?",
-        answer:
-          "Our Kids Care program provides supervised care for children ages 4 months to 8 years while you enjoy the club. Our trained staff engage children with age-appropriate activities, games, and educational play. Kids Care is available during club hours, and reservations can be made through your member app or at the front desk.",
-      },
-    ],
-  },
-  {
     title: "Spa and Wellness Services",
     questions: [
       {
@@ -90,7 +80,7 @@ const faqJsonLd = {
 export default function FAQ() {
   return (
     <Layout>
-      <SEOHead title="FAQ" description="Frequently asked questions about memberships, classes, spa services, café, kids care, and facility policies at Storm Wellness Club." path="/faq" />
+      <SEOHead title="FAQ" description="Frequently asked questions about memberships, classes, spa services, café, and facility policies at Storm Wellness Club." path="/faq" />
       <Helmet>
         <script type="application/ld+json">{JSON.stringify(faqJsonLd)}</script>
       </Helmet>

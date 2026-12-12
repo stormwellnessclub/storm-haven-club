@@ -459,7 +459,6 @@ function GuestPassForm() {
             <p>• Guest access is valid for your selected visit date only</p>
             <p>• We ask that all guests respect the quiet energy of shared spaces</p>
             <p>• Phones are limited in wellness areas to protect privacy and presence</p>
-            <p>• Kids Care is available to members only</p>
             
             <Separator className="my-4" />
             

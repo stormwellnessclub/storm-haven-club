@@ -515,9 +515,7 @@ export default function Amenities() {
           </div>
           
           <div className="text-center text-muted-foreground text-sm mt-12 max-w-2xl mx-auto space-y-2">
-            <p className="font-medium">Childcare Add-on: $75/month</p>
-            <p className="text-xs">Limit 2 hours/day, 4 days/week. Additional usage subject to availability and fees.</p>
-            <p className="mt-4">Storm Wellness Club is an application-based membership. All applications are reviewed within 48 hours.</p>
+            <p>Storm Wellness Club is an application-based membership. All applications are reviewed within 48 hours.</p>
           </div>
         </div>
       </section>
