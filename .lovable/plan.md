@@ -41,22 +41,25 @@ Each ad set needs a person to match **one wellness interest AND one premium-life
 - Classes, spa, general: women 25–55. Café: women and men 25–60. Meta's automatic audience is **off** on all four.
 - **Your existing members are excluded** so you don't pay to reach people who already pay you.
 
-### 4. Your best future audience (recommended next)
-Upload your current members' emails and phones (scrambled the way Facebook requires, never readable) as a private audience. Facebook can then find people most like your real members, a "lookalike" audience. For a premium club this is usually the strongest audience, better than any interest list. I'd add it as a separate ad set once you say yes. I'd also exclude anyone who has opted out of marketing.
+### 4. Your members, uploaded now (part of this build)
+- I upload your current members (active, frozen and past-due, never cancelled) as a private Facebook audience. Their email and phone are scrambled before they leave your system, so Facebook only matches them and never sees them in readable form. Only the account ending 1221 can use the audience. It's never shown to anyone.
+- **What it's used for:** (a) all four ad sets exclude it, so you don't pay to reach current members; (b) Facebook builds a "lookalike" audience of the 1% of Michigan people most like your members, limited to your core cities. It runs as a fifth paused ad set, "Members lookalike", for classes and the club.
+- People who opted out of marketing are left out of the upload.
 
 ## Brand protection
 - Ad wording and photos follow your saved brand voice and messaging rules: real club photos only, editorial and premium, never "free" or "sale", no discount-store tone.
 - I show you every ad before it's submitted.
 
 ## Steps
-1. Create one paused campaign per area (General, Classes, Spa, Café), each with one ad set using the targeting above. No budget gets spent while paused.
-2. Read them back from Facebook and show you each audience size.
-3. Ads (wording and photos) come next, for your approval. Nothing turns on without you.
+1. Upload the member audience and create the lookalike.
+2. Create one paused campaign per area (General, Classes, Spa, Café), each with one ad set using the targeting above. No budget gets spent while paused.
+3. Read them back from Facebook and show you each audience size.
+4. Ads (wording and photos) come next, for your approval. Nothing turns on without you.
 
 ## Not changing
 Your boost account, any running boosts, Google Ads, website code, budgets. No "Fix" or "Apply" buttons pressed.
 
 ## Technical details
 - Meta Marketing API via meta_ads--request on act_1759114545141221; campaigns status PAUSED, objective OUTCOME_SALES (pixel 1655394859325871, Purchase/Schedule) for classes/spa/general, OUTCOME_TRAFFIC for café; special_ad_categories asked/declared per skill rules.
-- Targeting: geo_locations.cities with radius 0 / location_types home+recent; targeting_automation.advantage_audience 0; flexible_spec two groups (AND across groups); excluded_custom_audiences = member list once created.
+- Targeting: geo_locations.cities with radius 0 / location_types home+recent; targeting_automation.advantage_audience 0; flexible_spec two groups (AND across groups); Member list: customer-file custom audience (SHA-256 em/ph, EMAIL+PHONE schema) via /customaudiences + /users; lookalike US-MI 1% via /customaudiences subtype LOOKALIKE; excluded_custom_audiences on all ad sets.
 - City keys resolved via /search?type=adgeolocation; interest IDs via /search?type=adinterest; unavailable ones reported.
