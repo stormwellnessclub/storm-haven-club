@@ -1,6 +1,6 @@
 # Mariam Hammoud — paid-in-full receipt email (draft only, NOT sent)
 
-Nothing is sent until the owner says "send".
+Approving this plan does NOT send anything. Approval only means: make a picture of the receipt email exactly as Mariam would see it, and show it to the owner. Sending happens only after the owner separately says "send".
 
 ## What the email will look like (receipt style)
 
