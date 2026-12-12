@@ -263,3 +263,5 @@
 - [x] Grant Diala Kawar and Yassmena Dabaja account-linked participation access without administrative or pricing privileges.
 - [x] Verify Society voting and curated-event eligibility without live votes, reservations or messages; 13 tests pass and Diala's signed-in ballot is enabled.
 - [x] Fix check-in block for Nada Shatila & Jessica Dagenais (nightly sync picks wrong subscription); leave Siham Aoun (cancelled) as is
+
+- Mariam Hammoud owner payoff: Stripe dues paused (void) for Jan–Jun 2027. Verify Jan 10 invoice voided ($0). Before Jul 13 2027 ask owner: resume billing or end. Paid-in-full email held until owner says send.
