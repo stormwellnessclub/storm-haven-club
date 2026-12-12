@@ -1,4 +1,4 @@
-# Pay off the rest of Mariam Hammoud's membership (owner's personal gift, no charge)
+# Pay off the rest of Mariam Hammoud's membership (no charge)
 
 Nothing changes and nothing is sent until the owner approves.
 
@@ -8,6 +8,6 @@ Nothing changes and nothing is sent until the owner approves.
 
 ## Steps (after approval)
 1. Owner confirms 4 or 6 months.
-2. No card is charged. Her remaining balance is marked "Paid in full – owner payoff," visible to admins only and hidden from front desk.
+2. No card is charged. Her remaining balance is marked "Paid in full – owner payoff," visible to admins only.
 3. Stop Mariam's monthly dues so January 10 doesn't charge her. Her membership stays active through the term end.
-4. Draft a personal note from the owner: she personally covered the rest of the membership, it's paid in full through the term end, and no more monthly charges. No card details. Show the draft and send it only when the owner says so.
+4. Prepare the email telling her the rest of her membership is paid off. Hold it, and send it only when the owner says so.
