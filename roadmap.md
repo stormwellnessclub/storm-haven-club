@@ -265,3 +265,5 @@
 - [x] Fix check-in block for Nada Shatila & Jessica Dagenais (nightly sync picks wrong subscription); leave Siham Aoun (cancelled) as is
 
 - Mariam Hammoud owner payoff: Stripe dues paused (void) for Jan–Jun 2027. Verify Jan 10 invoice voided ($0). Before Jul 13 2027 ask owner: resume billing or end. Receipt email (card ending 2863) sent Dec 11 2026; owner copy sent to storm@stormwellnessclub.com.
+
+- Facebook/Instagram December Discovery Pass ad: setup saved (account 1221, page Storm Wellness Club, pixel 5871), server booking reports live; waiting on owner photo choice, then build paused and get approval.
