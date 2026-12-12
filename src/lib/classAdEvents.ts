@@ -1,6 +1,25 @@
 import { trackMetaEvent } from "@/lib/metaPixel";
 import { trackGoogleEvent } from "@/lib/googleTag";
 import { GOOGLE_ADS_SEND_TO, reportGoogleAdsConversion } from "@/lib/googleAds";
+import { canTrack } from "@/lib/consent";
+import { supabase } from "@/integrations/supabase/client";
+
+function cookie(name: string): string | undefined {
+  if (typeof document === "undefined") return undefined;
+  return document.cookie.split("; ").find((c) => c.startsWith(`${name}=`))?.slice(name.length + 1);
+}
+
+/** Server copy for Meta (same event id as the pixel), only with advertising consent; never throws. */
+export async function sendMetaServerEvent(kind: "class_booking" | "class_pass", id: string): Promise<void> {
+  try {
+    if (!(await canTrack("advertising"))) return;
+    await supabase.functions.invoke("meta-conversions", {
+      body: { kind, id, fbp: cookie("_fbp"), fbc: cookie("_fbc"), url: window.location.href.split("?")[0] },
+    });
+  } catch {
+    // Reporting must never affect a booking or payment.
+  }
+}
 
 // Class bookings and class-pass purchases, reported to Meta and Google so ads
 // can find people who book classes. Ids are booking / payment ids, never
@@ -9,6 +28,7 @@ import { GOOGLE_ADS_SEND_TO, reportGoogleAdsConversion } from "@/lib/googleAds";
 export function trackClassBooked(details: { bookingId: string; className?: string | null }): void {
   const name = details.className || "Class";
   trackMetaEvent("Schedule", { content_name: name, content_category: "Class" }, `class-booking-${details.bookingId}`);
+  void sendMetaServerEvent("class_booking", details.bookingId);
   trackGoogleEvent("class_booked", { class_name: name });
   void reportGoogleAdsConversion(GOOGLE_ADS_SEND_TO.classBooking, { transaction_id: `class-booking-${details.bookingId}` });
 }
@@ -24,6 +44,7 @@ export function trackClassPassPurchased(pass: {
   const name = [pass.category, pass.pass_type].filter(Boolean).join(" ") || "Class pass";
   const id = pass.stripe_payment_intent_id ?? undefined;
   trackMetaEvent("Purchase", { value, currency: "USD", content_name: name, content_category: "Class pass" }, id);
+  if (id) void sendMetaServerEvent("class_pass", id);
   trackGoogleEvent("purchase", {
     value,
     currency: "USD",
