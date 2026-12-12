@@ -14830,6 +14830,99 @@ export type Database = {
           },
         ]
       }
+      spa_facial_intakes: {
+        Row: {
+          accutane_past_year: boolean | null
+          active_skin_details: string | null
+          active_skin_issues: boolean | null
+          allergies: string | null
+          appointment_id: string
+          consent_agreed: boolean
+          created_at: string
+          current_products: string | null
+          date_of_birth: string | null
+          full_name: string | null
+          goals: string | null
+          id: string
+          medical_notes: string | null
+          phone: string | null
+          pregnant_or_breastfeeding: boolean | null
+          recent_treatments: string | null
+          retinoids_last_used: string | null
+          signature_image: string | null
+          signature_name: string | null
+          signed_at: string | null
+          skin_concerns: string[]
+          skin_type: string | null
+          updated_at: string
+          user_id: string
+          uses_retinoids: boolean | null
+        }
+        ComputedFields: never
+        Insert: {
+          accutane_past_year?: boolean | null
+          active_skin_details?: string | null
+          active_skin_issues?: boolean | null
+          allergies?: string | null
+          appointment_id: string
+          consent_agreed?: boolean
+          created_at?: string
+          current_products?: string | null
+          date_of_birth?: string | null
+          full_name?: string | null
+          goals?: string | null
+          id?: string
+          medical_notes?: string | null
+          phone?: string | null
+          pregnant_or_breastfeeding?: boolean | null
+          recent_treatments?: string | null
+          retinoids_last_used?: string | null
+          signature_image?: string | null
+          signature_name?: string | null
+          signed_at?: string | null
+          skin_concerns?: string[]
+          skin_type?: string | null
+          updated_at?: string
+          user_id: string
+          uses_retinoids?: boolean | null
+        }
+        Update: {
+          accutane_past_year?: boolean | null
+          active_skin_details?: string | null
+          active_skin_issues?: boolean | null
+          allergies?: string | null
+          appointment_id?: string
+          consent_agreed?: boolean
+          created_at?: string
+          current_products?: string | null
+          date_of_birth?: string | null
+          full_name?: string | null
+          goals?: string | null
+          id?: string
+          medical_notes?: string | null
+          phone?: string | null
+          pregnant_or_breastfeeding?: boolean | null
+          recent_treatments?: string | null
+          retinoids_last_used?: string | null
+          signature_image?: string | null
+          signature_name?: string | null
+          signed_at?: string | null
+          skin_concerns?: string[]
+          skin_type?: string | null
+          updated_at?: string
+          user_id?: string
+          uses_retinoids?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_facial_intakes_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spa_guest_checkout_rejections: {
         Row: {
           appointment_date: string | null

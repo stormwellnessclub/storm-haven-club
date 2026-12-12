@@ -8,6 +8,8 @@ import {
 import { SpaIntakeForm } from "@/components/spa/SpaIntakeForm";
 import { BodyWrapIntakeForm } from "@/components/spa/BodyWrapIntakeForm";
 import { AellaSculptForms } from "@/components/spa/AellaSculptForms";
+import { FacialIntakeForm } from "@/components/spa/FacialIntakeForm";
+import { useFacialIntake, useSubmitFacialIntake } from "@/hooks/useFacialIntake";
 import { useIntakeForm, useSubmitIntakeForm } from "@/hooks/useSpaIntake";
 import {
   type IntakeKind,
@@ -37,7 +39,9 @@ export function IntakeFormDialog({
   onSubmitted,
 }: Props) {
   const isWrap = kind === "body_wrap";
-  const { data: existing } = useIntakeForm(isWrap || kind === "sculpt" ? null : appointmentId);
+  const { data: existing } = useIntakeForm(isWrap || kind === "sculpt" || kind === "facial" ? null : appointmentId);
+  const { data: existingFacial } = useFacialIntake(kind === "facial" ? appointmentId : null);
+  const submitFacial = useSubmitFacialIntake();
   const { data: existingWrap } = useBodyWrapIntake(isWrap ? appointmentId : null);
   const submit = useSubmitIntakeForm();
   const submitWrap = useSubmitBodyWrapIntake();
@@ -52,6 +56,29 @@ export function IntakeFormDialog({
             <DialogDescription>Spa Aella · Your provider reviews these before your first treatment.</DialogDescription>
           </DialogHeader>
           <AellaSculptForms appointmentId={appointmentId} onAllDone={() => { onSubmitted?.(); onOpenChange(false); }} />
+        </DialogContent>
+      </Dialog>
+    );
+  }
+  if (kind === "facial") {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{existingFacial ? "Update Facial Intake" : "Facial Intake & Consent"}</DialogTitle>
+            <DialogDescription>Spa Aella · Please complete and sign before your facial.</DialogDescription>
+          </DialogHeader>
+          <FacialIntakeForm
+            key={existingFacial?.id || "new"}
+            appointmentId={appointmentId}
+            initial={existingFacial}
+            isSubmitting={submitFacial.isPending}
+            onSubmit={async (values) => {
+              await submitFacial.mutateAsync(values);
+              onSubmitted?.();
+              onOpenChange(false);
+            }}
+          />
         </DialogContent>
       </Dialog>
     );

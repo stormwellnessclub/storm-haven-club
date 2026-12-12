@@ -75,7 +75,7 @@ export function spaServiceNeedsIntake(category?: string | null, name?: string | 
   const n = (name || "").toLowerCase();
   // Aella Body Lab has its own intake and consent (not built yet), never the massage form.
   if (cat === "aella body lab") return false;
-  return cat.includes("massage") || cat.includes("body") || cat.includes("wrap") || n.includes("massage") || n.includes("wrap");
+  return cat.includes("facial") || cat.includes("massage") || cat.includes("body") || cat.includes("wrap") || n.includes("massage") || n.includes("wrap");
 }
 
 /**
@@ -83,6 +83,23 @@ export function spaServiceNeedsIntake(category?: string | null, name?: string | 
  * user (members table → profiles → non_member_profiles) and fires send-email +
  * send-sms in parallel. Never throws — failures are logged only.
  */
+/** Wording for the "before your visit" text; mentions only the steps this client still needs. */
+export function spaSetupText(o: {
+  service: string; date: string; isGuest: boolean; waiver: boolean; intake: boolean; card: boolean;
+  link: string; cardLink?: string | null;
+}): string | null {
+  const steps: string[] = [];
+  if (o.isGuest) steps.push("set up your account");
+  if (o.waiver) steps.push("sign the waiver");
+  if (o.intake) steps.push("complete your intake");
+  if (o.card && !o.cardLink) steps.push("add a card on file to hold your appointment");
+  if (!steps.length && !o.cardLink) return null;
+  const list = steps.length > 1 ? `${steps.slice(0, -1).join(", ")} and ${steps[steps.length - 1]}` : steps[0];
+  const main = steps.length ? `please ${list} here: ${o.link}` : "";
+  const card = o.cardLink ? `${main ? " Then add" : "please add"} a card on file to hold your appointment: ${o.cardLink}` : "";
+  return `Storm Wellness Club: Before your ${o.service} on ${o.date}, ${main}${card} Reply STOP to opt out.`;
+}
+
 export async function sendSpaNotifications(args: {
   appointment: SpaAppointment;
   kind: "confirmation" | "cancellation";
@@ -195,10 +212,25 @@ export async function sendSpaNotifications(args: {
       : null;
   // One link for the text: new clients create their account; existing accounts open the booking
   // (portal asks for the waiver, then the intake).
+  const confirm = args.kind === "confirmation";
   const textLinkPath =
-    args.kind === "confirmation" && (isGuest || args.waiverPending)
+    confirm && (isGuest || args.waiverPending)
       ? setupUrlPath || `${bookingsPath}?intake=${a.id}`
       : null;
+  // Existing account with no saved card: the text links to their payment methods.
+  const cardTextPath = confirm && needsCard && !isGuest ? cardUrlPath : null;
+  const setupText = textLinkPath || cardTextPath
+    ? spaSetupText({
+        service: a.service_name,
+        date: dateStr,
+        isGuest,
+        waiver: isGuest || !!args.waiverPending,
+        intake: needsIntake,
+        card: confirm && needsCard,
+        link: `https://stormwellnessclub.com${textLinkPath || cardTextPath}`,
+        cardLink: textLinkPath && cardTextPath ? `https://stormwellnessclub.com${cardTextPath}` : null,
+      })
+    : null;
 
   const emailType =
     args.kind === "confirmation"
@@ -227,7 +259,7 @@ export async function sendSpaNotifications(args: {
               duration: a.duration_minutes,
               bookingsPath,
               needsIntake,
-              intakeKind: isSculpt ? "sculpt" : /wrap/i.test(`${a.service_category || ""} ${a.service_name || ""}`) ? "body_wrap" : "massage",
+              intakeKind: isSculpt ? "sculpt" : /facial/i.test(a.service_category || "") ? "facial" : /wrap/i.test(`${a.service_category || ""} ${a.service_name || ""}`) ? "body_wrap" : "massage",
               preparation,
               preparationUrlPath: preparation && isSculpt ? SPA_PATHS.sculptPreparation : null,
               intakeUrlPath: `${bookingsPath}?intake=${a.id}`,
@@ -250,13 +282,13 @@ export async function sendSpaNotifications(args: {
           },
         })
       : Promise.resolve(),
-    phone && smsOptIn && textLinkPath
+    phone && smsOptIn && setupText
       ? supabase.functions.invoke("send-sms", {
           body: {
             to: { phone, userId: a.user_id || undefined },
             templateKey: "admin-custom",
             variables: {
-              customBody: `Storm Wellness Club: Before your ${a.service_name} on ${dateStr}, please ${isGuest ? "set up your account, " : ""}sign the waiver and complete your intake here: https://stormwellnessclub.com${textLinkPath} Reply STOP to opt out.`,
+              customBody: setupText,
             },
             idempotencyKey: `spa-setup-link-${a.id}${args.resendKey ? `-${args.resendKey}` : ""}`,
             metadata: { source: "spa_booking_setup_link", appointmentId: a.id },

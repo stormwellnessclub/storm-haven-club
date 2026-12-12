@@ -9,6 +9,7 @@ import { useCancelSpaAppointment, useSpaLateCancelFees } from "@/hooks/useSpaBoo
 import { useIntakeForm } from "@/hooks/useSpaIntake";
 import { IntakeFormDialog } from "@/components/spa/IntakeFormDialog";
 import { intakeKindFor, useBodyWrapIntake } from "@/hooks/useBodyWrapIntake";
+import { useFacialIntake } from "@/hooks/useFacialIntake";
 import { preparationPath, useSculptFormStatus, useSpaPreparations } from "@/hooks/useAellaSculptForms";
 import { Link } from "react-router-dom";
 
@@ -39,9 +40,10 @@ export function SpaAppointmentRow({
   const { data: wrapIntake } = useBodyWrapIntake(
     showIntake && kind === "body_wrap" ? appt.id : null
   );
+  const { data: facialIntake } = useFacialIntake(showIntake && kind === "facial" ? appt.id : null);
   const { data: sculptStatus } = useSculptFormStatus(showIntake && kind === "sculpt" ? [appt.id] : []);
   const sculpt = sculptStatus?.get(appt.id);
-  const intakeMissing = kind === "sculpt" ? !(sculpt?.intake_done && sculpt?.consent_done) : kind === "body_wrap" ? !wrapIntake : !massageIntake;
+  const intakeMissing = kind === "sculpt" ? !(sculpt?.intake_done && sculpt?.consent_done) : kind === "body_wrap" ? !wrapIntake : kind === "facial" ? !facialIntake : !massageIntake;
   const { data: preparations } = useSpaPreparations();
   const prep = preparations?.get(String(appt.service_id));
   const prepPath = prep ? preparationPath(prep.service_key) : null;

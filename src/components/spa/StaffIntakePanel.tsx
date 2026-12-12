@@ -9,6 +9,8 @@ import { IntakeFormViewDialog } from "./IntakeFormViewDialog";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { AellaSculptStaffPanel } from "./AellaSculptStaffPanel";
+import { FacialIntakeSummary } from "./FacialIntakeForm";
+import { useFacialIntake } from "@/hooks/useFacialIntake";
 
 /** Staff view: shows the Body Wrap intake for wrap services, otherwise the massage intake. */
 export function StaffIntakePanel({
@@ -39,7 +41,9 @@ export function StaffIntakePanel({
     },
   });
   const sculpt = intakeKindFor(serviceCategory, serviceName) === "sculpt";
-  const { data: bw, isLoading, error } = useBodyWrapIntake(sculpt ? null : appointmentId);
+  const isFacial = intakeKindFor(serviceCategory, serviceName) === "facial";
+  const facial = useFacialIntake(isFacial ? appointmentId : null);
+  const { data: bw, isLoading, error } = useBodyWrapIntake(sculpt || isFacial ? null : appointmentId);
   const wrap = !!bw || intakeKindFor(serviceCategory, serviceName) === "body_wrap";
   if (sculpt) {
     return (
@@ -58,7 +62,7 @@ export function StaffIntakePanel({
       <Button type="button" variant="outline" size="sm" onClick={() => setViewOpen(true)} disabled={!appointmentId}>
         <ClipboardCheck className="h-4 w-4 mr-2" />View full intake / Print
       </Button>
-      {isLoading ? <p className="text-sm text-muted-foreground">Loading intake…</p> : error ? <p className="text-sm text-destructive">Could not load the intake. Please reopen the appointment.</p> : wrap ? <BodyWrapIntakeSummary intake={bw} staffSignOff /> : <IntakeFormSummary intake={massageIntake} />}
+      {isLoading ? <p className="text-sm text-muted-foreground">Loading intake…</p> : error ? <p className="text-sm text-destructive">Could not load the intake. Please reopen the appointment.</p> : isFacial ? (facial.isLoading ? <p className="text-sm text-muted-foreground">Loading intake…</p> : <FacialIntakeSummary intake={facial.data} />) : wrap ? <BodyWrapIntakeSummary intake={bw} staffSignOff /> : <IntakeFormSummary intake={massageIntake} />}
       <IntakeFormViewDialog open={viewOpen} onOpenChange={setViewOpen} appointmentId={appointmentId ?? null} clientName={clientName} serviceName={serviceName ?? undefined} serviceCategory={serviceCategory} appointmentDate={appointmentDate} appointmentTime={appointmentTime} />
     </div>
   );

@@ -24,6 +24,14 @@ export function intakeCopy(kind?: string | null): { step: string; title: string;
     reminderTitle: "Your Aella Sculpt forms aren't done yet",
     reminderBody: "Please complete your intake and treatment consent before you arrive so your provider can review them.",
   };
+  if (kind === "facial") return {
+    step: "facial intake & consent form",
+    title: "Before your facial — intake & consent form",
+    body: "Please complete your facial intake (skin type, products, allergies and recent treatments) and sign the consent so your esthetician can plan your facial. It only takes a few minutes.",
+    button: "Complete Facial Intake",
+    reminderTitle: "Your facial intake isn't done yet",
+    reminderBody: "Please complete it before you arrive so your esthetician can prepare.",
+  };
   if (kind === "body_wrap") return {
     step: "Body Wrap intake & consent form",
     title: "Before your body wrap — intake & consent form",
