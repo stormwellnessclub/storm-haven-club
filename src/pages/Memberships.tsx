@@ -34,7 +34,6 @@ interface MembershipTier {
   icon: React.ElementType;
   features: string[];
   highlighted?: boolean;
-  childcareNote: string;
   classesNote: string;
 }
 
@@ -50,7 +49,6 @@ const membershipTiers: MembershipTier[] = [
       "The wet spa",
       "Sauna, steam, salt room and cold plunge",
     ],
-    childcareNote: "$75/month add-on (2 hrs/day, 4 days/week)",
     classesNote: "Classes by the visit or with class credits",
   },
   {
@@ -64,7 +62,6 @@ const membershipTiers: MembershipTier[] = [
       "Red light, four sessions a month",
       "Dry cryo, two sessions a month",
     ],
-    childcareNote: "$75/month add-on (2 hrs/day, 4 days/week)",
     classesNote: "Classes by the visit or with class credits",
   },
   {
@@ -78,7 +75,6 @@ const membershipTiers: MembershipTier[] = [
       "Red light, six sessions a month",
       "Dry cryo, four sessions a month",
     ],
-    childcareNote: "$75/month add-on (2 hrs/day, 4 days/week)",
     classesNote: "Classes by the visit or with class credits",
   },
   {
@@ -94,7 +90,6 @@ const membershipTiers: MembershipTier[] = [
       "Dry cryo, six sessions a month",
       "First access to every gathering",
     ],
-    childcareNote: "$75/month add-on (2 hrs/day, 4 days/week)",
     classesNote: "10 classes included monthly",
   },
 ];
@@ -278,7 +273,6 @@ export default function Memberships() {
                   </ul>
                   <div className={`mt-8 space-y-2 text-xs ${top ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
                     <p><span className="uppercase tracking-wider">Classes · </span>{tier.classesNote}</p>
-                    <p><span className="uppercase tracking-wider">Childcare · </span>{tier.childcareNote}</p>
                   </div>
                   <Link to="/apply" className="mt-8">
                     <Button variant={top ? "gold" : "gold-outline"} className="w-full">Apply for invitation</Button>
