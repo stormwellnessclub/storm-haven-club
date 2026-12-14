@@ -17,7 +17,7 @@ Event: The 2027 Blueprint, Fri Dec 18, 5:30–7:30 PM, 24 spots, $70 members / $
 - You review before it's used anywhere.
 
 ## 3. Send, only after you say "send"
-- Audience: everyone opted in to marketing (members, non-members, imported contacts), opt-outs and blocked people left out, de-duplicated.
+- Audience (owner chose everyone): everyone opted in to marketing (members, non-members, imported contacts), opt-outs and blocked people left out, de-duplicated.
 - Sent through Campaign Studio so results (opens, clicks, reservations) are tracked.
 - Option: send now, or schedule (e.g. Monday morning).
 
