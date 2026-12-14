@@ -268,3 +268,9 @@
 
 - Facebook/Instagram December Discovery Pass ad: setup saved (account 1221, page Storm Wellness Club, pixel 5871), server booking reports live; waiting on owner photo choice, then build paused and get approval.
 - Meta premium ad sets: city + interest codes saved in /tmp/meta-targeting-ids.json; member audience waits on owner accepting Facebook customer-list terms; campaigns wait on special-category answer.
+
+## The 2027 Blueprint approved flyer and promo previews
+- [x] Owner approved version 2 flyers using her vision-board photos; preserve both earlier versions.
+- [x] Save member, non-member account and imported-contact Campaign Studio drafts with the approved flyer; unscheduled, nothing sent.
+- [x] Render the real email style, inspect full email and phone preview, and provide exact text for review.
+- [ ] Send only after explicit owner approval of the email/text and send timing; honor consent, opt-outs and cross-audience deduplication.
