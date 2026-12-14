@@ -219,7 +219,8 @@ export async function sendSpaNotifications(args: {
       : null;
   // Existing account with no saved card: the text links to their payment methods.
   const cardTextPath = confirm && needsCard && !isGuest ? cardUrlPath : null;
-  const setupText = textLinkPath || cardTextPath
+  const mainTextPath = textLinkPath || (needsIntake && cardTextPath ? `${bookingsPath}?intake=${a.id}` : null);
+  const setupText = mainTextPath || cardTextPath
     ? spaSetupText({
         service: a.service_name,
         date: dateStr,
@@ -227,8 +228,8 @@ export async function sendSpaNotifications(args: {
         waiver: isGuest || !!args.waiverPending,
         intake: needsIntake,
         card: confirm && needsCard,
-        link: `https://stormwellnessclub.com${textLinkPath || cardTextPath}`,
-        cardLink: textLinkPath && cardTextPath ? `https://stormwellnessclub.com${cardTextPath}` : null,
+        link: `https://stormwellnessclub.com${mainTextPath || cardTextPath}`,
+        cardLink: mainTextPath && cardTextPath ? `https://stormwellnessclub.com${cardTextPath}` : null,
       })
     : null;
 
