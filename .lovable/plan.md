@@ -11,7 +11,7 @@ Event: The 2027 Blueprint, Fri Dec 18, 5:30–7:30 PM, 24 spots, $70 members / $
   - Email body: what the evening is, time, place, member and non-member price, limited to 24, "Reserve your place" button.
 - I show you a picture of the email and the exact text. You approve or edit.
 
-## 2. Flyer
+## 2. Flyer (shown to you in this chat first)
 - Real Storm Wellness Club photo and real logo, brown/cream/burgundy/gold palette, typed wording (no computer-made images).
 - Two sizes: Instagram post (square) and Story (tall). Saved to your Files; also used at the top of the email if you like it.
 - You review before it's used anywhere.
