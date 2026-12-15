@@ -14,6 +14,16 @@ export const ROUND2_NEW_BOOK_KEYS = ["power_of_now", "the_one_thing", "the_alche
 export const ROUND2_RETURNING_BOOK_KEYS = ["breaking_the_habit", "atomic_habits", "mountain_is_you"];
 export const ROUND2_BALLOT_KEYS = [...ROUND2_NEW_BOOK_KEYS, ...ROUND2_RETURNING_BOOK_KEYS];
 
+/** February 11 round ballot. Closes with sign-ups, 11:59:59 PM Detroit time, Saturday Jan 9, 2027 (EST, UTC-5). Mirrored in the event_votes trigger/policy and events.signup_closes_at. */
+export const NEXT_BOOK_VOTE_SLUG = "hss-book-vote-2027-02";
+export const NEXT_BOOK_VOTE_CLOSES_AT = new Date("2027-01-10T04:59:59Z");
+export const NEXT_BOOK_VOTE_CLOSES_LABEL = "Saturday, January 9 at 11:59 PM";
+export const isNextVoteOpen = (now: Date = new Date()) => now < NEXT_BOOK_VOTE_CLOSES_AT;
+/** New books shown first; earlier unread options sit in a closed drop-down but stay votable. */
+export const NEXT_NEW_BOOK_KEYS = ["ask_and_it_is_given", "super_attractor", "power_of_awareness", "you_are_a_badass", "the_magic", "seat_of_the_soul", "cant_hurt_me"];
+export const NEXT_EARLIER_BOOK_KEYS = ["pivot_year", "four_agreements", "dopamine_nation", "the_one_thing", "the_alchemist", "seven_habits", "atomic_habits", "mountain_is_you", "breaking_the_habit"];
+export const NEXT_BALLOT_KEYS = [...NEXT_NEW_BOOK_KEYS, ...NEXT_EARLIER_BOOK_KEYS];
+
 export interface SocietyBook {
   key: string;
   title: string;
@@ -22,11 +32,27 @@ export interface SocietyBook {
   synopsis: string;
   /** Approximate page count of the pictured edition. */
   pages?: number;
+  /** Storm's own pick, shown with a gold star. */
+  stormPick?: boolean;
 }
 
 export const coverUrl = (isbn: string) => `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg`;
 
 export const SOCIETY_BOOKS: SocietyBook[] = [
+  { key: "ask_and_it_is_given", title: "Ask and It Is Given: Learning to Manifest Your Desires", author: "Esther and Jerry Hicks", isbn: "9781401904593", pages: 314,
+    synopsis: "A guide to getting clear on what you want and how you feel about it. The Hickses explain how attention and emotion shape what we draw toward us, followed by 22 simple practices for shifting your mood and focus day to day." },
+  { key: "super_attractor", title: "Super Attractor: Methods for Manifesting a Life beyond Your Wildest Dreams", author: "Gabrielle Bernstein", isbn: "9781401957162", pages: 256,
+    synopsis: "Bernstein's case for doing less forcing and more trusting. She shares the practical steps she uses to release fear, feel good on purpose, and stay open to what she is working toward, even when it is slow to arrive." },
+  { key: "power_of_awareness", title: "The Power of Awareness", author: "Neville Goddard", isbn: "9781453698785", pages: 110, stormPick: true,
+    synopsis: "A short classic on the idea that who you believe yourself to be shapes the life you live. Goddard teaches how to change your self-concept from the inside by assuming the feeling of the person you want to become." },
+  { key: "you_are_a_badass", title: "You Are a Badass: How to Stop Doubting Your Greatness and Start Living an Awesome Life", author: "Jen Sincero", isbn: "9780762447695", pages: 254,
+    synopsis: "A funny, blunt push to stop getting in your own way. Through personal stories and short exercises, Sincero helps readers spot the beliefs and habits holding them back and take bolder action toward the life they want." },
+  { key: "the_magic", title: "The Magic", author: "Rhonda Byrne", isbn: "9781451673449", pages: 272,
+    synopsis: "A 28-day practice in gratitude. Each day offers one small exercise for noticing and appreciating health, relationships, work and money, building the habit of thankfulness one day at a time." },
+  { key: "seat_of_the_soul", title: "The Seat of the Soul", author: "Gary Zukav", isbn: "9781476755403", pages: 348,
+    synopsis: "Zukav invites readers to look beyond outward success toward what he calls authentic power: aligning daily choices with intention, compassion and responsibility. A reflective book about living from your deepest values." },
+  { key: "cant_hurt_me", title: "Can't Hurt Me: Master Your Mind and Defy the Odds", author: "David Goggins", isbn: "9781544512280", pages: 364,
+    synopsis: "The memoir of a man who went from a painful childhood to Navy SEAL and endurance athlete. Goggins shares the mindset and challenges he used to build discipline and push past the limits he had accepted for himself." },
   { key: "power_of_now", title: "The Power of Now", author: "Eckhart Tolle", isbn: "9781577314806", pages: 236,
     synopsis: "A guide to living in the present moment. Tolle explores how constant thinking about the past and future fuels anxiety, and offers simple ways to quiet the mind, notice what is happening now, and find steadiness in everyday life." },
   { key: "the_one_thing", title: "The One Thing: The Surprisingly Simple Truth Behind Extraordinary Results", author: "Gary Keller & Jay Papasan", isbn: "9781885167774", pages: 240,
@@ -75,7 +101,10 @@ export const SOCIETY_ROUNDS: SocietyRound[] = [
     meetingLabel: "Thursday, December 3 · 7:00–9:00 PM", meetingAt: "2026-12-04T00:00:00Z" },
   { key: "round-2", label: "Round 2: The Power of Now", bookKey: "power_of_now", meetingLabel: "Thursday, January 14 · 7:00–9:00 PM",
     meetingAt: "2027-01-15T00:00:00Z" },
+  { key: "round-3", label: "Round 3: February 11", meetingLabel: "Thursday, February 11 · 7:00–9:00 PM",
+    meetingAt: "2027-02-12T00:00:00Z", voteClosesLabel: NEXT_BOOK_VOTE_CLOSES_LABEL },
 ];
-export const CURRENT_ROUND = SOCIETY_ROUNDS[0];
-export const NEXT_ROUND = SOCIETY_ROUNDS[1];
+/** The round being read now, and the round open for sign-up and voting. Move both when a new round opens. */
+export const CURRENT_ROUND = SOCIETY_ROUNDS[1];
+export const NEXT_ROUND = SOCIETY_ROUNDS[2];
 export const currentBook = () => SOCIETY_BOOKS.find((b) => b.key === CURRENT_ROUND.bookKey);

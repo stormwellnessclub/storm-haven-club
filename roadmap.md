@@ -286,3 +286,9 @@
 - [ ] Full end-to-end paid class-pass fulfillment remains untested; no real checkout or purchase was created.
 - [x] Send Balgis one $100-credit confirmation email and consent-checked text: email accepted by provider and logged sent; text confirmed delivered. Existing phone consent permitted the text; no consent settings changed.
 - [ ] Complete Storm credit support in shop, PT, events and spa and staff checkout paths; original approved scope remains open.
+
+## Higher Self Society February round
+- [x] Open sign-up and voting for Thursday, February 11 (closes Saturday, January 9, 11:59 PM Michigan time): seven new books with cover, full title, author and pages, star on Storm's pick, nine earlier options in a drop-down, recommendations box, admin Round 3 tab. Closing-rule tests pass; signed-out phone check of the page passes.
+- [ ] Eighth book: "Ask and It Is Given" was listed twice; waiting on the owner for the title meant as number 4, if any.
+- [ ] A signed-in member casting a vote was not exercised in the live page (it would record a real vote).
+- [ ] Email, text and flyer inviting members to vote for February: not prepared; waits on the owner's go-ahead.

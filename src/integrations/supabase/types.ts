@@ -4014,6 +4014,7 @@ export type Database = {
           round_state: string | null
           rsvp_closes_at: string | null
           series_key: string | null
+          signup_closes_at: string | null
           slug: string
           starts_at: string
           status: string
@@ -4060,6 +4061,7 @@ export type Database = {
           round_state?: string | null
           rsvp_closes_at?: string | null
           series_key?: string | null
+          signup_closes_at?: string | null
           slug: string
           starts_at: string
           status?: string
@@ -4105,6 +4107,7 @@ export type Database = {
           round_state?: string | null
           rsvp_closes_at?: string | null
           series_key?: string | null
+          signup_closes_at?: string | null
           slug?: string
           starts_at?: string
           status?: string

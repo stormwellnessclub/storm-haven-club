@@ -1709,6 +1709,13 @@
       "when": 1797306796632,
       "tag": "0243_account_credit_ledger",
       "breakpoints": true
+    },
+    {
+      "idx": 244,
+      "version": "7",
+      "when": 1797327839593,
+      "tag": "0244_hss_round3_signup_and_vote",
+      "breakpoints": true
     }
   ]
 }

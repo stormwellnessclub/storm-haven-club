@@ -39,7 +39,8 @@ export function SocietyCurrentlyReading() {
           {b && <p className={`mt-4 leading-relaxed ${muted}`}>{b.synopsis}</p>}
           <p className="mt-5"><span className={gold}>{gatheringWhen(current)}</span></p>
           <p className={`text-sm ${muted}`}>{current.venue ?? "Storm Wellness Club"} · Members only</p>
-          <SocietyRsvp eventId={current.id} />
+          {/* Announcement emails and texts link to #join for this reply. */}
+          <div id="join" className="scroll-mt-24"><SocietyRsvp eventId={current.id} /></div>
           <a href={addToCalendarUrl({ ...current, description: current.description })} target="_blank" rel="noreferrer"
             className={`inline-block mt-4 text-xs uppercase tracking-[0.2em] ${gold}`}>Add to calendar</a>
         </div>

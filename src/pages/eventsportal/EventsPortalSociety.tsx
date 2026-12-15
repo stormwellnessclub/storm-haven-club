@@ -15,7 +15,7 @@ import { SocietyAddPersonPanel } from "@/components/eventsportal/SocietyAddPerso
 import { SocietyGuestApprovePanel } from "@/components/eventsportal/SocietyGuestApprovePanel";
 import { neutralizeCsvFormula as csvSafe } from "@/lib/csvSafe";
 import { SocietyBookVoteAdmin } from "@/components/eventsportal/SocietyBookVoteAdmin";
-import { ROUND2_BOOK_VOTE_SLUG, ROUND2_BALLOT_KEYS } from "@/lib/societyBooks";
+import { ROUND2_BOOK_VOTE_SLUG, ROUND2_BALLOT_KEYS, NEXT_BOOK_VOTE_SLUG, NEXT_BALLOT_KEYS, NEXT_BOOK_VOTE_CLOSES_LABEL } from "@/lib/societyBooks";
 import { SocietyRoundSignups } from "@/components/eventsportal/SocietyRoundSignups";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
@@ -108,6 +108,13 @@ export default function EventsPortalSociety() {
               <SocietyLastCallControls audience="next_round" />
             </CollapsibleContent>
           </Collapsible>
+        </TabsContent>
+
+        <TabsContent value={SOCIETY_ROUNDS[2].key}>
+          <p className="text-sm text-muted-foreground mb-4">Sign-ups and voting are open and close {NEXT_BOOK_VOTE_CLOSES_LABEL} (Michigan time). Members already on the list are included automatically; the sign-ups below are people who joined for this round. Meeting: {SOCIETY_ROUNDS[2].meetingLabel}.</p>
+          <SocietyBookVoteAdmin slug={NEXT_BOOK_VOTE_SLUG} bookKeys={NEXT_BALLOT_KEYS} showNextRound={false} />
+          <SocietyRsvpAdmin round={SOCIETY_ROUNDS[2]} />
+          <SocietyRoundSignups rows={rows} roundKey={SOCIETY_ROUNDS[2].key} roundLabel={SOCIETY_ROUNDS[2].label} />
         </TabsContent>
 
         <TabsContent value="members">

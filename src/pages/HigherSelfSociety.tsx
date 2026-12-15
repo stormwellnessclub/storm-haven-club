@@ -1,8 +1,8 @@
 import { Button } from "@/components/ui/button";
 import { canJoinSociety, societySignupsClosed } from "@/lib/societySignup";
 import { selectableSocietyThemes } from "@/lib/societyPreferences";
-import { SocietyBookVote, SocietyRound2Ballot } from "@/components/society/SocietyBookVote";
-import { ROUND2_BOOK_VOTE_SLUG, isRound2VoteOpen, SOCIETY_BOOKS } from "@/lib/societyBooks";
+import { SocietyBookVote, SocietyNextBallot } from "@/components/society/SocietyBookVote";
+import { NEXT_BOOK_VOTE_SLUG, NEXT_BOOK_VOTE_CLOSES_LABEL, NEXT_ROUND, isNextVoteOpen, SOCIETY_BOOKS } from "@/lib/societyBooks";
 import { useMyEventVote } from "@/hooks/useEventVote";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,10 +39,10 @@ export default function HigherSelfSociety() {
   const { data: mine } = useMySocietyInterest();
   const submit = useSubmitSocietyInterest();
   const qc = useQueryClient();
-  const { data: myVote } = useMyEventVote(ROUND2_BOOK_VOTE_SLUG);
+  const { data: myVote } = useMyEventVote(NEXT_BOOK_VOTE_SLUG);
   const [vote, setVote] = useState("");
   useEffect(() => { if ((myVote as any)?.option_key) setVote((myVote as any).option_key); }, [myVote]);
-  const voteOpen = isRound2VoteOpen();
+  const voteOpen = isNextVoteOpen();
   // Links from Events land on the sign-up box once it renders.
   useEffect(() => {
     const id = window.location.hash.slice(1);
@@ -62,10 +62,10 @@ export default function HigherSelfSociety() {
   };
   const upsertVote = async (uid: string) => {
     const { error } = await supabase.from("event_votes").upsert(
-      { event_slug: ROUND2_BOOK_VOTE_SLUG, user_id: uid, option_key: vote, voter_type: "member" },
+      { event_slug: NEXT_BOOK_VOTE_SLUG, user_id: uid, option_key: vote, voter_type: "member" },
       { onConflict: "event_slug,user_id" });
     if (error) throw error;
-    qc.invalidateQueries({ queryKey: ["my-event-vote", ROUND2_BOOK_VOTE_SLUG] });
+    qc.invalidateQueries({ queryKey: ["my-event-vote", NEXT_BOOK_VOTE_SLUG] });
   };
   const votedTitle = SOCIETY_BOOKS.find((b) => b.key === (myVote as any)?.option_key)?.title;
 
@@ -75,13 +75,25 @@ export default function HigherSelfSociety() {
   const [reason, setReason] = useState("");
   const [guest, setGuest] = useState(false);
   const [guestName, setGuestName] = useState("");
+  // Members already on the list can add a recommendation without signing up again.
+  const [rec, setRec] = useState("");
+  const saveRec = async () => {
+    if (!rec.trim()) return;
+    try {
+      await submit.mutateAsync({ themes, rhythm, book: rec.trim(), reason: "", guest, guestName });
+      setRec("");
+      toast.success("Thank you. Your recommendation is saved.");
+    } catch (err: any) { toast.error(err?.message || "We couldn't save that. Please try again."); }
+  };
+  const nextDay = NEXT_ROUND.meetingLabel.split(" · ")[0];
+  const nextMonth = nextDay.split(", ")[1]?.split(" ")[0] ?? "this month";
 
   useEffect(() => {
     if (!mine) return;
     setThemes(selectableSocietyThemes(mine.themes ?? []));
     setRhythm(mine.preferred_rhythm ?? "thursday_evening");
     // Old round answers shouldn't prefill the next-round book pick.
-    const inNextRound = (mine as any).joined_round_key === "round-2";
+    const inNextRound = (mine as any).joined_round_key === NEXT_ROUND.key;
     setBook(inNextRound ? mine.book_suggestion ?? "" : "");
     setReason(inNextRound ? mine.book_reason ?? "" : "");
     setGuest(!!mine.guest_requested);
@@ -110,7 +122,7 @@ export default function HigherSelfSociety() {
     try {
       await submit.mutateAsync({ themes, rhythm, book, reason, guest, guestName });
       if (vote && voteOpen && vote !== (myVote as any)?.option_key) await upsertVote(user.id);
-      toast.success((mine as any)?.joined_round_key === "round-2" ? "Your preferences are updated." : "You're on the list for the next round.");
+      toast.success("You're on the list for the next round.");
     } catch (err: any) {
       toast.error(err?.message || "We couldn't save that. Please try again.");
     }
@@ -137,7 +149,7 @@ export default function HigherSelfSociety() {
             {statusLine && <p className={`mt-6 text-sm ${gold}`}>{statusLine}</p>}
             <a href="#next-round"
               className="inline-block mt-6 px-6 py-3 uppercase tracking-[0.2em] text-xs bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))]">
-              Join the January 14 gathering &amp; vote
+              Join the {nextDay.split(", ")[1]} gathering &amp; vote
             </a>
           </div>
         </section>
@@ -145,7 +157,7 @@ export default function HigherSelfSociety() {
         <SocietyCurrentlyReading />
         <SocietyNextRound>
         {/* House rules, ballot, then the member's action */}
-        <div id="join" className="mt-8 text-left max-w-2xl mx-auto">
+        <div id="vote" className="mt-8 text-left max-w-2xl mx-auto scroll-mt-24">
           <div className="border border-[hsl(var(--society-line)/0.6)] p-6 rounded-sm">
             <p className={`text-xs uppercase tracking-[0.2em] ${gold}`}>How it works</p>
             <ul className={`mt-3 space-y-2 text-sm leading-relaxed ${muted}`}>
@@ -158,9 +170,9 @@ export default function HigherSelfSociety() {
           <div className="mt-10">
             <p className="font-serif text-2xl text-center">Vote for the book we'll read</p>
             <p className={`mt-2 text-sm text-center ${muted}`}>
-              {voteOpen ? "Pick one. Voting closes Friday, December 11 at 11:59 PM." : "Voting is closed. Our January book is The Power of Now."}
+              {voteOpen ? `Pick one. Voting and sign-ups close ${NEXT_BOOK_VOTE_CLOSES_LABEL}.` : "Voting is closed."}
             </p>
-            <div className="mt-4"><SocietyRound2Ballot value={vote} onChange={setVote} disabled={!voteOpen || !canVote} /></div>
+            <div className="mt-4"><SocietyNextBallot value={vote} onChange={setVote} disabled={!voteOpen || !canVote} /></div>
           </div>
 
           {!user ? (
@@ -181,7 +193,8 @@ export default function HigherSelfSociety() {
             />
           ) : onList ? (
             <div className="mt-8 space-y-6 bg-[hsl(var(--society-surface))] border border-[hsl(var(--society-line)/0.6)] p-8 rounded-sm text-center">
-              <p className="font-serif text-xl">You're on the list for Thursday, January 14.</p>
+              <p className="font-serif text-xl">You're on the list for {nextDay}.</p>
+              {voteOpen && !votedTitle && <p className={`text-sm ${muted}`}>No need to sign up again. Pick a book above and save your vote.</p>}
               {votedTitle && <p className={`text-sm ${gold}`}>Your vote: {votedTitle}</p>}
               {voteOpen && (
                 <Button type="button" disabled={!vote || vote === (myVote as any)?.option_key || savingVote} onClick={saveVote}
@@ -189,9 +202,19 @@ export default function HigherSelfSociety() {
                   {savingVote ? "Saving…" : votedTitle ? "Change my vote" : "Save my vote"}
                 </Button>
               )}
+              {voteOpen && (
+                <div className="text-left space-y-3 border-t border-[hsl(var(--society-line)/0.5)] pt-6">
+                  <label htmlFor="society-book-recommendation-member" className="font-serif text-xl block">Other recommendations</label>
+                  <input id="society-book-recommendation-member" className={field} value={rec} maxLength={300} onChange={(e) => setRec(e.target.value)} placeholder="Nonfiction title and author (optional)" />
+                  <Button type="button" variant="outline" disabled={!rec.trim() || submit.isPending} onClick={saveRec}
+                    className="w-full py-3 uppercase tracking-[0.2em] text-xs bg-transparent border-[hsl(var(--society-gold))] text-[hsl(var(--society-gold))] hover:bg-[hsl(var(--society-gold)/0.1)] hover:text-[hsl(var(--society-gold))] disabled:opacity-50">
+                    {submit.isPending ? "Saving…" : "Send recommendation"}
+                  </Button>
+                </div>
+              )}
               {rounds.signupRound && (
                 <div>
-                  <p className={`text-sm ${muted}`}>Can't make January? Let us know so your seat goes to another member.</p>
+                  <p className={`text-sm ${muted}`}>Can't make {nextMonth}? Let us know so your seat goes to another member.</p>
                   <SocietyRsvp eventId={rounds.signupRound.id} />
                 </div>
               )}

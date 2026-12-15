@@ -225,6 +225,7 @@ const departments: DepartmentSection[] = [
       { title: "Higher Self Society", url: "/events-portal/society", icon: Sparkles, highlight: true },
       { title: "Round 1 RSVP list", url: "/events-portal/society?round=round-1", icon: Sparkles },
       { title: "Round 2 sign-ups", url: "/events-portal/society?round=round-2", icon: Sparkles },
+      { title: "Round 3 sign-ups & votes", url: "/events-portal/society?round=round-3", icon: Sparkles },
       { title: "Private Events", url: "/admin/private-events", icon: PartyPopper },
 
       { title: "Email Templates", url: "/admin/email-templates", icon: MessageSquare },
