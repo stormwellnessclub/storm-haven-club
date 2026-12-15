@@ -4,3 +4,4 @@
 - Temporary Blueprint featuring uses the event start plus duration and expires with one client timer, not polling or a permanent banner. Why: promotion must end with the actual event.
 - Included-seat RPCs require an included zero-price event and account-linked membership; never use email fallback for participation. Why: paid events must not be bypassed.
 - Blueprint imagery comes from blueprintImagery; supplied creative-table photos are captioned as inspiration, not club-event proof, and quote lettering stays uncropped. Why: editorial inspiration must not misrepresent Storm photography.
+- The Blueprint inspiration section renders `blueprintChapters` (four chapters shared with the flyers and reels); add or reorder images there, never inline in the page. Why: one story must read the same on the page and in marketing.

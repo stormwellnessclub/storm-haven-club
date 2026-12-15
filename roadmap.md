@@ -315,6 +315,7 @@
 
 ## Blueprint story (approved plan, Dec 15)
 - [x] Shared look template; vision-board mock-up and "feeling" flyer shown to owner first (awaiting her OK before the rest).
-- [ ] After owner OK: remaining chapter flyers (feed and story sizes) and three new reels plus restyled invitation reel.
-- [ ] Four-chapter story on the event page, wording and reservations untouched; phone and desktop check.
-- [ ] Everything saved to Files in a "Blueprint story" collection; nothing sent or scheduled.
+- [x] Remaining chapter flyers (feed and story sizes) made after owner OK.
+- [ ] Reels: stopped by the owner on Dec 15 ("Stop the reels"); two unreviewed renders kept in Files under blueprint-story/work/reels. Resume only if she asks.
+- [x] Four-chapter story on the event page, wording and reservations untouched; phone and desktop check.
+- [x] Flyers and page screenshots saved to Files in the "Blueprint story" collection; nothing sent or scheduled.
