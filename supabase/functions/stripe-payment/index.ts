@@ -1617,6 +1617,15 @@ serve(async (req) => {
           throw new Error("Missing required fields for guest pass checkout");
         }
 
+        // Only staff may sell a guest pass at a price other than the listed one.
+        if (customPriceValue != null) {
+          if (!Number.isFinite(customPriceValue) || customPriceValue < 0) {
+            throw new Error("Invalid guest pass price");
+          }
+          if (!user?.id && !kioskMode) throw new Error("Unauthorized: Staff access required");
+          await assertStaff(['super_admin', 'admin', 'manager', 'front_desk']);
+        }
+
         // Get price ID for guest pass
         const priceId = STRIPE_PRODUCTS.guestPass;
         
