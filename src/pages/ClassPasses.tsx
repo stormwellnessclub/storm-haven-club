@@ -1,3 +1,4 @@
+import { StormCreditNotice } from "@/components/account-credit/StormCreditCard";
 import { Fragment } from "react";
 import { useClassPassCheckoutReturn } from "@/hooks/useClassPassCheckoutReturn";
 import { useState, useEffect, useRef } from "react";
@@ -274,6 +275,7 @@ function ClassPassPricingTables({ onPurchase, loadingPass, isMember, user, promo
               ))}
             </div>
 
+            {user?.id && <StormCreditNotice userId={user.id} className="mx-auto mt-4 max-w-xl rounded-md border border-primary/30 bg-primary/5 px-3 py-2 text-center text-sm" />}
             <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
               <label className="text-sm text-muted-foreground" htmlFor="class-pass-promo">
                 Have a promo code?
@@ -496,6 +498,7 @@ export default function ClassPasses({ embedded = false }: { embedded?: boolean }
           isMember,
           // Pass clean URLs — backend appends ?session_id={CHECKOUT_SESSION_ID}
           promoCode: promoCode.trim() || undefined,
+          useCredit: true,
           successUrl: `${origin}/class-passes`,
           cancelUrl: `${origin}/class-passes?purchase=cancelled`,
         },

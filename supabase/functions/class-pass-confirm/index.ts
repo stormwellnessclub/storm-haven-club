@@ -33,7 +33,7 @@ serve(async (req) => {
 
     // Verify with Stripe — never trust client.
     const session = await stripe.checkout.sessions.retrieve(session_id);
-    if (session.payment_status !== "paid") {
+    if (session.payment_status !== "paid" && session.payment_status !== "no_payment_required") {
       return new Response(
         JSON.stringify({ success: false, paid: false, error: "Payment not completed" }),
         { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 200 }
@@ -69,7 +69,7 @@ serve(async (req) => {
     const userId = md.user_id;
     const sessionPiId = typeof session.payment_intent === "string"
       ? session.payment_intent
-      : (session.payment_intent as any)?.id || null;
+      : (session.payment_intent as any)?.id || (session.payment_status === "no_payment_required" ? session.id : null);
 
     let pass: any = null;
     if (md.type === "seasonal_class_pack" && sessionPiId) {

@@ -1,3 +1,4 @@
+import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
 import { useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -160,7 +161,8 @@ export default function GiftCards() {
           </div>
         </div>
 
-        <div className="max-w-md">
+        <div className="grid max-w-3xl gap-4 md:grid-cols-2">
+          <StormCreditCard userId={user?.id} />
           <MySpaCreditCard />
         </div>
 

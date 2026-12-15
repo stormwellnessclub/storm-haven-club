@@ -6,6 +6,7 @@ import { finalizeManualChargeFromIntent } from "../_shared/manualChargeLedger.ts
 import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
 import { completeSpaGuestCheckout } from "../_shared/spaGuestCompletion.ts";
 import { kidsCareRenewalPeriod } from "../_shared/kidsCareRenewal.ts";
+import { finalizeHoldFromSession } from "../_shared/accountCredit.ts";
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -1064,12 +1065,28 @@ serve(async (req) => {
         }
         break;
       }
+      case 'checkout.session.expired': {
+        try {
+          await finalizeHoldFromSession(supabase, event.data.object, "expired");
+        } catch (e) {
+          logError(e, "ACCOUNT_CREDIT_RELEASE");
+        }
+        break;
+      }
+
       case 'checkout.session.completed': {
         try {
           const session = event.data.object as Stripe.Checkout.Session;
           const metadata = session.metadata || {};
           
           logStep("Checkout completed", { sessionId: session.id, type: metadata.type });
+
+          // Storm account credit used on this checkout becomes final once it completes.
+          try {
+            await finalizeHoldFromSession(supabase, session, "completed");
+          } catch (e) {
+            logError(e, "ACCOUNT_CREDIT_FINALIZE");
+          }
 
           // Gut Reset purchases are fulfilled here (the success page is read-only for anonymous buyers).
           if (metadata.purchase_id && (metadata.option === '3day' || metadata.option === '5day')) {
@@ -1386,7 +1403,7 @@ serve(async (req) => {
             // Create class pass record (idempotent on stripe_payment_intent_id)
             const sessionPiId = typeof session.payment_intent === 'string'
               ? session.payment_intent
-              : (session.payment_intent as any)?.id || null;
+              : (session.payment_intent as any)?.id || (session.payment_status === 'no_payment_required' ? session.id : null);
             try {
               const { error: passError } = await supabase
                 .from('class_passes')
@@ -1453,7 +1470,8 @@ serve(async (req) => {
             // Idempotent on the payment intent; the day pass is only issued once per pass.
             const userId = metadata.user_id;
             const offerKey = metadata.offer_key;
-            const piId = typeof session.payment_intent === 'string' ? session.payment_intent : (session.payment_intent as any)?.id || null;
+            // Fully covered by Storm credit → no payment intent; the session id is the unique key.
+            const piId = (typeof session.payment_intent === 'string' ? session.payment_intent : (session.payment_intent as any)?.id) || (session.payment_status === 'no_payment_required' ? session.id : null);
             if (!userId || !offerKey || !piId) {
               return errorResponse(new Error("Missing seasonal_class_pack metadata"), "SEASONAL_CLASS_PACK");
             }

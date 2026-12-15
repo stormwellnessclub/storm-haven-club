@@ -14,6 +14,57 @@ export type Database = {
   }
   public: {
     Tables: {
+      account_credit_ledger: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          created_by: string | null
+          description: string | null
+          gift_card_id: string | null
+          id: string
+          kind: string
+          status: string
+          stripe_session_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          gift_card_id?: string | null
+          id?: string
+          kind: string
+          status?: string
+          stripe_session_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          gift_card_id?: string | null
+          id?: string
+          kind?: string
+          status?: string
+          stripe_session_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "account_credit_ledger_gift_card_id_fkey"
+            columns: ["gift_card_id"]
+            isOneToOne: false
+            referencedRelation: "gift_cards"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       achievements: {
         Row: {
           created_at: string | null
@@ -18107,6 +18158,7 @@ export type Database = {
       }
       _clock_department: { Args: { _uid: string }; Returns: string }
       _staff_pin_hash: { Args: { _pin: string }; Returns: string }
+      account_credit_balance: { Args: { p_user_id: string }; Returns: number }
       adjust_cafe_credit: {
         Args: { _amount_cents: number; _member_id: string; _reason: string }
         Returns: string
@@ -18138,6 +18190,10 @@ export type Database = {
           _themes: string[]
           _user_id: string
         }
+        Returns: Json
+      }
+      admin_adjust_account_credit: {
+        Args: { p_amount_cents: number; p_reason: string; p_user_id: string }
         Returns: Json
       }
       admin_adjust_shift_clock: {
@@ -19832,6 +19888,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      load_gift_card_to_credit: {
+        Args: { p_code: string; p_user_id?: string }
+        Returns: Json
+      }
       log_payment_attempt: {
         Args: {
           p_amount?: number
@@ -19908,6 +19968,10 @@ export type Database = {
       move_class_booking: {
         Args: { p_booking_id: string; p_target_session_id: string }
         Returns: Json
+      }
+      my_account_credit_balance: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       my_seasonal_class_offer_eligibility: {
         Args: Record<PropertyKey, never>
@@ -21557,6 +21621,10 @@ export type Database = {
         Args: { p_gift_card_id: string; p_new_time: string }
         Returns: Json
       }
+      reserve_account_credit: {
+        Args: { p_description: string; p_max_cents: number; p_user_id: string }
+        Returns: Json
+      }
       reserve_event_seat: {
         Args: { _phone?: string; _slug: string }
         Returns: Json
@@ -21607,6 +21675,10 @@ export type Database = {
       seasonal_class_offer_block_reason: {
         Args: { _email: string; _key: string; _user_id: string }
         Returns: string
+      }
+      set_account_credit_hold: {
+        Args: { p_hold_id: string; p_session_id?: string; p_status: string }
+        Returns: undefined
       }
       set_kiosk_pin: { Args: { p_pin: string }; Returns: boolean }
       set_phone_sms_consent: {

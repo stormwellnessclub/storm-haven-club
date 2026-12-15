@@ -54,7 +54,7 @@ export function DiscoveryPassOffer() {
   async function checkout() {
     if (busy) return;
     setBusy(true); setErr(null);
-    const { data, error } = await supabase.functions.invoke("seasonal-class-checkout", { body: { offerKey: "discovery_pass", returnTo: "schedule" } });
+    const { data, error } = await supabase.functions.invoke("seasonal-class-checkout", { body: { offerKey: "discovery_pass", returnTo: "schedule", useCredit: true } });
     if (data?.success && data.url) { window.location.href = data.url; return; }
     setBusy(false);
     setErr(data?.error ?? error?.message ?? "We couldn't start checkout. Please try again.");

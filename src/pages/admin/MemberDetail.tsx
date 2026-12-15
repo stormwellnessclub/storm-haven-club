@@ -1,3 +1,4 @@
+import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
 import { PersonActivityCard } from "@/components/admin/PersonActivityCard";
 import { useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
@@ -1902,6 +1903,7 @@ export default function MemberDetail() {
           {/* Credits Tab */}
           <TabsContent value="credits">
             <div className="space-y-6">
+              {member?.user_id && <StormCreditCard userId={member.user_id} staff className="max-w-md" />}
               {/* Current Credits */}
               <Card>
                 <CardHeader>

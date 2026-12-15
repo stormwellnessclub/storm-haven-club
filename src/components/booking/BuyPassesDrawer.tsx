@@ -125,6 +125,7 @@ export function BuyPassesDrawer({ open, onOpenChange, returnPath }: BuyPassesDra
           category: "pilatesCycling",
           passType: passType === "10_pack" ? "tenPack" : passType,
           isMember,
+          useCredit: true,
           successUrl: `${origin}${returnPath}${returnPath.includes("?") ? "&" : "?"}purchase=success`,
           cancelUrl: `${origin}${returnPath}${returnPath.includes("?") ? "&" : "?"}purchase=cancelled`,
         },

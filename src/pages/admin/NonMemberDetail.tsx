@@ -1,3 +1,4 @@
+import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
 import { PersonActivityCard } from "@/components/admin/PersonActivityCard";
 import { SellGiftCardDialog } from "@/components/admin/SellGiftCardDialog";
 import { PurchasedGiftCardsList } from "@/components/admin/GiftCardEmailCopy";
@@ -771,6 +772,7 @@ export default function NonMemberDetail() {
           {/* ===== PASSES & BOOKINGS TAB ===== */}
           <TabsContent value="passes">
             <div className="space-y-6">
+              {profile?.user_id && <StormCreditCard userId={profile.user_id} staff className="max-w-md" />}
               <Card>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-sm font-medium flex items-center gap-2">

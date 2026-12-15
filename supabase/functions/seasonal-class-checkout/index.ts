@@ -4,6 +4,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { getSignedInUser, trustedOrigin } from "../_shared/security.ts";
 import { processingFeeCents } from "../_shared/seasonalClassOffers.ts";
+import { reserveAccountCredit, creditCoupon, attachHoldToSession, releaseHold } from "../_shared/accountCredit.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -33,21 +34,34 @@ Deno.serve(async (req) => {
     const customer = found.data[0]?.id ?? (await stripe.customers.create({ email: user.email, metadata: { user_id: user.id } })).id;
 
     const label = `${offer.name} — ${offer.classes} group fitness classes${offer.includes_day_pass ? " + 1 club day pass" : ""}${offer.guest_class_credits ? ` + ${offer.guest_class_credits} guest class` : ""}${offer.cafe_credit_cents ? ` + $${(offer.cafe_credit_cents / 100).toFixed(0)} café credit` : ""} (The Seasonal Edit)`;
-    const fee = processingFeeCents(offer.price_cents);
+    // Storm account credit is spent first; the processing fee applies only to the rest.
+    let hold: { holdId: string | null; usedCents: number } = { holdId: null, usedCents: 0 };
+    if (body.useCredit === true) hold = await reserveAccountCredit(supabase, stripe, user.id, offer.price_cents, offer.name);
+    const remainder = offer.price_cents - hold.usedCents;
+    const fee = remainder > 0 ? processingFeeCents(remainder) : 0;
     const origin = trustedOrigin(req);
-    const session = await stripe.checkout.sessions.create({
-      customer,
-      mode: "payment",
-      line_items: [
-        { price_data: { currency: "usd", unit_amount: offer.price_cents, product_data: { name: label } }, quantity: 1 },
-        { price_data: { currency: "usd", unit_amount: fee, product_data: { name: "Payment processing fee" } }, quantity: 1 },
-      ],
-      payment_intent_data: { description: label, metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id } },
-      // The class schedule (where ads land) can sell the Discovery Pass; it confirms the return itself.
-      success_url: fromSchedule ? `${origin}/schedule?session_id={CHECKOUT_SESSION_ID}` : `${origin}/seasonal-edit?movement=done&session_id={CHECKOUT_SESSION_ID}#movement-edit`,
-      cancel_url: fromSchedule ? `${origin}/schedule?purchase=cancelled` : `${origin}/seasonal-edit#movement-edit`,
-      metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id },
-    });
+    let session: any;
+    try {
+      const discounts = hold.usedCents > 0 ? [{ coupon: (await creditCoupon(stripe, hold.usedCents, "Storm account credit")).id }] : undefined;
+      session = await stripe.checkout.sessions.create({
+        customer,
+        mode: "payment",
+        line_items: [
+          { price_data: { currency: "usd", unit_amount: offer.price_cents, product_data: { name: label } }, quantity: 1 },
+          ...(fee > 0 ? [{ price_data: { currency: "usd", unit_amount: fee, product_data: { name: "Payment processing fee" } }, quantity: 1 }] : []),
+        ],
+        ...(discounts ? { discounts } : {}),
+        payment_intent_data: { description: label, metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id } },
+        // The class schedule (where ads land) can sell the Discovery Pass; it confirms the return itself.
+        success_url: fromSchedule ? `${origin}/schedule?session_id={CHECKOUT_SESSION_ID}` : `${origin}/seasonal-edit?movement=done&session_id={CHECKOUT_SESSION_ID}#movement-edit`,
+        cancel_url: fromSchedule ? `${origin}/schedule?purchase=cancelled` : `${origin}/seasonal-edit#movement-edit`,
+        metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id, credit_hold_id: hold.holdId ?? "", credit_used_cents: String(hold.usedCents) },
+      });
+    } catch (e) {
+      await releaseHold(supabase, hold.holdId);
+      throw e;
+    }
+    await attachHoldToSession(supabase, hold.holdId, session.id);
     try {
       await supabase.from("pending_class_pass_checkouts").insert({
         user_id: user.id, email: user.email, stripe_session_id: session.id, product_kind: "seasonal_class_pack",

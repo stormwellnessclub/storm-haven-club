@@ -7,6 +7,7 @@ import { selectChargePaymentMethod } from "../_shared/paymentMethods.ts";
 import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
 import { classPassSuccessUrl } from "../_shared/classPassCheckoutUrl.ts";
 import { labelCheckoutPurchases } from "../_shared/checkoutPurchaseLabels.ts";
+import { reserveAccountCredit, creditCoupon, attachHoldToSession, releaseHold } from "../_shared/accountCredit.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -1239,7 +1240,7 @@ serve(async (req) => {
       }
 
       case 'create_class_pass_checkout': {
-        const { category, passType, successUrl, cancelUrl, promoCode } = body;
+        const { category, passType, successUrl, cancelUrl, promoCode, useCredit } = body;
 
         if (!category || !passType || !successUrl || !cancelUrl) {
           throw new Error("Missing required fields for class pass checkout");
@@ -1311,31 +1312,55 @@ serve(async (req) => {
         );
         const classPassNetCents = classPassPromo ? classPassPromo.netCents : classPassBaseCents;
 
-        // Processing fee is calculated on the discounted amount
-        const classPassFeeItem = await createProcessingFeeLineItem(stripe, classPassNetCents);
-        const classPassLineItems: { price: string; quantity: number }[] = [{ price: priceId, quantity: 1 }];
-        if (classPassFeeItem) classPassLineItems.push(classPassFeeItem);
+        // Storm account credit (gift cards turned into credit) is spent first; the
+        // processing fee applies only to what's left for the card.
+        let creditHoldId: string | null = null;
+        let creditUsedCents = 0;
+        if (useCredit === true && user?.id) {
+          const held = await reserveAccountCredit(supabase, stripe, user.id, classPassNetCents, `Class pass (${category} ${passType})`);
+          creditHoldId = held.holdId;
+          creditUsedCents = held.usedCents;
+        }
+        const remainderCents = classPassNetCents - creditUsedCents;
 
-        const session = await stripe.checkout.sessions.create({
-          customer: customerId,
-          line_items: classPassLineItems,
-          mode: 'payment',
-          ...(classPassPromo ? { discounts: [{ coupon: classPassPromo.couponId }] } : {}),
-          payment_intent_data: {
-            setup_future_usage: 'off_session',
-          },
-          success_url: classPassSuccessUrl(successUrl),
-          cancel_url: cancelUrl,
-          metadata: {
-            type: 'class_pass',
-            user_id: user?.id ?? null,
-            category,
-            pass_type: passType,
-            pricing_id: pricingRowId ?? '',
-            is_member: String(isVerifiedMember),
-            promotion_id: classPassPromo?.promotionId ?? '',
-          },
-        });
+        let session: any;
+        try {
+          const classPassFeeItem = remainderCents > 0 ? await createProcessingFeeLineItem(stripe, remainderCents) : null;
+          const classPassLineItems: { price: string; quantity: number }[] = [{ price: priceId, quantity: 1 }];
+          if (classPassFeeItem) classPassLineItems.push(classPassFeeItem);
+
+          let discounts: { coupon: string }[] | undefined = classPassPromo ? [{ coupon: classPassPromo.couponId }] : undefined;
+          if (creditUsedCents > 0) {
+            const promoOff = classPassPromo ? classPassPromo.discountCents : 0;
+            const coupon = await creditCoupon(stripe, promoOff + creditUsedCents, classPassPromo ? `${classPassPromo.name} + Storm credit` : 'Storm account credit');
+            discounts = [{ coupon: coupon.id }];
+          }
+
+          session = await stripe.checkout.sessions.create({
+            customer: customerId,
+            line_items: classPassLineItems,
+            mode: 'payment',
+            ...(discounts ? { discounts } : {}),
+            ...(remainderCents > 0 ? { payment_intent_data: { setup_future_usage: 'off_session' } } : {}),
+            success_url: classPassSuccessUrl(successUrl),
+            cancel_url: cancelUrl,
+            metadata: {
+              type: 'class_pass',
+              user_id: user?.id ?? null,
+              category,
+              pass_type: passType,
+              pricing_id: pricingRowId ?? '',
+              is_member: String(isVerifiedMember),
+              promotion_id: classPassPromo?.promotionId ?? '',
+              credit_hold_id: creditHoldId ?? '',
+              credit_used_cents: String(creditUsedCents),
+            },
+          });
+        } catch (e) {
+          await releaseHold(supabase, creditHoldId);
+          throw e;
+        }
+        await attachHoldToSession(supabase, creditHoldId, session.id);
 
         logStep("Class pass checkout created", { sessionId: session.id, url: session.url, promotion: classPassPromo?.name });
 
