@@ -307,3 +307,8 @@
 - [x] Replace reused Blueprint imagery with supplied quote and creative-table inspiration in an editorial chocolate-and-cream layout; keep all approved copy and reservations unchanged.
 - [x] Update only Blueprint's Events feature and sharing image to match, preserving other event imagery and all original files.
 - [x] Review desktop and phone appearance, verify reservation opening without purchase, and provide review screenshots before publishing.
+
+## Blueprint reel and richer imagery
+- [ ] Make the approved short vertical reel from original supplied quote and creative-table images, keeping approved event wording.
+- [ ] Confirm the soundtrack and provide the checked video and editable project.
+- [ ] Add more editorial page imagery without changing wording; awaiting confirmation of additional images.
