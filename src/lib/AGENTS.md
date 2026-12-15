@@ -21,3 +21,4 @@
 
 - Special-hours dates are shared by the member notice and public footer through `specialHours.ts`; expiry uses Detroit calendar days and refresh after hydration. Why: pre-rendered pages must not freeze expired holidays.
 - Payment pages convert money only through `paymentTracking.ts` (`manual_charges` is cents, `payment_attempts` is dollars), count each bill once via `summarizeBills`, read past 1,000 rows with `fetchAllRows`, take club totals from `revenue_ledger`, and show `LoadError` instead of zeros. Upcoming dues use saved billing dates only, never a guess from the join date. Why: register sales showed 100 times too large and retries were counted as separate failures.
+- `blueprintImagery` supplies the dedicated event page, Events feature and sharing preview without changing the live event row. Why: a visual update must preserve booking data and agree across public displays.

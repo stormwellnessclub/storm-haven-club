@@ -302,3 +302,13 @@
 - [x] Guard included-seat reservations against paid events and email-only member matching; seven isolated tests pass without live reservations.
 - [x] Verify desktop/mobile pages, date/prices/purchase preservation, and provide screenshots plus booking-path findings; checkout opened without payment, six paid tickets unchanged, preview checks pass.
 - [ ] Blueprint cancellation-policy FAQ awaits the owner's exact policy; no policy invented. Publishing awaits owner action.
+
+## Blueprint inspiration imagery correction
+- [x] Replace reused Blueprint imagery with supplied quote and creative-table inspiration in an editorial chocolate-and-cream layout; keep all approved copy and reservations unchanged.
+- [x] Update only Blueprint's Events feature and sharing image to match, preserving other event imagery and all original files.
+- [x] Review desktop and phone appearance, verify reservation opening without purchase, and provide review screenshots before publishing.
+
+## Blueprint reel and richer imagery
+- [ ] Make the approved short vertical reel from original supplied quote and creative-table images, keeping approved event wording.
+- [ ] Confirm the soundtrack and provide the checked video and editable project.
+- [ ] Add more editorial page imagery without changing wording; awaiting confirmation of additional images.

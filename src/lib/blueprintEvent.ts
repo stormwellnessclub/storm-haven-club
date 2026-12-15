@@ -1,5 +1,5 @@
 import type { EventDetailRecord } from "@/components/events/EventDetailView";
-import cover from "@/assets/events/blueprint-2027-vision-board-cover.png.asset.json";
+import { blueprintImagery } from "./blueprintImagery";
 
 /** Verified public snapshot for build-time HTML; live reads refresh it before booking. */
 export const BLUEPRINT_EVENT: EventDetailRecord = {
@@ -8,7 +8,7 @@ export const BLUEPRINT_EVENT: EventDetailRecord = {
   starts_at: "2026-12-18T22:30:00Z", duration_minutes: 120,
   venue: "Storm Wellness Club", status: "on_sale", members_only: false,
   eligibility: "public", is_included: false, is_ritual: false,
-  member_price_cents: 7000, non_member_price_cents: 9500, image_url: cover.url,
+  member_price_cents: 7000, non_member_price_cents: 9500, image_url: blueprintImagery.nextChapter.url,
 };
 export function eventEndTime(event: EventDetailRecord): number {
   return new Date(event.starts_at).getTime() + (event.duration_minutes ?? 120) * 60_000;

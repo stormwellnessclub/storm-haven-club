@@ -1,3 +1,4 @@
+// @ts-nocheck -- Bun test runner types are not part of browser compilation.
 import { describe, expect, it } from "bun:test";
 import {
   billDollars, billType, cardStatusOn, chargeDollars, chargeMethodLabel, clubRange, duesDates, listPriceDues, percentLabel, percent, summarizeBills,
