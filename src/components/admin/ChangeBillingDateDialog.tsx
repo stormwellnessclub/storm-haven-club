@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Loader2, CalendarClock } from "lucide-react";
-import { format, addDays } from "date-fns";
+import { format, addDays, parseISO } from "date-fns";
 
 interface ChangeBillingDateDialogProps {
   open: boolean;
@@ -36,7 +36,7 @@ export function ChangeBillingDateDialog({
   const queryClient = useQueryClient();
   const [newDate, setNewDate] = useState(format(addDays(new Date(), 30), "yyyy-MM-dd"));
   const [isUpdating, setIsUpdating] = useState(false);
-  const [updateAnnualFee, setUpdateAnnualFee] = useState(true);
+  const [updateAnnualFee, setUpdateAnnualFee] = useState(false);
 
   const handleSubmit = async () => {
     if (!subscriptionId) {
@@ -74,7 +74,7 @@ export function ChangeBillingDateDialog({
         }
       }
 
-      toast.success(`Billing date for ${memberName} changed to ${format(new Date(newDate), "MMMM d, yyyy")}`);
+      toast.success(`Billing date for ${memberName} changed to ${format(parseISO(newDate), "MMMM d, yyyy")}`);
       queryClient.invalidateQueries({ queryKey: ["admin-members"] });
       queryClient.invalidateQueries({ queryKey: ["autopay-schedule"] });
       onOpenChange(false);
@@ -124,7 +124,7 @@ export function ChangeBillingDateDialog({
                 className="rounded border-border"
               />
               <Label htmlFor="updateAnnualFee" className="text-sm font-normal cursor-pointer">
-                Also update annual fee subscription date
+                Also charge the annual fee on this date (usually leave this off)
               </Label>
             </div>
           )}

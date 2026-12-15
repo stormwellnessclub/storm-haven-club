@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
@@ -30,6 +30,7 @@ import { eligibilityLabel, isMembersOnlyEvent } from "@/lib/rituals";
 import clubInterior from "@/assets/main-lobby.jpeg";
 import societyImg from "@/assets/society/shelf.jpg.asset.json";
 import supperClubImage from "@/assets/rituals/supper-club.jpg.asset.json";
+import { BLUEPRINT_EVENT, blueprintFeatured, eventEndTime, pickFeaturedEvent } from "@/lib/blueprintEvent";
 
 const CLUB_TZ = "America/Detroit";
 
@@ -50,29 +51,39 @@ export default function EventsIndex() {
   const [filter, setFilter] = useState<FilterMode>("all");
   const [month, setMonth] = useState(() => startOfMonth(new Date()));
   const [active, setActive] = useState<EventDetailRecord | null>(null);
+  const [now, setNow] = useState(() => Date.now());
 
   const { data: events, isLoading } = useQuery({
     queryKey: ["public-events"],
+    initialData: blueprintFeatured(BLUEPRINT_EVENT) ? [BLUEPRINT_EVENT] : undefined,
+    staleTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("events")
         .select(RITUAL_EVENT_COLUMNS)
         .in("status", ["published", "on_sale"])
-        .gte("starts_at", new Date().toISOString())
+        .gte("starts_at", new Date(Date.now() - 120 * 60_000).toISOString())
         .order("starts_at", { ascending: true });
       if (error) throw error;
-      return (data ?? []) as EventDetailRecord[];
+      return ((data ?? []) as EventDetailRecord[]).filter(e => new Date(e.starts_at).getTime() > Date.now() || blueprintFeatured(e));
     },
   });
 
   const filtered = useMemo(() => {
-    const list = events ?? [];
+    const list = (events ?? []).filter(e => e.slug !== BLUEPRINT_EVENT.slug || blueprintFeatured(e, now));
     if (filter === "rituals") return list.filter((e) => e.is_ritual);
     if (filter === "open") return list.filter((e) => !e.is_ritual && !isMembersOnlyEvent(e));
     return list;
-  }, [events, filter]);
+  }, [events, filter, now]);
 
-  const featured = filtered[0] ?? null;
+  const featured = pickFeaturedEvent(filtered, now);
+  const isBlueprint = (e: EventDetailRecord) => e.slug === BLUEPRINT_EVENT.slug;
+  useEffect(() => {
+    const e = (events ?? []).find(isBlueprint);
+    if (!e || !blueprintFeatured(e)) return;
+    const timer = setTimeout(() => setNow(Date.now()), Math.min(eventEndTime(e) - Date.now() + 1, 2_147_483_647));
+    return () => clearTimeout(timer);
+  }, [events]);
 
   // Every upcoming event stays in the calendar so it never looks empty.
   const gridEvents = filtered;
@@ -86,13 +97,14 @@ export default function EventsIndex() {
       name: e.title,
       description: e.description ?? undefined,
       startDate: e.starts_at,
-      endDate: e.starts_at,
+      endDate: new Date(eventEndTime(e)).toISOString(),
       path: `/events/${e.slug}`,
-      price: (e.non_member_price_cents ?? 0) / 100,
+      price: isBlueprint(e) ? undefined : (e.non_member_price_cents ?? 0) / 100,
     }),
   );
 
   const openEvent = (e: EventDetailRecord) => {
+    if (isBlueprint(e)) { navigate(`/events/${e.slug}`); return; }
     // Society gatherings share one RSVP on the society page.
     if (e.slug?.startsWith("higher-self-society-")) { navigate("/rituals/higher-self-society#currently-reading"); return; }
     setActive(e);
@@ -155,6 +167,7 @@ export default function EventsIndex() {
                 community together within the club.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
+                {featured && isBlueprint(featured) && <Button asChild size="lg"><Link to={`/events/${featured.slug}`}>Discover The 2027 Blueprint</Link></Button>}
                 <Button asChild size="lg" className="bg-[hsl(var(--gold-light))] text-primary hover:bg-[hsl(var(--gold))]">
                   <a href="#event-listing">See the calendar</a>
                 </Button>
@@ -204,7 +217,7 @@ export default function EventsIndex() {
                   {labelFor(featured)}
                 </p>
                 <h2 className="font-serif text-3xl md:text-5xl leading-tight mt-5 text-primary">
-                  {featured.title}
+                  {isBlueprint(featured) ? "THE 2027 BLUEPRINT" : featured.title}
                 </h2>
                 {noVote(featured.subtitle) && (
                   <p className="font-serif italic text-lg md:text-xl text-muted-foreground mt-2">
@@ -218,7 +231,9 @@ export default function EventsIndex() {
                     "EEEE, MMMM d · h:mm a",
                   )}
                 </p>
-                {isSociety(featured) ? (
+                {isBlueprint(featured) ? (
+                  <p className="mt-5 text-muted-foreground leading-relaxed">An evening of guided reflection, personalized vision boarding and intentional goal-setting.</p>
+                ) : isSociety(featured) ? (
                   <p className="mt-5 text-muted-foreground leading-relaxed">
                     Our monthly members&rsquo; reading circle — an evening of real conversation around a nonfiction book.
                   </p>
@@ -228,9 +243,9 @@ export default function EventsIndex() {
                   </p>
                 )}
                 <div className="mt-8 flex flex-wrap items-center gap-5">
-                  <Button size="lg" onClick={() => openEvent(featured)}>
+                  {isBlueprint(featured) ? <Button asChild size="lg"><Link to={`/events/${featured.slug}`}>Discover the evening</Link></Button> : <Button size="lg" onClick={() => openEvent(featured)}>
                     View Event
-                  </Button>
+                  </Button>}
                   {isSociety(featured) && (
                     <Link to="/rituals/higher-self-society" className="text-xs uppercase tracking-[0.22em] text-accent underline-offset-4 hover:underline">
                       About the Society

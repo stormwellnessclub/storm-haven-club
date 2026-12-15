@@ -5,6 +5,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { requireStaff } from "../_shared/requireStaff.ts";
+import { resolveInvoicePaymentIntentId } from "../_shared/stripeInvoice.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,6 +18,10 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { ...corsHeaders, "Content-Type": "application/json" },
   });
+
+/** The payment is already made: a missing reference must not stop it being recorded. */
+const invoicePaymentIntent = (stripe: Stripe, invoiceId: string) =>
+  resolveInvoicePaymentIntentId(stripe, invoiceId).catch(() => null);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -76,7 +81,7 @@ Deno.serve(async (req) => {
         p_stripe_invoice_id: invoice.id,
         p_amount_cents: invoice.amount_paid ?? 0,
         p_paid_at: new Date().toISOString(),
-        p_payment_intent_id: typeof invoice.payment_intent === "string" ? invoice.payment_intent : null,
+        p_payment_intent_id: await invoicePaymentIntent(stripe, invoice.id),
       });
       return json({ success: false, alreadyPaid: true, error: "Already paid — retry blocked" });
     }
@@ -97,7 +102,7 @@ Deno.serve(async (req) => {
         p_stripe_invoice_id: paid.id,
         p_amount_cents: paid.amount_paid ?? paid.amount_due ?? row.amount_cents ?? 0,
         p_paid_at: new Date().toISOString(),
-        p_payment_intent_id: typeof paid.payment_intent === "string" ? paid.payment_intent : null,
+        p_payment_intent_id: await invoicePaymentIntent(stripe, paid.id),
       });
 
       return json({ success: true, recovered: true, attempt, invoiceId: paid.id });

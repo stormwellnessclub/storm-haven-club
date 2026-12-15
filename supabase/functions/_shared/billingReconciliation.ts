@@ -16,6 +16,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { reevaluatePastDue, settleInvoiceRecovery } from "./settleInvoiceRecovery.ts";
 import { invoiceServicePeriod } from "./invoicePeriod.ts";
+import { syncChargeRefund } from "./refundSync.ts";
 
 // deno-lint-ignore no-explicit-any
 type Db = any;
@@ -25,6 +26,7 @@ type Row = Record<string, any>;
 /** API version that still exposes invoice.subscription, invoice.payment_intent and line.price. */
 export const RECONCILE_STRIPE_API_VERSION = "2023-10-16";
 export const MISSED_PAYMENT_LOOKBACK_DAYS = 35;
+export const REFUND_LOOKBACK_DAYS = 35;
 export const UNTRACKED_OPEN_LOOKBACK_DAYS = 120;
 export const STANDALONE_PAYMENT_LOOKBACK_DAYS = 60;
 export const STALE_FAILURE_BATCH = 200;
@@ -470,6 +472,135 @@ export class Reconciler {
     return true;
   }
 
+  /**
+   * Members who owe dues but still show 'active', for example because their card
+   * failed before billing could change the status. Restricting a member needs staff
+   * approval, so they are only listed, with a button that calls markPastDue.
+   */
+  async findOwingButActive(): Promise<boolean> {
+    const { data: owing, error } = await this.ctx.supabase
+      .from("billing_arrears").select("member_id, amount_due_cents, amount_paid_cents")
+      .in("status", ["unpaid", "partial"]).eq("billing_type", "membership_dues");
+    if (error) throw error;
+    const owed = new Map<string, number>();
+    for (const r of owing ?? []) {
+      const left = (Number(r.amount_due_cents) || 0) - (Number(r.amount_paid_cents) || 0);
+      if (left > 0) owed.set(r.member_id, (owed.get(r.member_id) ?? 0) + left);
+    }
+    const ids = [...owed.keys()];
+    for (let i = 0; i < ids.length; i += 200) {
+      if (this.outOfTime()) return false;
+      const { data: members, error: mErr } = await this.ctx.supabase
+        .from("members").select("id").in("id", ids.slice(i, i + 200))
+        .eq("payment_past_due", true).eq("status", "active");
+      if (mErr) throw mErr;
+      for (const m of members ?? []) {
+        await this.record({
+          kind: "owes_but_active", action: "needs_review", member_id: m.id,
+          message: `Owes ${dollars(owed.get(m.id) ?? 0)} in unpaid dues, but the membership status still says active.`,
+        });
+      }
+    }
+    return true;
+  }
+
+  /** Staff-approved: active → past_due, only while the member still owes dues. */
+  async markPastDue(memberId: string, userId: string): Promise<string> {
+    const { data: owing, error } = await this.ctx.supabase
+      .from("billing_arrears").select("id").eq("member_id", memberId)
+      .in("status", ["unpaid", "partial"]).eq("billing_type", "membership_dues").limit(1);
+    if (error) throw error;
+    if (!owing?.length) throw new Error("This member no longer owes any dues, so nothing was changed.");
+    const { data, error: rpcErr } = await this.ctx.supabase.rpc("apply_billing_status_change", {
+      p_member_id: memberId, p_target: "past_due", p_reason: "owes_dues (approved by staff)",
+      p_stripe_event_id: null, p_changed_by: userId,
+    });
+    if (rpcErr) throw rpcErr;
+    if (data !== "changed" && data !== "unchanged") {
+      throw new Error(`The membership is ${String(data).replace("skipped:", "")}, so billing cannot change its status.`);
+    }
+    return data;
+  }
+
+  // ── Phase: annual fees recorded as dues ──────────────────────────────────────
+
+  /**
+   * Until Dec 2026 the webhook could not recognise annual-fee bills and recorded
+   * them as monthly dues, leaving the fee unpaid on the member. The subscription
+   * the bill belongs to says which it was.
+   */
+  async relabelAnnualFees(): Promise<boolean> {
+    for (let from = 0; ; from += 500) {
+      const { data: members, error } = await this.ctx.supabase
+        .from("members").select("id, annual_fee_subscription_id, stripe_subscription_id, annual_fee_paid_at")
+        .not("annual_fee_subscription_id", "is", null).order("id").range(from, from + 499);
+      if (error) throw error;
+      const bySub = new Map<string, Row>();
+      for (const m of members ?? []) {
+        if (m.annual_fee_subscription_id !== m.stripe_subscription_id) bySub.set(m.annual_fee_subscription_id, m);
+      }
+      const subs = [...bySub.keys()];
+      for (let i = 0; i < subs.length; i += 100) {
+        if (this.outOfTime()) return false;
+        const { data: rows, error: rErr } = await this.ctx.supabase
+          .from("billing_arrears").select("id, member_id, stripe_invoice_id, stripe_subscription_id, status, paid_at, amount_paid_cents")
+          .in("stripe_subscription_id", subs.slice(i, i + 100)).eq("billing_type", "membership_dues");
+        if (rErr) throw rErr;
+        for (const r of rows ?? []) {
+          const m = bySub.get(r.stripe_subscription_id);
+          if (!m || m.id !== r.member_id) continue;
+          const { error: uErr } = await this.ctx.supabase
+            .from("billing_arrears").update({ billing_type: "annual_fee", updated_at: nowIso() }).eq("id", r.id);
+          if (uErr) throw uErr;
+          let feePaidAt: string | null = null;
+          if (r.status === "paid" && r.paid_at && Number(r.amount_paid_cents) > 0
+            && (!m.annual_fee_paid_at || new Date(m.annual_fee_paid_at) < new Date(r.paid_at))) {
+            const { error: mErr } = await this.ctx.supabase
+              .from("members").update({ annual_fee_paid_at: r.paid_at }).eq("id", m.id);
+            if (mErr) throw mErr;
+            m.annual_fee_paid_at = feePaidAt = r.paid_at;
+          }
+          await this.record({
+            kind: "annual_fee_relabelled", action: "corrected", member_id: m.id, stripe_invoice_id: r.stripe_invoice_id,
+            message: `An annual fee bill was recorded as monthly dues. Relabelled${feePaidAt ? " and the fee marked paid on the member" : ""}.`,
+            before_state: { billing_type: "membership_dues" },
+            after_state: { billing_type: "annual_fee", annual_fee_paid_at: feePaidAt },
+          });
+        }
+      }
+      if ((members ?? []).length < 500) return true;
+    }
+  }
+
+  // ── Phase: refunds the app has not recorded ──────────────────────────────────
+
+  async recordRefunds(): Promise<boolean> {
+    const since = Math.floor(Date.now() / 1000) - REFUND_LOOKBACK_DAYS * 86400;
+    let startingAfter: string | undefined;
+    const seen = new Set<string>();
+    do {
+      if (this.outOfTime()) return false;
+      const page = await this.ctx.stripe.refunds.list({
+        created: { gte: since }, limit: 100, expand: ["data.charge"],
+        ...(startingAfter ? { starting_after: startingAfter } : {}),
+      });
+      for (const refund of page.data as unknown as Row[]) {
+        const charge = refund.charge;
+        if (!charge || typeof charge !== "object" || seen.has(charge.id)) continue;
+        seen.add(charge.id);
+        const done = await syncChargeRefund(this.ctx.supabase, charge, unixToIso(refund.created));
+        if (done.charges + done.payments === 0) continue;
+        await this.record({
+          kind: "refund_recorded", action: "corrected",
+          message: `${dollars(Number(charge.amount_refunded) || 0)} refunded in Stripe was missing from the payment records. Added.`,
+          details: { charge_id: charge.id },
+        });
+      }
+      startingAfter = page.has_more && page.data.length > 0 ? page.data[page.data.length - 1].id : undefined;
+    } while (startingAfter);
+    return true;
+  }
+
   // ── Phase: failures whose bill Stripe shows paid ─────────────────────────────
 
   /**
@@ -790,7 +921,10 @@ export class Reconciler {
       ["standalone_payments", () => this.reconcileStandalonePayments()],
       ["missed_payments", () => this.recordMissedPayments()],
       ["untracked_open_invoices", () => this.findUntrackedOpenInvoices()],
+      ["annual_fee_labels", () => this.relabelAnnualFees()],
+      ["refunds", () => this.recordRefunds()],
       ["past_due_flags", () => this.reconcilePastDueFlags()],
+      ["owing_but_active", () => this.findOwingButActive()],
     ];
     let complete = true;
     for (const [name, step] of steps) {

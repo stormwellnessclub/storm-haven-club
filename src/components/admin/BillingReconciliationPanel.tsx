@@ -70,6 +70,9 @@ const KIND_LABELS: Record<string, string> = {
   written_off_in_stripe: "Written off in Stripe",
   unpaid_in_stripe_not_tracked: "Unpaid in Stripe, not tracked",
   owes_but_not_flagged: "Owes but not flagged",
+  owes_but_active: "Owes but shows active",
+  annual_fee_relabelled: "Annual fee relabelled",
+  refund_recorded: "Refund recorded",
   invoice_missing_in_stripe: "Invoice missing in Stripe",
   paid_invoice_no_member: "Payment with no member",
   failure_linked_to_payment: "Failure linked to later payment",
@@ -195,6 +198,19 @@ export function BillingReconciliationPanel() {
     onSuccess: () => toast.success("Payment applied to the bill. Stripe will not charge the card for it."),
     onError: (e) => toast.error((e as Error).message),
     onSettled: invalidate,
+  });
+
+  const markPastDue = useMutation({
+    mutationFn: async (item: ReconItem) => {
+      const { data, error } = await supabase.functions.invoke("reconcile-billing", {
+        body: { action: "mark_past_due", item_id: item.id },
+      });
+      if (error) throw new Error(error.message);
+      if (data?.success === false) throw new Error(data.error || "Could not change the status");
+    },
+    onSuccess: () => toast.success("Member marked past due. The status returns to active when the dues are paid."),
+    onError: (e) => toast.error((e as Error).message),
+    onSettled: () => { invalidate(); qc.invalidateQueries({ queryKey: ["admin-members"] }); },
   });
 
   const [datesPass, setDatesPass] = useState(0);
@@ -485,6 +501,18 @@ export function BillingReconciliationPanel() {
                           }}
                         >
                           <Link2 className="h-4 w-4 mr-2" /> Apply to bill
+                        </Button>
+                      )}
+                      {i.kind === "owes_but_active" && (
+                        <Button
+                          size="sm"
+                          className="mt-2 w-full"
+                          disabled={markPastDue.isPending}
+                          onClick={() => {
+                            if (window.confirm(`Mark ${memberName(i)} past due? This does not charge or email anyone.`)) markPastDue.mutate(i);
+                          }}
+                        >
+                          Mark past due
                         </Button>
                       )}
                     </TableCell>

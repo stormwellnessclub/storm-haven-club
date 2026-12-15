@@ -92,16 +92,16 @@ export function useAdminPaymentTimeline(
         console.error("[PaymentTimeline] Error fetching payment attempts:", attemptsError);
       } else {
         (paymentAttempts || []).forEach((attempt) => {
+          const refundedCents = Number((attempt.metadata as { refunded_cents?: number } | null)?.refunded_cents) || 0;
           events.push({
             id: `attempt-${attempt.id}`,
             type: attempt.status === 'succeeded' ? 'invoice_paid' : 'invoice_failed',
             date: attempt.created_at,
             title: attempt.status === 'succeeded' ? 'Payment Succeeded' : 'Payment Failed',
-            description: attempt.invoice_number 
-              ? `Invoice ${attempt.invoice_number}` 
-              : 'Subscription payment',
-            amount: attempt.amount,
-            status: attempt.status === 'succeeded' ? 'success' : 'failed',
+            description: (attempt.invoice_number ? `Invoice ${attempt.invoice_number}` : 'Subscription payment')
+              + (refundedCents ? ` (refunded $${(refundedCents / 100).toFixed(2)})` : ''),
+            amount: Math.round((Number(attempt.amount) || 0) * 100), // stored in dollars; the timeline uses cents
+            status: refundedCents ? 'refunded' : attempt.status === 'succeeded' ? 'success' : 'failed',
             stripeObjectId: attempt.invoice_id,
             stripeObjectType: 'invoice',
             metadata: {

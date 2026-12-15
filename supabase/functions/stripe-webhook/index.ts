@@ -6,6 +6,8 @@ import { finalizeManualChargeFromIntent } from "../_shared/manualChargeLedger.ts
 import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
 import { completeSpaGuestCheckout } from "../_shared/spaGuestCompletion.ts";
 import { kidsCareRenewalPeriod } from "../_shared/kidsCareRenewal.ts";
+import { getInvoicePaymentIntentId, getLinePriceId, isAnnualFeeInvoice, isKidsCareInvoice as isKidsCareBill } from "../_shared/stripeInvoice.ts";
+import { syncChargeRefund } from "../_shared/refundSync.ts";
 import { finalizeHoldFromSession } from "../_shared/accountCredit.ts";
 
 const CORS_HEADERS = {
@@ -391,7 +393,6 @@ const errorResponse = (error: unknown, context?: string) => {
 type InvoiceChargeType = 'membership_dues' | 'annual_fee' | 'class_pass' | 'guest_pass' | 'pos_other';
 type SubscriptionInvoiceType = 'membership_dues' | 'annual_fee';
 
-const ANNUAL_FEE_PRICE_IDS = new Set(['price_1SlA2BLyZrsSqLhs8VX17F0C', 'price_1SlA2RLyZrsSqLhsK3XQuANN']);
 
 /**
  * A subscription created by a subscription schedule does not always carry the
@@ -499,24 +500,6 @@ function formatSubscriptionNextBillingDate(subscription: Stripe.Subscription): s
   });
 }
 
-function getInvoicePaymentIntentId(invoice: Stripe.Invoice): string | null {
-  const anyInvoice = invoice as any;
-  const direct = anyInvoice.payment_intent;
-  if (typeof direct === 'string') return direct;
-  if (direct?.id) return direct.id;
-  const payments = anyInvoice.payments?.data ?? [];
-  for (const p of payments) {
-    const pi = p?.payment?.payment_intent;
-    if (typeof pi === 'string') return pi;
-    if (pi?.id) return pi.id;
-  }
-  const charge = anyInvoice.charge;
-  if (typeof charge === 'string') return null; // a charge id is not a PaymentIntent id
-  return charge?.payment_intent ?? null;
-}
-
-
-
 const getInvoiceSubscriptionId = (invoice: Stripe.Invoice): string | null => {
   // Stripe API 2025-08-27.basil removed `invoice.subscription`. The subscription now lives on
   // `invoice.parent.subscription_details.subscription`, with a per-line fallback. Read all shapes
@@ -543,11 +526,27 @@ const getInvoiceCustomerId = (invoice: Stripe.Invoice): string | null => {
   return typeof customer === 'string' ? customer : customer?.id ?? null;
 };
 
-const isAnnualFeeInvoice = (invoice: Stripe.Invoice): boolean => {
-  return invoice.lines?.data?.some((line: Stripe.InvoiceLineItem) =>
-    line.price?.id ? ANNUAL_FEE_PRICE_IDS.has(line.price.id as string) : false
-  ) || false;
-};
+/**
+ * Stripe sends both `invoice.paid` and `invoice.payment_succeeded` for one payment.
+ * The unique event_id column doubles as the send-once claim; a failed send gives
+ * the claim back so a redelivery can try again.
+ */
+async function sendInvoiceReceiptOnce(supabase: any, invoiceId: string, body: Record<string, unknown>) {
+  const claim = `receipt:${invoiceId}`;
+  const { error: claimError } = await supabase.from('processed_webhook_events').insert({
+    event_id: claim, event_type: 'receipt_email', processed_at: new Date().toISOString(), processing_result: 'success',
+  });
+  if (claimError?.code === '23505') {
+    logStep("Receipt already sent for this invoice", { invoiceId });
+    return;
+  }
+  if (claimError) logError(claimError, 'RECEIPT_CLAIM');
+  const { error } = await supabase.functions.invoke('send-email', { body });
+  if (error) {
+    await supabase.from('processed_webhook_events').delete().eq('event_id', claim);
+    throw error;
+  }
+}
 
 async function resolveSubscriptionInvoiceMember(
   // deno-lint-ignore no-explicit-any
@@ -555,6 +554,10 @@ async function resolveSubscriptionInvoiceMember(
   invoice: Stripe.Invoice,
   selectColumns = 'id, status, email, first_name, last_name, stripe_subscription_id, annual_fee_subscription_id, billing_type, is_founding_member',
 ): Promise<{ memberData: any | null; subscriptionType: SubscriptionInvoiceType; memberError: unknown | null }> {
+  // Legacy Kids Care subscriptions are not membership bills: matching them by
+  // customer would log them as dues, grant credits or flag the member past due.
+  if (isKidsCareBill(invoice)) return { memberData: null, subscriptionType: 'membership_dues', memberError: null };
+
   const subscriptionId = getInvoiceSubscriptionId(invoice);
   const customerId = getInvoiceCustomerId(invoice);
   const likelyAnnualFee = isAnnualFeeInvoice(invoice);
@@ -640,17 +643,18 @@ async function resolveNonSubscriptionChargeType(stripe: Stripe, invoice: Stripe.
     const description = line.description?.toLowerCase() ?? '';
     if (description.includes('processing fee')) continue;
 
-    const mappedPrice = line.price?.id ? PRICE_ID_MAP[line.price.id] : undefined;
+    const linePriceId = getLinePriceId(line);
+    const mappedPrice = linePriceId ? PRICE_ID_MAP[linePriceId] : undefined;
     if (mappedPrice?.productType === 'class_pass') return 'class_pass';
     if (mappedPrice?.productType === 'guest_pass') return 'guest_pass';
 
-    const priceMetadata = line.price?.metadata ?? {};
+    const priceMetadata = (line as any).price?.metadata ?? {};
     const directPriceType = normalizeInvoiceChargeType(priceMetadata.charge_type ?? priceMetadata.type ?? null);
     if (directPriceType === 'class_pass' || directPriceType === 'guest_pass' || directPriceType === 'pos_other') {
       return directPriceType;
     }
 
-    const priceProduct = line.price?.product;
+    const priceProduct = (line as any).price?.product ?? (line as any).pricing?.price_details?.product;
     if (typeof priceProduct === 'string') {
       try {
         const product = await stripe.products.retrieve(priceProduct);
@@ -2948,12 +2952,14 @@ serve(async (req) => {
             // Don't break — continue to process payment attempt logging below
           }
 
-          const annualFeeInvoice = isAnnualFeeInvoice(invoice);
-          const { memberData, memberError } = await resolveSubscriptionInvoiceMember(
+          const { memberData, subscriptionType, memberError } = await resolveSubscriptionInvoiceMember(
             supabase,
             invoice,
             'id, status, email, first_name, last_name, stripe_subscription_id, annual_fee_subscription_id',
           );
+
+          // The subscription the bill belongs to decides what it pays for.
+          const annualFeeInvoice = subscriptionType === 'annual_fee';
 
           if (memberError) {
             logError(memberError, "INVOICE_PAYMENT_SUCCEEDED_MEMBER_LOOKUP");
@@ -3074,8 +3080,13 @@ serve(async (req) => {
               logError(arrErr, "BILLING_ARREARS_UPSERT_SUCCEEDED");
             }
 
+            // Moving a billing date makes Stripe issue a $0 bill: it pays for nothing.
+            const isDateChangeBill = (invoice.amount_due || 0) === 0 && invoice.billing_reason === 'subscription_update';
+
             // Handle annual fee subscription renewals
-            if (annualFeeInvoice) {
+            if (isDateChangeBill) {
+              logStep("Zero bill from a billing date change: no credits, fee record or receipt", { invoiceId: invoice.id });
+            } else if (annualFeeInvoice) {
               // Update annual_fee_paid_at on annual fee subscription renewal
               const { error: annualFeeUpdateError } = await supabase
                 .from('members')
@@ -3097,7 +3108,7 @@ serve(async (req) => {
                     .eq('id', memberData.id)
                     .single();
 
-                  if (fullMemberData?.email) {
+                  if (fullMemberData?.email && (invoice.amount_paid || 0) > 0) {
                     const tierName = getTierName(fullMemberData.membership_type || 'silver');
                     const tierDisplay = tierName.charAt(0).toUpperCase() + tierName.slice(1);
                     const memberName = `${fullMemberData.first_name || ''} ${fullMemberData.last_name || ''}`.trim() || 'Member';
@@ -3112,8 +3123,7 @@ serve(async (req) => {
                       year: 'numeric'
                     });
 
-                    await supabase.functions.invoke('send-email', {
-                      body: {
+                    await sendInvoiceReceiptOnce(supabase, invoice.id as string, {
                         type: 'charge_confirmation',
                         to: fullMemberData.email,
                         data: {
@@ -3125,7 +3135,6 @@ serve(async (req) => {
                           cardBrand: cardBrand || 'Unknown',
                           cardLast4: cardLast4 || '****',
                         },
-                      },
                     });
 
                     logStep("Receipt email sent for annual fee", { memberId: memberData.id, email: fullMemberData.email });
@@ -3435,7 +3444,7 @@ serve(async (req) => {
                   .eq('id', memberData.id)
                   .single();
 
-                if (fullMemberData?.email) {
+                if (fullMemberData?.email && (invoice.amount_paid || 0) > 0) {
                   const tierName = getTierName(fullMemberData.membership_type || 'silver');
                   const tierDisplay = tierName.charAt(0).toUpperCase() + tierName.slice(1);
                   const memberName = `${fullMemberData.first_name || ''} ${fullMemberData.last_name || ''}`.trim() || 'Member';
@@ -3450,8 +3459,7 @@ serve(async (req) => {
                     year: 'numeric'
                   });
 
-                  await supabase.functions.invoke('send-email', {
-                    body: {
+                  await sendInvoiceReceiptOnce(supabase, invoice.id as string, {
                       type: 'charge_confirmation',
                       to: fullMemberData.email,
                       data: {
@@ -3463,7 +3471,6 @@ serve(async (req) => {
                         cardBrand: cardBrand || 'Unknown',
                         cardLast4: cardLast4 || '****',
                       },
-                    },
                   });
 
                   logStep("Receipt email sent for membership dues", { memberId: memberData.id, email: fullMemberData.email });
@@ -3943,11 +3950,7 @@ serve(async (req) => {
                 ? `${memberData.first_name} ${memberData.last_name}`
                 : memberData.first_name || memberData.last_name || 'Unknown Member';
               
-              // Check if this is an annual fee subscription
-              const annualFeePriceIds = ['price_1SlA2BLyZrsSqLhs8VX17F0C', 'price_1SlA2RLyZrsSqLhsK3XQuANN'];
-              const isAnnualFeeFailure = invoice.lines?.data?.some((line: Stripe.InvoiceLineItem) => 
-                line.price && annualFeePriceIds.includes(line.price.id as string)
-              ) || false;
+              const isAnnualFeeFailure = subscriptionType === 'annual_fee';
               
               // Determine admin email recipient
               const adminAlertEmail = Deno.env.get('ADMIN_ALERT_EMAIL') || 'hello@stormwellnessclub.com';
@@ -4706,8 +4709,15 @@ serve(async (req) => {
       }
 
       case 'charge.refunded': {
+        const charge = event.data.object as Stripe.Charge;
         try {
-          const charge = event.data.object as Stripe.Charge;
+          const synced = await syncChargeRefund(supabase, charge, new Date(event.created * 1000).toISOString());
+          logStep('Refund copied to payment records', { chargeId: charge.id, ...synced });
+        } catch (e) {
+          // The nightly reconciliation reads recent refunds again.
+          logError(e, 'REFUND_SYNC');
+        }
+        try {
           const piId = typeof charge.payment_intent === 'string' ? charge.payment_intent : charge.payment_intent?.id;
           if (piId) {
             const { data: matchedInvoice } = await supabase

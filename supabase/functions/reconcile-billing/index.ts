@@ -11,6 +11,8 @@
 //       apply a standalone Stripe charge to an open dues bill (from a review item)
 //   { "action": "fix_bill_dates", "after_id"? }
 //       correct stored bill dates from Stripe; returns next_after_id to continue
+//   { "action": "mark_past_due", "item_id" }
+//       approve a review item: the member still owes dues, so active → past_due
 //   { "action": "clean_payment_history", "apply": boolean, "after_id"? }
 //       preview (apply=false) or apply the cleanup of rows the old nightly
 //       rebuild copied into payment history without a bill
@@ -78,6 +80,21 @@ async function staffAction(supabase: any, body: Record<string, unknown>, userId:
       return json({ success: true, ...result, apply, more: result.next_after_id !== null });
     }
 
+    if (body.action === "mark_past_due") {
+      const { data: item, error: itemErr } = await supabase.from("billing_reconciliation_items")
+        .select("id, member_id").eq("id", String(body.item_id ?? "")).eq("kind", "owes_but_active")
+        .eq("action", "needs_review").is("reviewed_at", null).maybeSingle();
+      if (itemErr) throw itemErr;
+      if (!item?.member_id) throw new Error("That review item is no longer open.");
+      const result = await reconciler.markPastDue(item.member_id, userId);
+      const { error: doneErr } = await supabase.from("billing_reconciliation_items")
+        .update({ reviewed_at: new Date().toISOString(), reviewed_by: userId, review_note: "Marked past due" })
+        .eq("id", item.id);
+      if (doneErr) throw doneErr;
+      await finish("succeeded", { corrected: result === "changed" ? 1 : 0, needs_review: 0, complete: true });
+      return json({ success: true, result });
+    }
+
     // apply_payment
     const chargeId = String(body.charge_id ?? "");
     const invoiceId = String(body.invoice_id ?? "");
@@ -136,7 +153,7 @@ Deno.serve(async (req) => {
   try { body = await req.json(); } catch (_e) { /* empty body */ }
   const trigger = body.trigger === "scheduled" || auth.kind !== "staff" ? "scheduled" : "manual";
 
-  if (body.action === "apply_payment" || body.action === "fix_bill_dates" || body.action === "clean_payment_history") {
+  if (["apply_payment", "fix_bill_dates", "clean_payment_history", "mark_past_due"].includes(String(body.action))) {
     if (auth.kind !== "staff") return json({ success: false, error: "Staff only" }, 403);
     return await staffAction(supabase, body, auth.userId as string, startedAt);
   }

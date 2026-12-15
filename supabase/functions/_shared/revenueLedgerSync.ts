@@ -102,6 +102,8 @@ interface PiHints {
   manualCharge?: Row;
   cafeOrder?: Row;
   area?: RevenueArea;
+  /** Price of the pass before the card fee, for checkouts that did not record the fee. */
+  passPriceCents?: number;
 }
 
 /** Look up which app records a batch of PaymentIntents belong to. */
@@ -122,7 +124,10 @@ async function loadPiHints(supabase: Db, piIds: string[]): Promise<Map<string, P
     ["event_tickets", "stripe_payment_intent_id", "stripe_payment_intent_id", area("events")],
     ["gift_cards", "stripe_payment_intent_id", "stripe_payment_intent_id", area("gift_cards")],
     ["mothers_day_vouchers", "stripe_payment_intent_id", "stripe_payment_intent_id", area("gift_cards")],
-    ["class_passes", "stripe_payment_intent_id", "stripe_payment_intent_id", area("classes")],
+    ["class_passes", "stripe_payment_intent_id", "stripe_payment_intent_id, price_paid, pass_type", (r, c) => set(r[c], {
+      area: hints.get(r[c])?.area ?? (r.pass_type === "kids_care" ? "kids_care" : "classes"),
+      passPriceCents: centsFromDollars(r.price_paid),
+    })],
     ["guest_passes", "stripe_payment_id", "stripe_payment_id", area("guest")],
     ["spa_appointments", "payment_intent_id", "payment_intent_id", area("spa")],
     ["merch_orders", "stripe_payment_intent_id", "stripe_payment_intent_id", area("shop")],
@@ -220,9 +225,12 @@ async function classifyCharge(opts: {
   const mc = hint.manualCharge;
   description = description || mc?.description || "";
 
-  let feeCents = intOrNull(md.processing_fee) ?? parseProcessingFeeCents(description);
+  let feeCents = intOrNull(md.processing_fee) ?? intOrNull(md.processing_fee_cents) ?? parseProcessingFeeCents(description);
+  if (!feeCents && hint.passPriceCents && isPlanProcessingFee(hint.passPriceCents, totalCents - hint.passPriceCents)) {
+    feeCents = totalCents - hint.passPriceCents;
+  }
   let taxCents = intOrNull(md.tax_amount) ?? intOrNull(mc?.metadata?.tax_cents) ?? 0;
-  const tipCents = parseTipCents(description);
+  const tipCents = intOrNull(md.tip_cents) ?? parseTipCents(description);
   let lines: SaleLine[] | null = null;
   let estimatedSplit = false;
   let invoiceId: string | null = typeof charge.invoice === "string" ? charge.invoice : charge.invoice?.id ?? null;
