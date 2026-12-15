@@ -291,4 +291,6 @@
 - [x] Open sign-up and voting for Thursday, February 11 (closes Saturday, January 9, 11:59 PM Michigan time): seven new books with cover, full title, author and pages, star on Storm's pick, nine earlier options in a drop-down, recommendations box, admin Round 3 tab. Closing-rule tests pass; signed-out phone check of the page passes.
 - [ ] Eighth book: "Ask and It Is Given" was listed twice; waiting on the owner for the title meant as number 4, if any.
 - [ ] A signed-in member casting a vote was not exercised in the live page (it would record a real vote).
-- [ ] Email, text and flyer inviting members to vote for February: not prepared; waits on the owner's go-ahead.
+- [x] Email, text and flyer inviting members to reply and vote for February: prepared (see below).
+- [x] On-list members are asked "Are you joining the February round?" (Yes, I'm in / Not this round); admin Round 3 tab counts joining, not this round, maybe and no answer. Viewed signed in without clicking; no reply was recorded.
+- [x] February round email, text and flyer saved and scheduled for 9:00 AM Dec 15 (Michigan time) to the Society list; send counts not yet available.
