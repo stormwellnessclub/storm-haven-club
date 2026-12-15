@@ -115,9 +115,9 @@ export function Footer() {
                   <p className="text-xs uppercase tracking-wider text-gold-light mb-2">Special Holiday Hours</p>
                   <ul className="space-y-1 text-sm text-primary-foreground/70">
                     {specialHours.map((d) => (
-                      <li key={d.date} className="flex justify-between gap-4">
-                        <span>{d.name} · {d.label}</span>
-                        <span className="text-primary-foreground/90">{d.hours}</span>
+                      <li key={d.date} className="py-1">
+                        <span className="block">{d.name} · {d.label}</span>
+                        <span className="block text-primary-foreground/90">{d.hours}</span>
                       </li>
                     ))}
                   </ul>

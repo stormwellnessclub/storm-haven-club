@@ -18,3 +18,5 @@
 - Front desk includes closed-RSVP gatherings on their Detroit event date; Society arrivals use separate staff-only event/person records and staff_society_roster exposes only identity/contact/round fields. Why: closed replies must not hide today's gathering, change replies or send client messages when checking in.
 - Society topic choices and client submission filtering share societyPreferences; existing records remain untouched until a member updates their preferences. Why: displayed and submitted choices must stay consistent without rewriting history.
 - Ad tags (Google Ads `src/lib/googleAds.ts`, Meta `src/lib/metaPixel.ts`) load and report only through `canTrack("advertising")` from `src/lib/consent.ts`; the regional cookie banner (`CookieBanner`, asked only in consent regions) is the one place choices are saved. Why: owner chose a banner for strict-privacy regions; one gate for every ad tag.
+
+- Special-hours dates are shared by the member notice and public footer through `specialHours.ts`; expiry uses Detroit calendar days and refresh after hydration. Why: pre-rendered pages must not freeze expired holidays.

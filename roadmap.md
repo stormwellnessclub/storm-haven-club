@@ -274,3 +274,13 @@
 - [x] Save member, non-member account and imported-contact Campaign Studio drafts with the approved flyer; unscheduled, nothing sent.
 - [x] Render the real email style, inspect full email and phone preview, and provide exact text for review.
 - [ ] Send only after explicit owner approval of the email/text and send timing; honor consent, opt-outs and cross-audience deduplication.
+
+## Holiday hours 2026–27
+- [x] Show the four owner-provided special hours on the member dashboard and website footer, with Detroit-day expiry.
+- [x] Verify footer appearance and Dec 26 / Jan 2 disappearance in the running app; five tests cover the shared dates and member notice, including disappearance while open. App checks pass.
+- [ ] Live member dashboard visual check: restored owner sign-in did not reach the dashboard; no account or roles changed.
+
+## Balgis gift-card account credit
+- [x] Transfer the owner's requested $100 gift card into Balgis's linked account, preserving redemption history.
+- [ ] Verify account-credit security, reservation rules and class-pass fulfillment safely without client purchases or notifications.
+- [ ] Complete Storm credit support in shop, PT, events and spa and staff checkout paths; original approved scope remains open.
