@@ -3,3 +3,4 @@
 - Blueprint's public snapshot is only for crawlable build-time HTML; live event reads must succeed before reservation controls activate. Why: prices/status must refresh before checkout.
 - Temporary Blueprint featuring uses the event start plus duration and expires with one client timer, not polling or a permanent banner. Why: promotion must end with the actual event.
 - Included-seat RPCs require an included zero-price event and account-linked membership; never use email fallback for participation. Why: paid events must not be bypassed.
+- Blueprint imagery comes from blueprintImagery; supplied creative-table photos are captioned as inspiration, not club-event proof, and quote lettering stays uncropped. Why: editorial inspiration must not misrepresent Storm photography.

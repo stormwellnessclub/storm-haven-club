@@ -1727,8 +1727,22 @@
     {
       "idx": 246,
       "version": "7",
-      "when": 1797345000000,
-      "tag": "0246_payroll_pay_rules",
+      "when": 1797342255835,
+      "tag": "0246_close_self_service_pass_and_booking_inserts",
+      "breakpoints": true
+    },
+    {
+      "idx": 247,
+      "version": "7",
+      "when": 1797342264928,
+      "tag": "0247_reapplication_requires_matching_birth_date",
+      "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797342324928,
+      "tag": "0248_payroll_pay_rules",
       "breakpoints": true
     }
   ]

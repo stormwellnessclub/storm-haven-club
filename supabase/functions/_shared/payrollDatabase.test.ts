@@ -79,7 +79,7 @@ beforeAll(async () => {
       ('${id(60)}','Guest G','2026-10-03',60,15,'cancelled',NULL,NULL,NULL,777,0),
       ('${id(60)}','Guest H','2026-10-05',60,15,'completed',NULL,NULL,'card',777,777);
   `);
-  await db.exec(readFileSync('drizzle/migrations/0246_payroll_pay_rules.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0248_payroll_pay_rules.sql', 'utf8'));
   await db.exec(`INSERT INTO payroll_pay_settings(person_key,spa_service_rate,spa_turnover_rate,per_pt_session) VALUES('therapist:${id(60)}',35,26,NULL),('instructor:${id(2)}',NULL,NULL,40)`);
 }, 60000);
 afterAll(async () => { await db.close(); });

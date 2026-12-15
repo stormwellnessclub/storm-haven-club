@@ -10,9 +10,9 @@ import type { EventDetailRecord } from "./EventDetailView";
 import { blueprintCopy as copy } from "./blueprintCopy";
 import { eventEndTime } from "@/lib/blueprintEvent";
 import { addToCalendarUrl } from "@/lib/rituals";
-import goldenYear from "@/assets/blueprint-gold-2027.jpeg.asset.json";
-import boards from "@/assets/blueprint-vision-boards.png.asset.json";
-import shareImage from "@/assets/events/blueprint-share.jpg.asset.json";
+import { blueprintImagery } from "@/lib/blueprintImagery";
+
+const shareImage = blueprintImagery.nextChapter;
 
 const TZ = "America/Detroit";
 const eyebrow = "text-[10px] sm:text-xs uppercase tracking-[0.24em]";
@@ -58,7 +58,7 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
   return <div className="blueprint-page bg-blueprint-paper text-blueprint-ink min-h-screen">
     <SEOHead title="The 2027 Blueprint | Vision Board Night at Storm Wellness Club"
       description="Join Storm Wellness Club in Livonia on December 18 for The 2027 Blueprint, an evening of personalized vision boarding, guided reflection, behavioral psychology and collective growth."
-      path={`/events/${event.slug}`} image={shareImage.url} imageAlt="The 2027 Blueprint vision board evening at Storm Wellness Club"
+      path={`/events/${event.slug}`} image={shareImage.url} imageAlt="My next chapter is softer, richer, and aligned. Inspiration for The 2027 Blueprint."
       jsonLd={{ "@context": "https://schema.org", "@type": "Event", name: event.title, description: copy.hero,
         startDate: event.starts_at, endDate: new Date(end).toISOString(),
         eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -85,9 +85,10 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
             {loadError && <p className="text-sm mt-3" role="alert">We couldn't confirm current availability. Please refresh before reserving.</p>}
             {!open && <p className="text-sm mt-3">{ended ? "This evening has ended." : "Reservations are not currently open."}</p>}
           </div>
-          <div className="hidden lg:block relative min-h-[600px] overflow-hidden">
-            <img src={goldenYear.url} alt="The approved amber 2027 Blueprint visual" className="absolute inset-0 w-full h-full object-cover" />
-          </div>
+          <figure className="px-6 pb-8 lg:px-0 lg:pb-0 flex flex-col justify-center lg:border-l border-blueprint-line">
+            <img src={blueprintImagery.nextChapter.url} alt="My next chapter is softer, richer, and aligned." className="w-full aspect-square object-contain" />
+            <figcaption className="text-[10px] tracking-wide text-blueprint-soft py-3 lg:px-6">A thought for your next chapter. Visual inspiration.</figcaption>
+          </figure>
         </div>
       </section>
       <section className="px-6 md:px-14 py-14 md:py-20 max-w-[1200px] mx-auto grid md:grid-cols-[0.95fr_1.05fr] gap-8 md:gap-16" aria-labelledby="blueprint-intention">
@@ -104,13 +105,25 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
         <h2 id="blueprint-evening" className={`${heading} mb-9 md:mb-12`}>Your evening at Storm</h2>
         <div className="grid md:grid-cols-[0.95fr_1.05fr] gap-9 md:gap-14 items-start">
           <figure className="md:sticky md:top-28">
-            <img src={boards.url} alt="Framed vision boards and personal inspiration, approved Blueprint material photography" className="w-full aspect-[4/5] object-cover" loading="lazy" />
-            <figcaption className="text-[10px] tracking-wide mt-3 text-blueprint-soft">Vision-board inspiration for The 2027 Blueprint.</figcaption>
+            <img src={blueprintImagery.creativeTable.url} alt="Creative-table inspiration: women making vision boards with magazines, flowers and coffee." className="w-full h-auto" loading="lazy" />
+            <figcaption className="text-[10px] tracking-wide mt-3 text-blueprint-soft">Creative-table inspiration. Not a photograph of a Storm event.</figcaption>
           </figure>
           <div>{copy.experiences.map(([title, text], i) => <article key={title} className="border-t border-blueprint-line py-5 md:py-6 grid grid-cols-[1.5rem_1fr] gap-4">
             <span className="text-[10px] text-blueprint-soft pt-2">0{i + 1}</span>
             <div><h3 className="font-serif text-2xl md:text-3xl mb-2">{title}</h3><p className={body}>{text}</p></div>
           </article>)}<p className="font-serif text-2xl border-t border-blueprint-line pt-6">All vision board materials are included in your reservation.</p></div>
+        </div>
+      </section>
+      <section className="max-w-[1280px] mx-auto px-6 md:px-14 pb-14 md:pb-20" aria-label="Inspiration for your next chapter">
+        <div className="grid md:grid-cols-2 gap-6 md:gap-10 items-center">
+          <figure>
+            <img src={blueprintImagery.chapterInspiration.url} alt="You've entered the chapter where it all goes right." className="w-full aspect-square object-contain" loading="lazy" />
+            <figcaption className="text-[10px] tracking-wide mt-3 text-blueprint-soft">A moment of inspiration, not a promise of an outcome.</figcaption>
+          </figure>
+          <figure className="md:pt-16">
+            <img src={blueprintImagery.materialsTable.url} alt="Vision-board inspiration: scissors, paper, magazine cutouts and candlelight on a creative table." className="w-full h-auto" loading="lazy" />
+            <figcaption className="text-[10px] tracking-wide mt-3 text-blueprint-soft">Materials and atmosphere inspiration. Not a photograph of a Storm event.</figcaption>
+          </figure>
         </div>
       </section>
       <section className="bg-blueprint-letter px-6 md:px-14 py-14 md:py-20 border-y border-blueprint-line" aria-labelledby="blueprint-founder">
@@ -132,7 +145,7 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
       </section>
       <section ref={bookingRef} id="reserve" className="bg-blueprint-ink text-blueprint-paper px-6 md:px-14 py-14 md:py-20 scroll-mt-24" aria-labelledby="blueprint-reserve">
         <div className="max-w-[1090px] mx-auto grid md:grid-cols-2 gap-8 md:gap-16">
-          <div><p className={`${eyebrow} mb-5`}>The 2027 Blueprint</p><h2 id="blueprint-reserve" className={`${heading} italic`}>Design your year.</h2><p className="text-sm mt-6">{date}</p><p className="text-sm mt-2">{time} Michigan time</p><p className="text-sm mt-2">Storm Wellness Club | Livonia, Michigan</p><p className="text-xs mt-5">Open to members and nonmembers.</p><img src={shareImage.url} alt="The approved 2027 vision board invitation" loading="lazy" className="w-full aspect-[1200/630] object-cover mt-7" /></div>
+          <div><p className={`${eyebrow} mb-5`}>The 2027 Blueprint</p><h2 id="blueprint-reserve" className={`${heading} italic`}>Design your year.</h2><p className="text-sm mt-6">{date}</p><p className="text-sm mt-2">{time} Michigan time</p><p className="text-sm mt-2">Storm Wellness Club | Livonia, Michigan</p><p className="text-xs mt-5">Open to members and nonmembers.</p><figure className="mt-7 max-w-xs"><img src={shareImage.url} alt="My next chapter is softer, richer, and aligned." loading="lazy" className="w-full aspect-square object-contain" /><figcaption className="text-[10px] mt-3">Visual inspiration for your next chapter.</figcaption></figure></div>
           <div className="flex flex-col justify-center"><p className="text-base mb-5 font-medium">{prices}</p><p className={`${body} mb-7`}>All vision board materials are included in your reservation.</p>{reserve("bg-blueprint-paper text-blueprint-ink hover:bg-blueprint-paper/90 w-full")}
             <a className="text-xs underline underline-offset-4 mt-5 w-fit" href={addToCalendarUrl(event)} target="_blank" rel="noreferrer">Add to calendar</a>
           </div>
