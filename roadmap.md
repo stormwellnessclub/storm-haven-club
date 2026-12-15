@@ -294,3 +294,4 @@
 - [x] Email, text and flyer inviting members to reply and vote for February: prepared (see below).
 - [x] On-list members are asked "Are you joining the February round?" (Yes, I'm in / Not this round); admin Round 3 tab counts joining, not this round, maybe and no answer. Viewed signed in without clicking; no reply was recorded.
 - [x] February round email, text and flyer saved and scheduled for 9:00 AM Dec 15 (Michigan time) to the Society list; send counts not yet available.
+- [x] Society messages split (Dec 15): Round 2 January book + RSVP message scheduled 9:00 AM Dec 15; Round 3 "vote now open" message moved to 9:00 AM Dec 16. Send counts not yet available for either.
