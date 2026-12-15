@@ -31,6 +31,7 @@ import clubInterior from "@/assets/main-lobby.jpeg";
 import societyImg from "@/assets/society/shelf.jpg.asset.json";
 import supperClubImage from "@/assets/rituals/supper-club.jpg.asset.json";
 import { BLUEPRINT_EVENT, blueprintFeatured, eventEndTime, pickFeaturedEvent } from "@/lib/blueprintEvent";
+import { blueprintImagery } from "@/lib/blueprintImagery";
 
 const CLUB_TZ = "America/Detroit";
 
@@ -90,7 +91,7 @@ export default function EventsIndex() {
   const isSociety = (e: EventDetailRecord) => !!e.slug?.startsWith("higher-self-society-");
   // Voting was retired; hide legacy vote wording on older records.
   const noVote = (t?: string | null) => (t && /vot/i.test(t) ? null : t);
-  const imageFor = (e: EventDetailRecord) => e.image_url || (isSociety(e) ? societyImg.url : supperClubImage.url);
+  const imageFor = (e: EventDetailRecord) => isBlueprint(e) ? blueprintImagery.nextChapter.url : e.image_url || (isSociety(e) ? societyImg.url : supperClubImage.url);
 
   const eventLd = (events ?? []).map((e) =>
     buildEventLd({
@@ -199,14 +200,14 @@ export default function EventsIndex() {
               <button
                 type="button"
                 onClick={() => openEvent(featured)}
-                className="group relative aspect-[16/10] lg:aspect-auto lg:min-h-[28rem] overflow-hidden"
+                className={`group relative ${isBlueprint(featured) ? "aspect-square" : "aspect-[16/10] lg:aspect-auto lg:min-h-[28rem]"} overflow-hidden`}
                 aria-label={`View ${featured.title}`}
               >
                 <img
                   src={imageFor(featured)}
-                  alt={featured.title}
+                  alt={isBlueprint(featured) ? "My next chapter is softer, richer, and aligned. Visual inspiration for The 2027 Blueprint." : featured.title}
                   onError={(ev) => { ev.currentTarget.src = societyImg.url; }}
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 group-hover:scale-[1.03]"
+                  className={`absolute inset-0 h-full w-full ${isBlueprint(featured) ? "object-contain" : "object-cover transition-transform duration-700 group-hover:scale-[1.03]"}`}
                 />
                 <span className="absolute top-5 left-5 bg-background/95 px-4 py-2 text-[10px] uppercase tracking-[0.3em]">
                   Next at the club
