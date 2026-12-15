@@ -58,3 +58,7 @@ Nothing is sent or scheduled by this plan. Once you've seen the flyer and wordin
 - Check every reader of `CURRENT_ROUND`, `NEXT_ROUND` and `round_state` so the page order and the closed ballot still render correctly.
 - One `marketing_campaigns` draft, audience `hss_roster`, `event_tag` `higher-self-society-2027-01`, flyer uploaded as an asset and set as both the image block and `sms_image_url`. Sent through `campaign-studio` and `send-sms` with normal consent checks.
 - Flyer rendered with the existing Python flyer script approach; book cover from the same source the page uses.
+
+## Next, after this is approved
+
+The to-do list for your admin dashboard, as its own plan. It will cover what you picked: unsent messages, upcoming event deadlines, your own notes, your social media calendar, payroll, stock-up reminders and class schedule creation, with reminders on the dashboard, by text and by email, and your assistant included.
