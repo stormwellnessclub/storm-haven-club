@@ -14,13 +14,13 @@ const OPTIONS = [
 
 /** Joining a round is a yes or no, so open seats can be offered to other members. */
 const ROUND_OPTIONS = [
-  { value: "yes", label: "Confirm my seat" },
-  { value: "no", label: "Release my seat for this round" },
+  { value: "yes", label: "Reserve my seat" },
+  { value: "no", label: "Not this round" },
 ] as const;
 const ROUND_STATUS: Record<string, string> = {
-  yes: "Your seat is confirmed for this round.",
-  maybe: "You answered maybe. Please confirm or release your seat so we can seat the round.",
-  no: "Your seat is released for this round. It returns to you for the next one.",
+  yes: "Your seat is reserved for this round.",
+  maybe: "You answered maybe. Please reserve your seat or pass on this round so we can seat it.",
+  no: "You are passing on this round. You remain a member of the Society for the next one.",
 };
 
 const STATUS: Record<string, string> = {
@@ -111,7 +111,7 @@ export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, ro
   if (answered && !editing) {
     return (
       <div id="rsvp" className={compact ? "mt-4" : "mt-6"}>
-        <p className={compact ? "text-sm" : "font-serif text-xl"}>{roundPrompt && roundName && current === "yes" ? `Your seat is confirmed for ${roundName}.` : statusText[current]}</p>
+        <p className={compact ? "text-sm" : "font-serif text-xl"}>{roundPrompt && roundName && current === "yes" ? `Your seat is reserved for ${roundName}.` : statusText[current]}</p>
         <Button variant="ghost" type="button" disabled={deadlinePending || deadlineError} onClick={(e) => { stop(e); setEditing(true); }}
           className="mt-2 h-auto p-0 text-xs uppercase tracking-[0.2em] text-[hsl(var(--society-gold))]">
           {roundPrompt ? "Change my answer" : current === "yes" ? "Manage or cancel RSVP" : "Update response"}
