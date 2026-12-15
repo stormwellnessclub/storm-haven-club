@@ -298,8 +298,9 @@ export default function RecoveryGuide() {
           <h2 className="font-serif text-3xl mb-3">Try both at Storm Wellness Club</h2>
           <p className="text-muted-foreground mb-6">
             Cold plunge, cryotherapy, infrared sauna, red light therapy, salt room, and ZeroBody —
-            all in one recovery suite at 18340 Middlebelt Rd, Livonia, MI 48152. Serving Farmington
-            Hills, Plymouth, Northville, Novi, Redford, Westland, Canton, and the greater Detroit metro.
+            all in one recovery suite at 18340 Middlebelt Rd, Livonia, MI 48152. Serving Northville,
+            Novi, Plymouth, Canton, Farmington Hills, West Bloomfield, Bloomfield Hills, Birmingham,
+            Royal Oak, Troy, and the greater Detroit metro.
           </p>
           <Button asChild size="lg">
             <Link to="/memberships#tiers">Explore Memberships</Link>

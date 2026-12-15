@@ -191,7 +191,7 @@ export default function SpaCategoryHub({ category }: Props) {
         <div className="container mx-auto px-6 max-w-3xl text-center">
           <h2 className="font-serif text-3xl mb-3">Aella Spa at Storm Wellness Club</h2>
           <p className="text-muted-foreground mb-6">
-            18340 Middlebelt Rd, Livonia, MI 48152 — serving Farmington Hills, Plymouth, Northville, Novi, Redford, Westland, Canton, and the greater Detroit metro.
+            18340 Middlebelt Rd, Livonia, MI 48152 — serving Northville, Novi, Plymouth, Canton, Farmington Hills, West Bloomfield, Bloomfield Hills, Birmingham, Royal Oak, Troy, and the greater Detroit metro.
           </p>
           <Button asChild size="lg">
             <Link to={`/spa?category=${encodeURIComponent(cat.dbCategory)}`}>Book a {cat.name.replace(/s$/, "")}</Link>

@@ -162,7 +162,7 @@ export default function Classes() {
         <div className="container mx-auto px-6 max-w-3xl text-center">
           <h2 className="font-serif text-3xl mb-3">Classes near Livonia, Farmington Hills, Plymouth & Northville</h2>
           <p className="text-muted-foreground mb-6">
-            18340 Middlebelt Rd, Livonia, MI 48152 — also serving Novi, Redford, Westland, Canton and Garden City.
+            18340 Middlebelt Rd, Livonia, MI 48152 — also serving Novi, Canton, West Bloomfield, Bloomfield Hills, Birmingham, Royal Oak, Troy and Rochester Hills.
           </p>
           <Button asChild size="lg">
             <Link to="/schedule">Book a class</Link>

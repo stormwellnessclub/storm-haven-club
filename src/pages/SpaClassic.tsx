@@ -405,8 +405,9 @@ export default function SpaClassic() {
           red light therapy, whole-body cryotherapy, infrared sauna, cold plunge, traditional sauna
           and steam room, salt room halotherapy, Starpool ZeroBody dry float, and licensed
           therapeutic massage including Swedish, deep tissue, sports, and prenatal modalities.
-          We serve the greater Detroit metro including Farmington Hills, Plymouth, Northville,
-          Novi, Redford, Westland, Canton, Garden City, and Southfield.
+          We serve the greater Detroit metro including Northville, Novi, Plymouth, Canton,
+          Farmington Hills, West Bloomfield, Bloomfield Hills, Birmingham, Royal Oak, Troy and
+          Rochester Hills.
         </p>
       </section>
       {/* Hero */}

@@ -96,6 +96,16 @@ export default function ServiceLandingPage({
       "Northville, MI",
       "Novi, MI",
       "Southfield, MI",
+      "West Bloomfield, MI",
+      "Bloomfield Hills, MI",
+      "Bloomfield Township, MI",
+      "Birmingham, MI",
+      "Royal Oak, MI",
+      "Troy, MI",
+      "Franklin, MI",
+      "Beverly Hills, MI",
+      "Commerce, MI",
+      "Rochester Hills, MI",
     ],
     url: fullUrl,
     description,
@@ -254,7 +264,8 @@ export default function ServiceLandingPage({
           <h2 className="font-serif text-3xl mb-3">Visit us in Livonia, Michigan</h2>
           <p className="text-muted-foreground mb-6">
             18340 Middlebelt Rd, Livonia, MI 48152 — serving the greater Detroit metro area
-            including Farmington Hills, Plymouth, Northville, Novi, Redford, and Southfield.
+            including Northville, Novi, Plymouth, Farmington Hills, West Bloomfield, Bloomfield Hills,
+            Birmingham, Royal Oak and Troy.
           </p>
           <Button asChild size="lg">
             <Link to={ctaHref}>{ctaLabel}</Link>
