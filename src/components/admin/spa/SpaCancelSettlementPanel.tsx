@@ -84,6 +84,7 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
 
   const busy = settle.isPending;
   const late = !data.fullNotice;
+  const hasMoney = data.canRefund || data.canCredit;
   const refundAllowed = data.canRefund && (!late || (override && reason.trim().length >= 3));
 
   return (
@@ -93,7 +94,9 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
           ? (onCancel ? "Late cancel (less than 24 hours' notice)" : "Cancelled with less than 24 hours' notice")
           : (onCancel ? "Cancel with 24+ hours' notice" : "Needs a decision: cancelled with 24+ hours' notice")}
       </p>
-      {late && <p className="text-muted-foreground">Policy is a full charge. You can still give spa credit, reschedule, or refund with an override.</p>}
+      {late && hasMoney && <p className="text-muted-foreground">Policy is a full charge. You can still give spa credit, reschedule, or refund with an override.</p>}
+      {late && !hasMoney && !data.stripeLookupFailed && <p className="text-muted-foreground">Policy is a full charge.</p>}
+      {!hasMoney && !data.stripeLookupFailed && !data.packageSession && <p className="text-muted-foreground">Nothing was paid on this booking, so there's nothing to refund or credit.</p>}
       <div className="text-muted-foreground space-y-0.5">
         {data.cardChargedCents > 0 && <p>Card paid {money(data.cardChargedCents)} · Refund {money(data.refundCents)} (keeps {money(data.feeKeptCents)} processing fee)</p>}
         {data.stripeLookupFailed && <p className="text-destructive">Couldn't check this card payment right now. Try again in a minute.</p>}
@@ -120,9 +123,12 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
         <Checkbox checked={notify} onCheckedChange={(v) => setNotify(v === true)} disabled={busy} className="mt-0.5" />
         <span>
           Email and text the client what they got (text only if they agreed to texts). They'll see, e.g.:{" "}
-          <em>
+          {data.canRefund && <em>
             "{money(data.refundCents)} has been refunded to your card{data.cardLast4 ? ` ending ${data.cardLast4}` : ""}. Please allow 5–10 business days."
-          </em>{" "}or <em>"{money(data.creditCents)} in spa credit is on your account for your next visit."</em>
+          </em>}
+          {data.canRefund && data.canCredit && " or "}
+          {data.canCredit && data.creditCents > 0 && <em>"{money(data.creditCents)} in spa credit is on your account for your next visit."</em>}
+          {!hasMoney && <em>"Your appointment has been cancelled."</em>}
         </span>
       </label>
       <div className="flex flex-wrap gap-2">
