@@ -581,6 +581,7 @@ export const AppRoutes = () => (
       <Route path="/events-portal/finance/:financialId" element={<ProtectedEventsPortalRoute><EventsPortalFinancialWorkspace /></ProtectedEventsPortalRoute>} />
       <Route path="/admin/event-votes" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/admin/event-votes/:slug" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
+      <Route path="/events/the-2027-blueprint" element={<EventPage />} />
       <Route path="/events/:slug" element={<EventPage />} />
       <Route path="/events" element={<EventsIndex />} />
       <Route path="/rituals" element={<MemberRituals />} />

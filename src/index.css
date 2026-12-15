@@ -20,6 +20,11 @@
     /* Silver Drift (#C7C6C6) → Warm Gray */
 
     --background: 48 16% 84%; /* Limestone Haze */
+    --blueprint-paper: 39 35% 93%;
+    --blueprint-ink: 23 41% 17%;
+    --blueprint-soft: 24 19% 36%;
+    --blueprint-line: 32 21% 75%;
+    --blueprint-letter: 36 31% 88%;
     --foreground: 38 30% 8%; /* Smoked Umber */
 
     --card: 48 16% 86%; /* Limestone Haze - slightly lighter */

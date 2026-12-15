@@ -6,13 +6,17 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EventDetailView, type EventDetailRecord } from "@/components/events/EventDetailView";
 import { RITUAL_EVENT_COLUMNS } from "@/hooks/useRituals";
+import { BlueprintEventPage } from "@/components/events/BlueprintEventPage";
+import { BLUEPRINT_EVENT } from "@/lib/blueprintEvent";
 
 export default function EventPage() {
-  const { slug = "" } = useParams();
+  const { slug = BLUEPRINT_EVENT.slug } = useParams();
   const navigate = useNavigate();
 
-  const { data: event, isLoading } = useQuery({
+  const { data: event, isLoading, isFetched, error } = useQuery({
     queryKey: ["event", slug],
+    initialData: slug === BLUEPRINT_EVENT.slug ? BLUEPRINT_EVENT : undefined,
+    staleTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("events")
@@ -23,6 +27,14 @@ export default function EventPage() {
       return data as EventDetailRecord | null;
     },
   });
+
+  if (event?.slug === BLUEPRINT_EVENT.slug) {
+    return <BlueprintEventPage event={event} liveReady={isFetched} loadError={!!error} />;
+  }
+
+  if (error) {
+    return <div className="max-w-3xl mx-auto p-8 text-center" role="alert">We couldn't load this event. Please refresh to try again.</div>;
+  }
 
   if (isLoading) {
     return (

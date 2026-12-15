@@ -295,3 +295,10 @@
 - [x] On-list members are asked "Are you joining the February round?" (Yes, I'm in / Not this round); admin Round 3 tab counts joining, not this round, maybe and no answer. Viewed signed in without clicking; no reply was recorded.
 - [x] February round email, text and flyer saved and scheduled for 9:00 AM Dec 15 (Michigan time) to the Society list; send counts not yet available.
 - [x] Society messages split (Dec 15): Round 2 January book + RSVP message scheduled 9:00 AM Dec 15; Round 3 "vote now open" message moved to 9:00 AM Dec 16. Send counts not yet available for either.
+
+## Blueprint editorial event experience (December 15)
+- [x] Preserve approved copy and rebuild only the existing Blueprint public page using approved assets and reference mood.
+- [x] Feature Blueprint on /events until the actual end, and add event-specific crawlable HTML and sharing metadata; standalone render verified.
+- [x] Guard included-seat reservations against paid events and email-only member matching; seven isolated tests pass without live reservations.
+- [x] Verify desktop/mobile pages, date/prices/purchase preservation, and provide screenshots plus booking-path findings; checkout opened without payment, six paid tickets unchanged, preview checks pass.
+- [ ] Blueprint cancellation-policy FAQ awaits the owner's exact policy; no policy invented. Publishing awaits owner action.

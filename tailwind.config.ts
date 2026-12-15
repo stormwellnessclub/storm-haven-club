@@ -55,6 +55,13 @@ export default {
   			'cafe-mono': ['Space Mono', 'ui-monospace', 'Menlo', 'monospace']
   		},
   		colors: {
+        blueprint: {
+          paper: 'hsl(var(--blueprint-paper))',
+          ink: 'hsl(var(--blueprint-ink))',
+          soft: 'hsl(var(--blueprint-soft))',
+          line: 'hsl(var(--blueprint-line))',
+          letter: 'hsl(var(--blueprint-letter))'
+        },
   			border: 'hsl(var(--border))',
   			trainer: {
   				deep: 'hsl(var(--trainer-deep))',
