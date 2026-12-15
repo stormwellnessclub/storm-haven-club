@@ -282,5 +282,7 @@
 
 ## Balgis gift-card account credit
 - [x] Transfer the owner's requested $100 gift card into Balgis's linked account, preserving redemption history.
-- [ ] Verify account-credit security, reservation rules and class-pass fulfillment safely without client purchases or notifications.
+- [x] Verify account-credit loading, duplicate-load prevention, cross-account protection, capped reservations, release on checkout failure and fully covered hold completion: seven isolated tests pass; Balgis’s real $100 remains untouched.
+- [ ] Full end-to-end paid class-pass fulfillment remains untested; no real checkout or purchase was created.
+- [x] Send Balgis one $100-credit confirmation email and consent-checked text: email accepted by provider and logged sent; text confirmed delivered. Existing phone consent permitted the text; no consent settings changed.
 - [ ] Complete Storm credit support in shop, PT, events and spa and staff checkout paths; original approved scope remains open.
