@@ -7,6 +7,8 @@ import { selectChargePaymentMethod } from "../_shared/paymentMethods.ts";
 import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
 import { classPassSuccessUrl } from "../_shared/classPassCheckoutUrl.ts";
 import { labelCheckoutPurchases } from "../_shared/checkoutPurchaseLabels.ts";
+import { getInvoiceSubscriptionId, getSubscriptionPeriod, resolveInvoicePaymentIntentId } from "../_shared/stripeInvoice.ts";
+import { syncPaymentIntentRefund } from "../_shared/refundSync.ts";
 import { reserveAccountCredit, creditCoupon, attachHoldToSession, releaseHold } from "../_shared/accountCredit.ts";
 
 const corsHeaders = {
@@ -543,6 +545,24 @@ const logStep = (step: string, details?: unknown) => {
   }
   console.log(`[STRIPE-PAYMENT] ${step}${detailsStr}`);
 };
+
+const unixToIso = (unix: number | null): string | null => unix ? new Date(unix * 1000).toISOString() : null;
+
+/** A bare date means noon in Detroit: midnight UTC would bill the evening before. */
+function parseBillingDate(value: string): Date {
+  const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T17:00:00Z` : value);
+  if (isNaN(date.getTime())) throw new Error("Invalid billing date");
+  return date;
+}
+
+/** The refund already happened in Stripe: a bookkeeping error must not look like a failed refund. */
+async function copyRefundToRecords(supabase: any, stripe: Stripe, paymentIntentId: string) {
+  try {
+    await syncPaymentIntentRefund(supabase, stripe, paymentIntentId);
+  } catch (e) {
+    logStep("Warning: refund not copied to payment records (nightly check will)", { paymentIntentId, error: String(e) });
+  }
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -3119,7 +3139,7 @@ serve(async (req) => {
         const { error: updateError } = await supabase
           .from('manual_charges')
           .update({ 
-            status: refundAmount ? 'partially_refunded' : 'refunded',
+            status: refundAmount && refundAmount > 0 ? 'partially_refunded' : 'refunded',
             refund_method: refundMethodType || 'stripe',
             refund_notes: refundNotes || null,
             refunded_at: new Date().toISOString(),
@@ -3133,6 +3153,7 @@ serve(async (req) => {
         } else {
           logStep("Charge status updated to refunded", { chargeId });
         }
+        await copyRefundToRecords(supabase, stripe, paymentIntentId);
 
         return new Response(
           JSON.stringify({ 
@@ -5344,6 +5365,8 @@ serve(async (req) => {
             logStep("Warning: Failed to update charge status", { error: updateError.message });
           }
         }
+        // Stripe's running total decides whether the charge is fully or partly refunded.
+        if (stripeRefundId && paymentIntentId) await copyRefundToRecords(supabase, stripe, paymentIntentId);
 
         return new Response(
           JSON.stringify({
@@ -6247,7 +6270,7 @@ serve(async (req) => {
         if (memberBilling.stripe_subscription_id) {
           try {
             const sub = await stripe.subscriptions.retrieve(memberBilling.stripe_subscription_id, {
-              expand: ['latest_invoice', 'latest_invoice.payment_intent'],
+              expand: ['latest_invoice'],
             });
             
             const latestInvoice = sub.latest_invoice as any;
@@ -6255,8 +6278,8 @@ serve(async (req) => {
             duesSubscription = {
               id: sub.id,
               status: sub.status,
-              currentPeriodEnd: sub.current_period_end ? new Date(sub.current_period_end * 1000).toISOString() : null,
-              currentPeriodStart: sub.current_period_start ? new Date(sub.current_period_start * 1000).toISOString() : null,
+              currentPeriodEnd: unixToIso(getSubscriptionPeriod(sub).end),
+              currentPeriodStart: unixToIso(getSubscriptionPeriod(sub).start),
               cancelAtPeriodEnd: sub.cancel_at_period_end,
               amountDue: sub.items.data[0]?.price?.unit_amount || null,
               interval: sub.items.data[0]?.price?.recurring?.interval || null,
@@ -6277,7 +6300,8 @@ serve(async (req) => {
             }
 
             // Check if DB status matches Stripe
-            if (memberBilling.status === 'active' && sub.status !== 'active') {
+            // 'trialing' is how Stripe shows a subscription whose billing date was moved.
+            if (memberBilling.status === 'active' && !['active', 'trialing'].includes(sub.status)) {
               discrepancies.push(`DB status is 'active' but Stripe subscription is '${sub.status}'`);
             }
           } catch (e) {
@@ -6296,7 +6320,7 @@ serve(async (req) => {
             initiationFeeSubscription = {
               id: feeSub.id,
               status: feeSub.status,
-              currentPeriodEnd: feeSub.current_period_end ? new Date(feeSub.current_period_end * 1000).toISOString() : null,
+              currentPeriodEnd: unixToIso(getSubscriptionPeriod(feeSub).end),
               amountDue: feeSub.items.data[0]?.price?.unit_amount || null,
             };
           } catch (e) {
@@ -7012,7 +7036,7 @@ serve(async (req) => {
         }
 
         // Calculate new billing anchor timestamp
-        const newBillingDateObj = new Date(newBillingDate);
+        const newBillingDateObj = parseBillingDate(newBillingDate);
         const newAnchorTimestamp = Math.floor(newBillingDateObj.getTime() / 1000);
 
         // Update the subscription's billing cycle anchor
@@ -7024,7 +7048,7 @@ serve(async (req) => {
             ...currentSub.metadata,
             billing_date_updated_at: new Date().toISOString(),
             billing_date_updated_by: user.id,
-            previous_period_end: new Date(currentSub.current_period_end * 1000).toISOString(),
+            previous_period_end: unixToIso(getSubscriptionPeriod(currentSub).end) ?? '',
           }
         });
 
@@ -7183,43 +7207,23 @@ serve(async (req) => {
           throw new Error(`Cannot cancel - this subscription is linked to ${linkedMember.first_name} ${linkedMember.last_name}`);
         }
 
-        // Get subscription details before canceling (for refund)
+        // Refund first. If it was asked for and cannot be made, stop: cancelling
+        // anyway would report success while the client never got their money back.
         let refundResult = null;
         if (processRefund) {
-          try {
-            const sub = await stripe.subscriptions.retrieve(subscriptionId, { 
-              expand: ['latest_invoice.payment_intent'] 
-            });
-            const latestInvoice = sub.latest_invoice as { payment_intent?: { id: string } | string } | null;
-            
-            let paymentIntentId: string | null = null;
-            if (latestInvoice?.payment_intent) {
-              if (typeof latestInvoice.payment_intent === 'string') {
-                paymentIntentId = latestInvoice.payment_intent;
-              } else {
-                paymentIntentId = latestInvoice.payment_intent.id;
-              }
-            }
-
-            if (paymentIntentId) {
-              const refund = await stripe.refunds.create({ 
-                payment_intent: paymentIntentId,
-                reason: 'duplicate',
-              });
-              refundResult = {
-                refund_id: refund.id,
-                amount: refund.amount,
-                status: refund.status,
-              };
-              logStep("Refund processed", refundResult);
-            } else {
-              logStep("No payment intent found for refund");
-            }
-          } catch (refundErr) {
-            logStep("Error processing refund", { 
-              error: refundErr instanceof Error ? refundErr.message : String(refundErr) 
-            });
+          const sub = await stripe.subscriptions.retrieve(subscriptionId);
+          const latestInvoiceId = typeof sub.latest_invoice === 'string' ? sub.latest_invoice : sub.latest_invoice?.id;
+          const refundIntentId = latestInvoiceId ? await resolveInvoicePaymentIntentId(stripe, latestInvoiceId) : null;
+          if (!refundIntentId) {
+            throw new Error("No card payment was found to refund, so the subscription was not cancelled. Cancel it without a refund, or refund it in Stripe first.");
           }
+          const refund = await stripe.refunds.create(
+            { payment_intent: refundIntentId, reason: 'duplicate' },
+            { idempotencyKey: `orphan-sub-refund-${subscriptionId}-${refundIntentId}` },
+          );
+          refundResult = { refund_id: refund.id, amount: refund.amount, status: refund.status };
+          logStep("Refund processed", refundResult);
+          await copyRefundToRecords(supabase, stripe, refundIntentId);
         }
 
         // Cancel the subscription
@@ -7230,7 +7234,7 @@ serve(async (req) => {
           JSON.stringify({
             success: true,
             cancelled: subscriptionId,
-            refunded: processRefund,
+            refunded: !!refundResult,
             refund_details: refundResult
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
@@ -7459,7 +7463,7 @@ serve(async (req) => {
             const draftInvoices = await stripe.invoices.list({ customer: customerId, status: 'draft', limit: 100 });
             const candidateInvoices = [...openInvoices.data, ...draftInvoices.data].filter((inv: any) => {
               const reason = inv.billing_reason as string | undefined;
-              return !!inv.subscription || reason === 'subscription_cycle' || reason === 'subscription_create' || reason === 'subscription_update' || reason === 'subscription';
+              return !!getInvoiceSubscriptionId(inv) || reason === 'subscription_cycle' || reason === 'subscription_create' || reason === 'subscription_update' || reason === 'subscription';
             });
 
             for (const inv of candidateInvoices) {
@@ -8742,7 +8746,7 @@ serve(async (req) => {
           throw new Error("Unauthorized: Admin access required");
         }
 
-        const newDate = new Date(newBillingDate);
+        const newDate = parseBillingDate(newBillingDate);
         const now = new Date();
         
         if (newDate <= now) {
@@ -8755,10 +8759,10 @@ serve(async (req) => {
 
         // Get current subscription to log what's changing
         const currentSub = await stripe.subscriptions.retrieve(subscriptionId);
-        const oldPeriodEnd = currentSub.current_period_end;
+        const oldPeriodEnd = unixToIso(getSubscriptionPeriod(currentSub).end);
 
         logStep("Current period end", { 
-          oldPeriodEnd: new Date(oldPeriodEnd * 1000).toISOString(),
+          oldPeriodEnd,
           newPeriodEnd: newDate.toISOString()
         });
 
@@ -8782,9 +8786,9 @@ serve(async (req) => {
               id: updatedSubscription.id,
               status: updatedSubscription.status,
               trial_end: updatedSubscription.trial_end,
-              current_period_end: updatedSubscription.current_period_end,
+              current_period_end: getSubscriptionPeriod(updatedSubscription).end,
             },
-            old_period_end: new Date(oldPeriodEnd * 1000).toISOString(),
+            old_period_end: oldPeriodEnd,
             new_billing_date: newDate.toISOString(),
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }

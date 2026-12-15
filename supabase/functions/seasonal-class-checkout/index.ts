@@ -51,7 +51,7 @@ Deno.serve(async (req) => {
           ...(fee > 0 ? [{ price_data: { currency: "usd", unit_amount: fee, product_data: { name: "Payment processing fee" } }, quantity: 1 }] : []),
         ],
         ...(discounts ? { discounts } : {}),
-        payment_intent_data: { description: label, metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id } },
+        payment_intent_data: { description: label, metadata: { type: "seasonal_class_pack", offer_key: key, user_id: user.id, processing_fee: String(fee) } },
         // The class schedule (where ads land) can sell the Discovery Pass; it confirms the return itself.
         success_url: fromSchedule ? `${origin}/schedule?session_id={CHECKOUT_SESSION_ID}` : `${origin}/seasonal-edit?movement=done&session_id={CHECKOUT_SESSION_ID}#movement-edit`,
         cancel_url: fromSchedule ? `${origin}/schedule?purchase=cancelled` : `${origin}/seasonal-edit#movement-edit`,
