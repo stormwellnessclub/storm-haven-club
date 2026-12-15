@@ -103,6 +103,10 @@ export function PTAppointmentDrawer({
   const sessionType = a.session_type_id ? sessionTypeMap[a.session_type_id] : undefined;
   const location = a.location_id ? locationMap[a.location_id] : undefined;
   const terminal = lifecycle === "cancelled" || lifecycle === "completed" || lifecycle === "no_show";
+  // The hourly job completes past sessions by itself, so a manager can still say who really came.
+  const isPast = new Date(a.starts_at).getTime() <= Date.now();
+  const canFixNoShow = isManager && isPast && lifecycle === "completed";
+  const canFixAttended = isManager && isPast && (lifecycle === "no_show" || (lifecycle === "completed" && !a.checked_in_at));
 
   async function submitReschedule(force = false) {
     if (!a || !rescheduleAt) return;
@@ -271,11 +275,19 @@ export function PTAppointmentDrawer({
                 </button>
                 <button
                   className={ptButtonClass("outline")}
-                  disabled={terminal}
+                  disabled={terminal && !canFixNoShow}
                   onClick={() => setConfirmNoShow(true)}
                 >
                   <UserX className="h-4 w-4" /> Mark no-show
                 </button>
+                {canFixAttended && (
+                  <button
+                    className={ptButtonClass("outline")}
+                    onClick={async () => { if (await actions.setPastAttendance(a.id, true)) onOpenChange(false); }}
+                  >
+                    <CheckCircle2 className="h-4 w-4" /> Client came
+                  </button>
+                )}
                 <button
                   className={ptButtonClass("outline")}
                   disabled={a.confirmation_status === "confirmed"}
@@ -479,10 +491,16 @@ export function PTAppointmentDrawer({
         open={confirmNoShow}
         onOpenChange={setConfirmNoShow}
         title="Mark this client as a no-show?"
-        description="No-shows are charged per policy (package credit used, or the session stays unpaid). A manager can override afterwards."
+        description={canFixNoShow
+          ? "This session was already closed automatically. Marking it no-show keeps the client's session used, and the trainer is not paid for that hour."
+          : "No-shows are charged per policy (package credit used, or the session stays unpaid). A manager can override afterwards."}
         confirmLabel="Mark no-show"
         destructive
-        onConfirm={() => { setConfirmNoShow(false); actions.markNoShow(a.id); }}
+        onConfirm={async () => {
+          setConfirmNoShow(false);
+          if (!canFixNoShow) { actions.markNoShow(a.id); return; }
+          if (await actions.setPastAttendance(a.id, false)) onOpenChange(false);
+        }}
       />
 
       <PTConfirmDialog

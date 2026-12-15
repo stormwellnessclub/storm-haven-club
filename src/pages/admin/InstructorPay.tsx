@@ -118,7 +118,7 @@ export default function AdminInstructorPay() {
       <div>
         <h1 className="text-2xl font-semibold">Instructor Pay</h1>
         <p className="text-sm text-muted-foreground">
-          Per-class pay by period. Only classes with someone checked in are paid.
+          Per-class pay by period. A class is paid once it has run with at least one client booked who did not cancel. Admin holds never count.
         </p>
       </div>
 

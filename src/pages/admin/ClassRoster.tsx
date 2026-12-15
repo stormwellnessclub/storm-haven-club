@@ -639,7 +639,7 @@ export default function ClassRoster() {
     mutationFn: async (bookingId: string) => {
       const { error } = await supabase
         .from("class_bookings")
-        .update({ status: "no_show", updated_at: new Date().toISOString() } as any)
+        .update({ status: "no_show", checked_in_at: null, updated_at: new Date().toISOString() } as any)
         .eq("id", bookingId);
       if (error) throw error;
       return bookingId;
@@ -659,7 +659,7 @@ export default function ClassRoster() {
       if (bookingIds.length === 0) return { count: 0, ids: [] as string[] };
       const { error } = await supabase
         .from("class_bookings")
-        .update({ status: "no_show", updated_at: new Date().toISOString() } as any)
+        .update({ status: "no_show", checked_in_at: null, updated_at: new Date().toISOString() } as any)
         .in("id", bookingIds);
       if (error) throw error;
       return { count: bookingIds.length, ids: bookingIds };
@@ -1576,7 +1576,7 @@ export default function ClassRoster() {
                                 disabled={noShowMutation.isPending}
                                 title="Mark as no-show (credit/pass not refunded)"
                               >
-                                <UserX className="h-4 w-4" />
+                                <UserX className="h-4 w-4 mr-1" /> No show
                               </Button>
                             )}
                             {!attendee.isCancelled && !attendee.isNoShow && (

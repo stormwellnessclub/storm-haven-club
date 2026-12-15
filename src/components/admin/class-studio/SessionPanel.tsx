@@ -80,7 +80,7 @@ export function SessionPanel({ session, onClose }: Props) {
   const setBookingStatus = async (a: RosterAttendee, status: "completed" | "no_show" | "confirmed") => {
     const patch: Record<string, any> = { status, updated_at: new Date().toISOString() };
     if (status === "completed") patch.checked_in_at = new Date().toISOString();
-    if (status === "confirmed") patch.checked_in_at = null;
+    if (status !== "completed") patch.checked_in_at = null;
     const { error } = await supabase.from("class_bookings").update(patch).eq("id", a.bookingId);
     if (error) {
       toast.error(error.message);
@@ -177,16 +177,16 @@ export function SessionPanel({ session, onClose }: Props) {
                   <div className="flex items-center gap-1 shrink-0">
                     {a.isCheckedIn ? (
                       <Button variant="ghost" size="sm" className="h-7" onClick={() => setBookingStatus(a, "confirmed")}>
-                        <RotateCcw className="h-3.5 w-3.5" />
+                        <RotateCcw className="h-3.5 w-3.5 mr-1" /> Undo
                       </Button>
                     ) : (
                       <Button variant="secondary" size="sm" className="h-7" onClick={() => setBookingStatus(a, "completed")}>
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <CheckCircle2 className="h-3.5 w-3.5 mr-1" /> Check in
                       </Button>
                     )}
                     {!a.isNoShow && (
                       <Button variant="ghost" size="sm" className="h-7" onClick={() => setBookingStatus(a, "no_show")}>
-                        <UserX className="h-3.5 w-3.5" />
+                        <UserX className="h-3.5 w-3.5 mr-1" /> No show
                       </Button>
                     )}
                   </div>

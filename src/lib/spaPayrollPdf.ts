@@ -1,16 +1,13 @@
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import { format } from "date-fns";
+import { isPayoutTip, TIP_METHODS, type TipMethod } from "@/lib/payroll";
 
 export interface PayrollServiceRow {
   label: string;       // "90-min Services"
   count: number;
-  hours: number;
-  rate: number;
-  pay: number;
+  minutes: number;
 }
-
-export type TipMethod = "card" | "cash" | "clover" | "other";
 
 export const TIP_METHOD_LABELS: Record<TipMethod, string> = {
   card: "Card",
@@ -19,10 +16,8 @@ export const TIP_METHOD_LABELS: Record<TipMethod, string> = {
   other: "Other",
 };
 
-/** Tips paid in cash are received in hand and excluded from the payout. */
-export const isPayoutTip = (m: TipMethod) => m !== "cash";
-
 export interface PayrollTipRow {
+  appointmentId?: string;
   customer: string;
   amount: number;
   method: TipMethod;
@@ -31,24 +26,55 @@ export interface PayrollTipRow {
 }
 
 export interface PayrollMassageRow {
+  id: string;
   date: string;       // yyyy-MM-dd
   time: string;       // HH:mm:ss
   customer: string;
   service: string;
   durationMinutes: number;
+  turnoverMinutes: number;
 }
 
-export interface PayrollPdfInput {
+export interface TherapistSheet {
+  serviceRate: number;
+  turnoverRate: number;
+  serviceRows: PayrollServiceRow[];      // by duration bucket
+  turnoverSessions: number;
+  turnoverMinutes: number;
+  tips: PayrollTipRow[];
+}
+
+/** This goes to the therapist: never add what the client paid or what the club earned. */
+export interface PayrollPdfInput extends TherapistSheet {
   therapistName: string;
   startDate: Date;
   endDate: Date;
-  hourlyRate: number;
   massages: PayrollMassageRow[];
-  serviceRows: PayrollServiceRow[];      // by duration bucket
-  prepSessions: number;                  // count of completed sessions
-  prepHours: number;                     // typically sessions * 0.25
-  tips: PayrollTipRow[];
 }
+
+export const rowPay = (minutes: number, rate: number) => Math.round(((minutes / 60) * rate + Number.EPSILON) * 100) / 100;
+
+/** The one place the sheet is added up, so the screen, CSV and PDF always agree. */
+export function sheetTotals(s: TherapistSheet) {
+  const sum = (rows: PayrollTipRow[]) => Math.round(rows.reduce((a, t) => a + t.amount, 0) * 100) / 100;
+  const serviceMinutes = s.serviceRows.reduce((a, r) => a + r.minutes, 0);
+  const servicePay = rowPay(serviceMinutes, s.serviceRate);
+  const turnoverPay = rowPay(s.turnoverMinutes, s.turnoverRate);
+  const tipsOwed = sum(s.tips.filter((t) => isPayoutTip(t.method)));
+  return {
+    serviceMinutes,
+    servicePay,
+    turnoverPay,
+    tipsOwed,
+    cashTips: sum(s.tips.filter((t) => !isPayoutTip(t.method))),
+    byMethod: TIP_METHODS.map((method) => ({ method, total: sum(s.tips.filter((t) => t.method === method)) })).filter((x) => x.total > 0),
+    totalMinutes: serviceMinutes + s.turnoverMinutes,
+    total: Math.round((servicePay + turnoverPay + tipsOwed) * 100) / 100,
+  };
+}
+
+/** "420 min (7.00 hrs)" */
+export const fmtMinutes = (m: number) => `${m} min (${(m / 60).toFixed(2)} hrs)`;
 
 const fmt$ = (n: number) =>
   `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -83,6 +109,7 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
   );
 
   let cursorY = 135;
+  const totals = sheetTotals(input);
 
   // Massage list
   if (input.massages.length > 0) {
@@ -93,13 +120,14 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
 
     autoTable(doc, {
       startY: cursorY,
-      head: [["Date", "Time", "Client", "Service", "Length"]],
+      head: [["Date", "Time", "Client", "Service", "Length", "Turnover"]],
       body: input.massages.map(m => [
         fmtDate(m.date),
         fmtTime(m.time),
         m.customer,
         m.service,
         `${m.durationMinutes} min`,
+        `${m.turnoverMinutes} min`,
       ]),
       headStyles: { fillColor: [47, 117, 166], textColor: 255 },
       margin: { left: margin, right: margin },
@@ -115,19 +143,18 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
   doc.text("Service Hours", margin, cursorY);
   cursorY += 8;
 
-  const serviceSubtotal = input.serviceRows.reduce((s, r) => s + r.pay, 0);
   autoTable(doc, {
     startY: cursorY,
-    head: [["Service Type", "# of Massages", "Hours", "Rate", "Pay"]],
+    head: [["Service Type", "# of Massages", "Time", "Rate per hour", "Pay"]],
     body: [
       ...input.serviceRows.map(r => [
         r.label,
         String(r.count),
-        `${r.hours.toFixed(2)} hrs`,
-        fmt$(r.rate),
-        fmt$(r.pay),
+        fmtMinutes(r.minutes),
+        fmt$(input.serviceRate),
+        fmt$(rowPay(r.minutes, input.serviceRate)),
       ]),
-      [{ content: "Subtotal", colSpan: 4, styles: { fontStyle: "bold", halign: "right" } }, { content: fmt$(serviceSubtotal), styles: { fontStyle: "bold" } }],
+      [{ content: "Subtotal", colSpan: 4, styles: { fontStyle: "bold", halign: "right" } }, { content: fmt$(totals.servicePay), styles: { fontStyle: "bold" } }],
     ],
     headStyles: { fillColor: [47, 117, 166], textColor: 255 },
     margin: { left: margin, right: margin },
@@ -141,19 +168,18 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
   doc.text("Prep / Turnover Time", margin, cursorY);
   cursorY += 8;
 
-  const prepPay = input.prepHours * input.hourlyRate;
   autoTable(doc, {
     startY: cursorY,
-    head: [["Description", "# of Sessions", "Hours", "Rate", "Pay"]],
+    head: [["Description", "# of Sessions", "Time", "Rate per hour", "Pay"]],
     body: [
       [
-        "15 min prep per session",
-        String(input.prepSessions),
-        `${input.prepHours.toFixed(2)} hrs`,
-        fmt$(input.hourlyRate),
-        fmt$(prepPay),
+        "Room turnover after each session",
+        String(input.turnoverSessions),
+        fmtMinutes(input.turnoverMinutes),
+        fmt$(input.turnoverRate),
+        fmt$(totals.turnoverPay),
       ],
-      [{ content: "Subtotal", colSpan: 4, styles: { fontStyle: "bold", halign: "right" } }, { content: fmt$(prepPay), styles: { fontStyle: "bold" } }],
+      [{ content: "Subtotal", colSpan: 4, styles: { fontStyle: "bold", halign: "right" } }, { content: fmt$(totals.turnoverPay), styles: { fontStyle: "bold" } }],
     ],
     headStyles: { fillColor: [47, 117, 166], textColor: 255 },
     margin: { left: margin, right: margin },
@@ -162,9 +188,8 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
   cursorY = (doc as any).lastAutoTable.finalY + 20;
 
   const payoutTips = input.tips.filter(t => isPayoutTip(t.method) && t.amount > 0);
-  const cashTips = input.tips.filter(t => t.method === "cash" && t.amount > 0);
-  const payoutSubtotal = payoutTips.reduce((s, r) => s + r.amount, 0);
-  const cashSubtotal = cashTips.reduce((s, r) => s + r.amount, 0);
+  const cashTips = input.tips.filter(t => !isPayoutTip(t.method) && t.amount > 0);
+  const tipDate = (t: PayrollTipRow) => (t.date ? fmtDate(t.date) : "");
 
   const subtotalByMethod = (rows: PayrollTipRow[], m: TipMethod) =>
     rows.filter(r => r.method === m).reduce((s, r) => s + r.amount, 0);
@@ -178,25 +203,25 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
   const payoutMethodRows = (["card", "clover", "other"] as TipMethod[])
     .filter(m => payoutTips.some(t => t.method === m))
     .map(m => [
-      { content: `${TIP_METHOD_LABELS[m]} tips subtotal`, colSpan: 2, styles: { fontStyle: "bold" as const, halign: "right" as const } },
+      { content: `${TIP_METHOD_LABELS[m]} tips subtotal`, colSpan: 3, styles: { fontStyle: "bold" as const, halign: "right" as const } },
       { content: fmt$(subtotalByMethod(payoutTips, m)), styles: { fontStyle: "bold" as const, halign: "right" as const } },
     ]);
 
   autoTable(doc, {
     startY: cursorY,
-    head: [["Customer", "Paid By", "Tip"]],
+    head: [["Date", "Customer", "Paid By", "Tip"]],
     body: [
-      ...payoutTips.map(t => [t.customer, TIP_METHOD_LABELS[t.method], fmt$(t.amount)]),
+      ...payoutTips.map(t => [tipDate(t), t.customer, TIP_METHOD_LABELS[t.method], fmt$(t.amount)]),
       ...payoutMethodRows,
       [
-        { content: "Total tips owed", colSpan: 2, styles: { fontStyle: "bold" as const, halign: "right" as const, fillColor: [214, 234, 248] as [number, number, number] } },
-        { content: fmt$(payoutSubtotal), styles: { fontStyle: "bold" as const, halign: "right" as const, fillColor: [214, 234, 248] as [number, number, number] } },
+        { content: "Total tips owed", colSpan: 3, styles: { fontStyle: "bold" as const, halign: "right" as const, fillColor: [214, 234, 248] as [number, number, number] } },
+        { content: fmt$(totals.tipsOwed), styles: { fontStyle: "bold" as const, halign: "right" as const, fillColor: [214, 234, 248] as [number, number, number] } },
       ],
     ],
     headStyles: { fillColor: [47, 117, 166], textColor: 255 },
     margin: { left: margin, right: margin },
     theme: "grid",
-    columnStyles: { 2: { halign: "right" } },
+    columnStyles: { 3: { halign: "right" } },
   });
   cursorY = (doc as any).lastAutoTable.finalY + 20;
 
@@ -209,42 +234,43 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
 
     autoTable(doc, {
       startY: cursorY,
-      head: [["Customer", "Paid By", "Amount"]],
+      head: [["Date", "Customer", "Paid By", "Tip"]],
       body: [
-        ...cashTips.map(t => [t.customer, "Cash", fmt$(t.amount)]),
+        ...cashTips.map(t => [tipDate(t), t.customer, "Cash", fmt$(t.amount)]),
         [
-          { content: "Cash tips total (already received)", colSpan: 2, styles: { fontStyle: "bold" as const, halign: "right" as const } },
-          { content: fmt$(cashSubtotal), styles: { fontStyle: "bold" as const, halign: "right" as const } },
+          { content: "Cash tips total (already received)", colSpan: 3, styles: { fontStyle: "bold" as const, halign: "right" as const } },
+          { content: fmt$(totals.cashTips), styles: { fontStyle: "bold" as const, halign: "right" as const } },
         ],
       ],
       headStyles: { fillColor: [140, 140, 140], textColor: 255 },
       margin: { left: margin, right: margin },
       theme: "grid",
-      columnStyles: { 2: { halign: "right" } },
+      columnStyles: { 3: { halign: "right" } },
     });
     cursorY = (doc as any).lastAutoTable.finalY + 20;
   }
 
-  // Total Pay Summary
+  // Total Pay Summary: keep the whole box on one page so the total is never split off.
+  if (cursorY + 170 > doc.internal.pageSize.getHeight()) {
+    doc.addPage();
+    cursorY = 60;
+  }
   doc.setFont("helvetica", "bold");
   doc.setFontSize(13);
   doc.text("Total Pay Summary", margin, cursorY);
   cursorY += 8;
 
-  const totalServiceHours = input.serviceRows.reduce((s, r) => s + r.hours, 0);
-  const total = serviceSubtotal + prepPay + payoutSubtotal;
-
   autoTable(doc, {
     startY: cursorY,
-    head: [["Category", "Hours", "Amount"]],
+    head: [["Category", "Time", "Amount"]],
     body: [
-      [`Service Hours (${totalServiceHours.toFixed(2)} hrs @ ${fmt$(input.hourlyRate)}/hr)`, `${totalServiceHours.toFixed(2)} hrs`, fmt$(serviceSubtotal)],
-      [`Prep/Turnover Time (${input.prepHours.toFixed(2)} hrs @ ${fmt$(input.hourlyRate)}/hr)`, `${input.prepHours.toFixed(2)} hrs`, fmt$(prepPay)],
-      ["Tips to be paid out (card/clover/other)", "—", fmt$(payoutSubtotal)],
+      [`Service time @ ${fmt$(input.serviceRate)}/hr`, fmtMinutes(totals.serviceMinutes), fmt$(totals.servicePay)],
+      [`Turnover time @ ${fmt$(input.turnoverRate)}/hr`, fmtMinutes(input.turnoverMinutes), fmt$(totals.turnoverPay)],
+      ["Tips to be paid out (card/clover/other)", "—", fmt$(totals.tipsOwed)],
       [
         { content: "TOTAL TO PAY", styles: { fontStyle: "bold", fillColor: [214, 234, 248] } },
-        { content: `${(totalServiceHours + input.prepHours).toFixed(2)} hrs`, styles: { fontStyle: "bold", fillColor: [214, 234, 248], halign: "center" } },
-        { content: fmt$(total), styles: { fontStyle: "bold", fillColor: [214, 234, 248], halign: "right" } },
+        { content: fmtMinutes(totals.totalMinutes), styles: { fontStyle: "bold", fillColor: [214, 234, 248], halign: "center" } },
+        { content: fmt$(totals.total), styles: { fontStyle: "bold", fillColor: [214, 234, 248], halign: "right" } },
       ],
     ],
     headStyles: { fillColor: [47, 117, 166], textColor: 255 },
@@ -259,7 +285,7 @@ export function generatePayrollPdf(input: PayrollPdfInput): jsPDF {
     doc.setFontSize(9);
     const names = cashTips.map(t => `${t.customer} ${fmt$(t.amount)}`).join(" + ");
     doc.text(
-      `*Cash tips of ${fmt$(cashSubtotal)} (${names}) were received directly and are not included in the total above.`,
+      `*Cash tips of ${fmt$(totals.cashTips)} (${names}) were received directly and are not included in the total above.`,
       margin,
       cursorY,
       { maxWidth: pageWidth - margin * 2 }

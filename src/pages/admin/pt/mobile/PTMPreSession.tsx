@@ -332,7 +332,9 @@ export default function PTMPreSession() {
         confirmLabel="Mark no show"
         onConfirm={async () => {
           setConfirmNoShow(false);
-          const ok = await actions.markNoShow(appt.id);
+          const ok = appt.status === "completed"
+            ? await actions.setPastAttendance(appt.id, false)
+            : await actions.markNoShow(appt.id);
           if (ok) navigate("/admin/pt/m");
         }}
       />

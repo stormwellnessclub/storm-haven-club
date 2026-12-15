@@ -201,8 +201,8 @@ export default function InstructorPay() {
         </div>
 
         <p className="mt-6 text-xs text-gray-500">
-          Classes with no one checked in are listed for reference but aren't paid. Cancelled classes
-          are excluded.
+          A class is paid once it has run with at least one client booked who did not cancel. Classes
+          nobody booked are listed but not paid. Cancelled classes are left out.
         </p>
       </div>
     </InstructorShell>

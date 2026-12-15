@@ -1716,6 +1716,13 @@
       "when": 1797327839593,
       "tag": "0244_hss_round3_signup_and_vote",
       "breakpoints": true
+    },
+    {
+      "idx": 245,
+      "version": "7",
+      "when": 1797345000000,
+      "tag": "0245_payroll_pay_rules",
+      "breakpoints": true
     }
   ]
 }
