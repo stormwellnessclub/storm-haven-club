@@ -28,7 +28,7 @@ export function SocietyRsvpAdmin({ round }: { round: SocietyRound }) {
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-sm">
-          <b>{rows.filter((r) => r.status === "yes").length}</b> joining · <b>{rows.filter((r) => r.status === "no").length}</b> not this round · <b>{rows.filter((r) => r.status === "maybe").length}</b> maybe · <b>{rows.filter((r) => r.status === "none" || r.status === "dismissed").length}</b> no answer yet
+          <b>{rows.filter((r) => r.status === "yes").length}</b> confirmed · <b>{rows.filter((r) => r.status === "no").length}</b> released · <b>{rows.filter((r) => r.status === "maybe").length}</b> maybe · <b>{rows.filter((r) => r.status === "none" || r.status === "dismissed").length}</b> no answer yet
         </p>
         <Input placeholder="Search name or email" value={q} onChange={(e) => setQ(e.target.value)} />
         {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : <SocietyRsvpList rows={shown} showLink={false} />}

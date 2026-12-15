@@ -14,13 +14,13 @@ const OPTIONS = [
 
 /** Joining a round is a yes or no, so open seats can be offered to other members. */
 const ROUND_OPTIONS = [
-  { value: "yes", label: "Yes, I'm in" },
-  { value: "no", label: "Not this round" },
+  { value: "yes", label: "Confirm my seat" },
+  { value: "no", label: "Release my seat for this round" },
 ] as const;
 const ROUND_STATUS: Record<string, string> = {
-  yes: "You're in for this round.",
-  maybe: "You said maybe. Please choose yes or no so we can plan seats.",
-  no: "You're sitting this round out. Your seat can go to another member.",
+  yes: "Your seat is confirmed for this round.",
+  maybe: "You answered maybe. Please confirm or release your seat so we can seat the round.",
+  no: "Your seat is released for this round. It returns to you for the next one.",
 };
 
 const STATUS: Record<string, string> = {
@@ -63,7 +63,7 @@ export function useSaveSocietyRsvp() {
 }
 
 /** One RSVP control shared by the society page, portal and dashboard. */
-export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, roundPrompt }: { eventId: string; compact?: boolean; allowDismiss?: boolean; roundPrompt?: string }) {
+export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, roundPrompt, roundName }: { eventId: string; compact?: boolean; allowDismiss?: boolean; roundPrompt?: string; roundName?: string }) {
   const options = roundPrompt ? ROUND_OPTIONS : OPTIONS;
   const statusText = roundPrompt ? ROUND_STATUS : STATUS;
   const { user } = useAuth();
@@ -111,7 +111,7 @@ export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, ro
   if (answered && !editing) {
     return (
       <div id="rsvp" className={compact ? "mt-4" : "mt-6"}>
-        <p className={compact ? "text-sm" : "font-serif text-xl"}>{statusText[current]}</p>
+        <p className={compact ? "text-sm" : "font-serif text-xl"}>{roundPrompt && roundName && current === "yes" ? `Your seat is confirmed for ${roundName}.` : statusText[current]}</p>
         <Button variant="ghost" type="button" disabled={deadlinePending || deadlineError} onClick={(e) => { stop(e); setEditing(true); }}
           className="mt-2 h-auto p-0 text-xs uppercase tracking-[0.2em] text-[hsl(var(--society-gold))]">
           {roundPrompt ? "Change my answer" : current === "yes" ? "Manage or cancel RSVP" : "Update response"}
