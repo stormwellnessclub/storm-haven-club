@@ -20,8 +20,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { kioskHeaders } from "@/lib/kiosk";
 import { toast } from "sonner";
 import type { POSCustomer } from "@/components/admin/POSCustomerSearch";
+import { usePaymentFailure } from "@/hooks/usePaymentFailure";
 
 export default function FrontDeskPOS() {
+  const { failure, showFailure, clearFailure } = usePaymentFailure();
   const [cart, setCart] = useState<POSCartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<POSCustomer | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
@@ -92,6 +94,7 @@ export default function FrontDeskPOS() {
     note: string = ""
   ) => {
     if (cart.length === 0) return;
+    clearFailure();
     setIsCharging(true);
 
     try {
@@ -134,13 +137,13 @@ export default function FrontDeskPOS() {
 
 
         if (chargeError) {
-          toast.error("Payment failed: " + (chargeError.message || "Unknown error"));
+          showFailure("Payment failed: " + (chargeError.message || "Unknown error"));
           setIsCharging(false);
           return;
         }
 
         if (chargeResult && !chargeResult.success) {
-          toast.error("Card declined: " + (chargeResult.error || "Payment was not successful"));
+          showFailure(chargeResult.error || "Payment was not successful");
           setIsCharging(false);
           return;
         }
@@ -247,6 +250,8 @@ export default function FrontDeskPOS() {
                 onPlaceOrder={handlePlaceOrder}
                 onClearCart={clearCart}
                 isPlacing={isCharging || createOrder.isPending}
+                paymentFailure={failure}
+                onDismissPaymentFailure={clearFailure}
               />
               </div>
             </div>
@@ -265,6 +270,8 @@ export default function FrontDeskPOS() {
                 onPlaceOrder={handlePlaceOrder}
                 onClearCart={clearCart}
                 isPlacing={isCharging || createOrder.isPending}
+                paymentFailure={failure}
+                onDismissPaymentFailure={clearFailure}
               />
             </div>
           </TabsContent>

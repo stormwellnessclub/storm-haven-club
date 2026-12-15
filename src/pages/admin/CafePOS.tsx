@@ -29,8 +29,10 @@ import { toast } from "sonner";
 import { redeemCafeCredit, type RedeemCartItem } from "@/hooks/useMemberCafeCredit";
 import { useQueryClient } from "@tanstack/react-query";
 import type { POSCustomer } from "@/components/admin/POSCustomerSearch";
+import { usePaymentFailure } from "@/hooks/usePaymentFailure";
 
 export default function CafePOS() {
+  const { failure, showFailure, clearFailure } = usePaymentFailure();
   const [cart, setCart] = useState<POSCartItem[]>([]);
   const [selectedCustomer, setSelectedCustomer] = useState<POSCustomer | null>(null);
   const [statusFilter, setStatusFilter] = useState<string | undefined>(undefined);
@@ -68,6 +70,7 @@ export default function CafePOS() {
 
   const handlePlaceOrder = async (paymentMethod: "card" | "cash" = "card", credit: CreditApplication | null = null) => {
     if (cart.length === 0) return;
+    clearFailure();
     setIsCharging(true);
 
     try {
@@ -86,7 +89,7 @@ export default function CafePOS() {
 
       const isCardCharge = remainingDue > 0 && paymentMethod === "card" && selectedCustomer?.stripeCustomerId && selectedCustomer.cardOnFile;
       if (remainingDue > 0 && paymentMethod === "card" && !isCardCharge) {
-        toast.error("No card on file for this customer — take cash or add a card first. Nothing was charged.");
+        showFailure("No card on file for this customer — take cash or add a card first. Nothing was charged.");
         setIsCharging(false);
         return;
       }
@@ -170,12 +173,12 @@ export default function CafePOS() {
         });
 
         if (chargeError) {
-          toast.error("Payment failed: " + (chargeError.message || "Unknown error"));
+          showFailure("Payment failed: " + (chargeError.message || "Unknown error"));
           setIsCharging(false);
           return;
         }
         if (chargeResult && !chargeResult.success) {
-          toast.error("Card declined: " + (chargeResult.error || "Payment was not successful"));
+          showFailure(chargeResult.error || "Payment was not successful");
           setIsCharging(false);
           return;
         }
@@ -373,6 +376,8 @@ export default function CafePOS() {
                 onPlaceOrder={handlePlaceOrder}
                 onClearCart={clearCart}
                 isPlacing={isCharging || createOrder.isPending}
+                paymentFailure={failure}
+                onDismissPaymentFailure={clearFailure}
               />
             </div>
           </TabsContent>
@@ -390,6 +395,8 @@ export default function CafePOS() {
                 onPlaceOrder={handlePlaceOrder}
                 onClearCart={clearCart}
                 isPlacing={isCharging || createOrder.isPending}
+                paymentFailure={failure}
+                onDismissPaymentFailure={clearFailure}
               />
             </div>
           </TabsContent>

@@ -1,5 +1,7 @@
 import { MothersDayArrivalNote } from "@/components/admin/spa/MothersDayArrivalNote";
 import { spaServiceLabel } from "@/lib/spaZones";
+import { usePaymentFailure } from "@/hooks/usePaymentFailure";
+import { PaymentFailureNotice } from "@/components/admin/PaymentFailureNotice";
 import { useState, useEffect } from "react";
 import {
   Dialog,
@@ -60,6 +62,7 @@ export function SpaCompletionDialog({
   appointment,
   retroactive = false,
 }: SpaCompletionDialogProps) {
+  const { failure, showFailure, clearFailure } = usePaymentFailure();
   const queryClient = useQueryClient();
   const [paymentMethod, setPaymentMethod] = useState("card");
   const [tipPreset, setTipPreset] = useState<number | null>(null);
@@ -286,6 +289,7 @@ export function SpaCompletionDialog({
 
   const handleSubmit = async () => {
     if (isProcessing) return;
+    clearFailure();
     if (extraMinutesNum > 0 && servicesLoading) {
       toast.error("Please wait for treatment prices to load.");
       return;
@@ -296,7 +300,7 @@ export function SpaCompletionDialog({
     }
     const paymentError = spaCheckoutPaymentError(paymentMethod, balanceDue, hasCardOnFile);
     if (paymentError) {
-      toast.error(paymentError);
+      showFailure(paymentError);
       return;
     }
     setIsProcessing(true);
@@ -462,7 +466,7 @@ export function SpaCompletionDialog({
 
     } catch (err: any) {
       console.error("SpaCompletionDialog error:", err);
-      toast.error(err.message || "Failed to process");
+      showFailure(err.message || "Failed to process");
     } finally {
       setIsProcessing(false);
     }
@@ -790,6 +794,7 @@ export function SpaCompletionDialog({
 
           {/* Payment method */}
           <div className="space-y-2">
+            <PaymentFailureNotice message={failure} onDismiss={clearFailure} />
             <Label className="font-medium">{isCovered ? "Payment for extras" : "Payment Method"}</Label>
             <RadioGroup value={paymentMethod} onValueChange={setPaymentMethod}>
               <div className="flex items-center space-x-2">

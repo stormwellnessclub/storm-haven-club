@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useStripe, useElements, Elements } from "@stripe/react-stripe-js";
 import { loadStripe, Stripe } from "@stripe/stripe-js";
 import {
@@ -13,7 +13,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2, CreditCard, CheckCircle2, AlertCircle, ShieldCheck } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { usePaymentFailure } from "@/hooks/usePaymentFailure";
+import { PaymentFailureNotice } from "./PaymentFailureNotice";
 
 // Initialize Stripe
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY || "");
@@ -83,6 +84,7 @@ function ChargeHandler({
             paymentIntentId: paymentIntent.id,
             status: paymentIntent.status,
           });
+          onComplete();
         } else if (paymentIntent?.status === "requires_confirmation") {
           // Need to confirm the payment after 3DS
           const { error: confirmError, paymentIntent: confirmedIntent } = await stripe.confirmCardPayment(clientSecret);
@@ -100,6 +102,7 @@ function ChargeHandler({
               paymentIntentId: confirmedIntent.id,
               status: confirmedIntent.status,
             });
+            onComplete();
           } else {
             setStatus("error");
             onError(`Payment failed with status: ${confirmedIntent?.status}`);
@@ -113,7 +116,6 @@ function ChargeHandler({
         onError(err instanceof Error ? err.message : "3DS processing failed");
       } finally {
         setIsProcessing(false);
-        onComplete();
       }
     };
 
@@ -161,6 +163,11 @@ export function AdminChargeWith3DS({
   const [isInitializing, setIsInitializing] = useState(false);
   const [clientSecret, setClientSecret] = useState<string | null>(null);
   const [initialResult, setInitialResult] = useState<ChargeResult | null>(null);
+  const { failure, showFailure, clearFailure } = usePaymentFailure();
+  const handleFailure = useCallback((message: string) => {
+    showFailure(message);
+    onError(message);
+  }, [showFailure, onError]);
 
   // Initialize the charge when dialog opens
   useEffect(() => {
@@ -170,6 +177,7 @@ export function AdminChargeWith3DS({
       setIsInitializing(true);
       setClientSecret(null);
       setInitialResult(null);
+      clearFailure();
 
       try {
         const { data, error } = await supabase.functions.invoke("stripe-payment", {
@@ -198,9 +206,7 @@ export function AdminChargeWith3DS({
         }
       } catch (err) {
         const message = err instanceof Error ? err.message : "Failed to initialize charge";
-        onError(message);
-        toast.error(message);
-        onOpenChange(false);
+        handleFailure(message);
       } finally {
         setIsInitializing(false);
       }
@@ -210,7 +216,7 @@ export function AdminChargeWith3DS({
   }, [open, stripeCustomerId, amount, description, applicationId, memberId]);
 
   const handleComplete = () => {
-    // Close dialog after a short delay to show success/error state
+    // Only successful verification closes automatically; failures stay readable.
     setTimeout(() => {
       onOpenChange(false);
       setClientSecret(null);
@@ -230,6 +236,7 @@ export function AdminChargeWith3DS({
             This card requires additional verification for security.
           </DialogDescription>
         </DialogHeader>
+        <PaymentFailureNotice message={failure} onDismiss={clearFailure} />
 
         {isInitializing && (
           <div className="py-6 flex flex-col items-center justify-center space-y-4">
@@ -243,7 +250,7 @@ export function AdminChargeWith3DS({
             <ChargeHandler
               clientSecret={clientSecret}
               onSuccess={onSuccess}
-              onError={onError}
+              onError={handleFailure}
               onComplete={handleComplete}
             />
           </Elements>

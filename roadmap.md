@@ -328,3 +328,8 @@
 - [x] Prepare unchanged vision board as a small JPEG for email and MMS.
 - [x] Test/deploy optional paid-attendee exclusions; save two approved campaigns and start both channels (dac97c92-79ae-4fbe-8661-8a881a54d378 / accd684f-62f7-4a30-8663-53b7c7054494).
 - [ ] Automatic Campaign Studio rounds are sending 126 members / 810 non-member accounts before consent/suppression. Final totals await completion of email rounds then paced MMS; no manual re-send.
+
+## Visible front desk payment failures
+- [x] Add shared ten-second top-center failure notice and persistent inline reason to register, café, spa, shared Charge / Record Payment and 3D Secure charge screens without changing payments.
+- [x] Verify simulated declines, duration, dismissal and narrow/desktop layouts in register, café, spa and Charge / Record Payment; all payment and order requests intercepted, no real charges or records.
+- [x] Final checks passed: three focused tests, including 3D Secure failure staying open without retrying; build OK.

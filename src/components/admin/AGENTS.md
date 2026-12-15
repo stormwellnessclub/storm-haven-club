@@ -1,0 +1,1 @@
+- Staff payment failures use usePaymentFailure and PaymentFailureNotice: a ten-second top-center notice plus a dismissible inline reason; never retry charges from the presentation helper. Why: brief corner notices were missed by front desk.
