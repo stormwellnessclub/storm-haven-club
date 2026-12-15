@@ -15,6 +15,8 @@ import { runGoogleReviewTick, readGoogleReviews } from "../_shared/googleReviewF
 import { seasonalWeekDrafts, SEASONAL_WEEK_PREFIX } from "../_shared/seasonalCampaignWeek.ts";
 import { latestInterest, normalizeCampaignEmail, purchasedAfterInterest, recentlyActive } from "../_shared/seasonalCampaignAudience.ts";
 
+import { excludedEventSlug, withoutPaidEventPeople } from "../_shared/eventCampaignAudience.ts";
+
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers":
@@ -218,7 +220,14 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
   const deadline = Date.now() + ROUND_MS;
   const round = (Number(c.stats?.round) || 0) + 1;
   let more = false;
-  const people = await loadAudience(sb, c.audience_key);
+  let people = await loadAudience(sb, c.audience_key);
+  const excludeSlug = excludedEventSlug(c.event_tag);
+  if (excludeSlug) {
+    const { data: event, error } = await sb.from("events").select("id").eq("slug", excludeSlug).single();
+    if (error || !event) throw new Error("Could not verify the event before excluding paid reservations");
+    const tickets = await pageAll(sb, "event_tickets", "user_id,buyer_email,attendee_email", q => q.eq("event_id", event.id).eq("status", "paid"));
+    people = withoutPaidEventPeople(people, tickets);
+  }
   const emailType = `campaign_${c.id}`;
   const stats: any = { audience: people.length, round, email: { sent: 0, skipped: 0, failed: 0 }, sms: { sent: 0, skipped: 0, failed: 0 } };
   try {

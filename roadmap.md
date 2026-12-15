@@ -322,3 +322,9 @@
 - [x] Dec 15: page notes/captions and chapter labels removed; vision board opens the page; newer images in swipe rows (in preview, awaiting publish).
 - [ ] Owner to decide: remove "Chapter" labels and "Visual inspiration" from flyers and the two reels.
 - [x] Dec 15: phone shows one image per spot (no sideways scroll); Events page top uses the vision board instead of the lobby while Blueprint is featured.
+
+## Blueprint reserve-early campaign (approved Dec 15)
+- [x] Confirm plus button and guest fields on the published site without purchasing.
+- [x] Prepare unchanged vision board as a small JPEG for email and MMS.
+- [x] Test/deploy optional paid-attendee exclusions; save two approved campaigns and start both channels (dac97c92-79ae-4fbe-8661-8a881a54d378 / accd684f-62f7-4a30-8663-53b7c7054494).
+- [ ] Automatic Campaign Studio rounds are sending 126 members / 810 non-member accounts before consent/suppression. Final totals await completion of email rounds then paced MMS; no manual re-send.
