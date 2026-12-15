@@ -193,9 +193,17 @@ export default function HigherSelfSociety() {
             />
           ) : onList ? (
             <div className="mt-8 space-y-6 bg-[hsl(var(--society-surface))] border border-[hsl(var(--society-line)/0.6)] p-8 rounded-sm text-center">
-              <p className="font-serif text-xl">You're on the list for {nextDay}.</p>
-              {voteOpen && !votedTitle && <p className={`text-sm ${muted}`}>No need to sign up again. Pick a book above and save your vote.</p>}
+              <p className={`text-xs uppercase tracking-[0.2em] ${gold}`}>You're already a member of the Society</p>
+              {rounds.signupRound && (
+                <div>
+                  <SocietyRsvp eventId={rounds.signupRound.id} roundPrompt={`Are you joining the ${nextMonth} round?`} />
+                  <p className={`mt-3 text-sm ${muted}`}>
+                    No need to sign up again. Seats are limited, so please answer by {NEXT_BOOK_VOTE_CLOSES_LABEL.split(" at ")[0]}. If you sit this round out, your seat can go to another member.
+                  </p>
+                </div>
+              )}
               {votedTitle && <p className={`text-sm ${gold}`}>Your vote: {votedTitle}</p>}
+              {voteOpen && !votedTitle && <p className={`text-sm ${muted}`}>Then pick a book above and save your vote.</p>}
               {voteOpen && (
                 <Button type="button" disabled={!vote || vote === (myVote as any)?.option_key || savingVote} onClick={saveVote}
                   className="w-full py-4 uppercase tracking-[0.25em] text-sm bg-[hsl(var(--society-gold))] text-[hsl(var(--society-bg))] hover:opacity-90 disabled:opacity-50">
@@ -210,12 +218,6 @@ export default function HigherSelfSociety() {
                     className="w-full py-3 uppercase tracking-[0.2em] text-xs bg-transparent border-[hsl(var(--society-gold))] text-[hsl(var(--society-gold))] hover:bg-[hsl(var(--society-gold)/0.1)] hover:text-[hsl(var(--society-gold))] disabled:opacity-50">
                     {submit.isPending ? "Saving…" : "Send recommendation"}
                   </Button>
-                </div>
-              )}
-              {rounds.signupRound && (
-                <div>
-                  <p className={`text-sm ${muted}`}>Can't make {nextMonth}? Let us know so your seat goes to another member.</p>
-                  <SocietyRsvp eventId={rounds.signupRound.id} />
                 </div>
               )}
             </div>
