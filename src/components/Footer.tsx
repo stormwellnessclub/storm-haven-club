@@ -1,5 +1,6 @@
 import { CookieSettingsLink } from "@/components/consent/CookieBanner";
 import { Link } from "react-router-dom";
+import { useUpcomingSpecialHours } from "@/components/SpecialHoursList";
 import logo from "@/assets/storm-logo-gold.png";
 
 const footerLinks = {
@@ -40,6 +41,7 @@ const kidsCareHours = [
 ];
 
 export function Footer() {
+  const specialHours = useUpcomingSpecialHours();
   return (
     <footer className="bg-primary text-primary-foreground">
       <div className="container mx-auto px-6 py-16">
@@ -108,6 +110,19 @@ export function Footer() {
                   ))}
                 </ul>
               </div>
+              {specialHours.length > 0 && (
+                <div>
+                  <p className="text-xs uppercase tracking-wider text-gold-light mb-2">Special Holiday Hours</p>
+                  <ul className="space-y-1 text-sm text-primary-foreground/70">
+                    {specialHours.map((d) => (
+                      <li key={d.date} className="flex justify-between gap-4">
+                        <span>{d.name} · {d.label}</span>
+                        <span className="text-primary-foreground/90">{d.hours}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
             </div>
           </div>
 

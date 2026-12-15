@@ -1,17 +1,23 @@
 import { CalendarHeart } from "lucide-react";
+import { useUpcomingSpecialHours } from "@/components/SpecialHoursList";
 
-// Thanksgiving 2026 hours. Hides itself after Friday Nov 27 (Detroit time).
-const HIDE_AFTER = new Date("2026-11-28T05:00:00Z");
-
+// Holiday hours: lists only days not yet over (Detroit time); hides when none remain.
 export function HolidayHoursBanner() {
-  if (new Date() >= HIDE_AFTER) return null;
+  const days = useUpcomingSpecialHours();
+  if (days.length === 0) return null;
   return (
     <div className="flex items-start gap-3 rounded-md border border-accent/40 bg-accent/10 px-4 py-3 text-sm text-foreground">
       <CalendarHeart className="h-4 w-4 mt-0.5 shrink-0 text-accent" />
-      <p>
-        <span className="font-medium">Holiday hours:</span> Thanksgiving (Thu, Nov 26) 8 AM – 1 PM · Friday (Nov 27) 8 AM – 8 PM.
-        Happy Thanksgiving from all of us.
-      </p>
+      <div>
+        <p className="font-medium">Special holiday hours</p>
+        <ul className="mt-1 space-y-0.5">
+          {days.map((d) => (
+            <li key={d.date}>
+              {d.name} ({d.label}): <span className="font-medium">{d.hours}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
