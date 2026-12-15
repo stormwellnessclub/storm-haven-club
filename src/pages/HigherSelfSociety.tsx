@@ -196,9 +196,9 @@ export default function HigherSelfSociety() {
               <p className={`text-xs uppercase tracking-[0.2em] ${gold}`}>You're already a member of the Society</p>
               {rounds.signupRound && (
                 <div>
-                  <SocietyRsvp eventId={rounds.signupRound.id} roundPrompt={`Reserve your seat for the ${nextMonth} round.`} roundName={nextMonth} />
+                  <SocietyRsvp eventId={rounds.signupRound.id} roundPrompt={`RSVP for the ${nextMonth} gathering`} roundName={nextMonth} />
                   <p className={`mt-3 text-sm ${muted}`}>
-                    The Society is at capacity, so each round is seated by reservation. Please reserve by {NEXT_BOOK_VOTE_CLOSES_LABEL.split(" at ")[0]}.
+                    All Higher Self Society members must RSVP, even if you aren't coming, so we can set adequate space.
                   </p>
                 </div>
               )}

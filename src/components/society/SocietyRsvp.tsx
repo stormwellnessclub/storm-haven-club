@@ -6,22 +6,13 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useMySocietyRsvps } from "@/hooks/useSocietyGatherings";
 import { Button } from "@/components/ui/button";
 
+/** Yes or no only: the room is set from these answers, so every member is asked to choose. */
 const OPTIONS = [
   { value: "yes", label: "I'll be there" },
-  { value: "maybe", label: "Maybe" },
   { value: "no", label: "Can't make it" },
 ] as const;
-
-/** Joining a round is a yes or no, so open seats can be offered to other members. */
-const ROUND_OPTIONS = [
-  { value: "yes", label: "Reserve my seat" },
-  { value: "no", label: "Not this round" },
-] as const;
-const ROUND_STATUS: Record<string, string> = {
-  yes: "Your seat is reserved for this round.",
-  maybe: "You answered maybe. Please reserve your seat or pass on this round so we can seat it.",
-  no: "You are passing on this round. You remain a member of the Society for the next one.",
-};
+const LEGACY_MAYBE = "You answered maybe earlier. Please choose one so we can set the room.";
+const closeLabel = (iso: string) => new Intl.DateTimeFormat("en-US", { timeZone: "America/Detroit", weekday: "long", month: "long", day: "numeric" }).format(new Date(iso));
 
 const STATUS: Record<string, string> = {
   yes: "You're attending.",
@@ -64,8 +55,7 @@ export function useSaveSocietyRsvp() {
 
 /** One RSVP control shared by the society page, portal and dashboard. */
 export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, roundPrompt, roundName }: { eventId: string; compact?: boolean; allowDismiss?: boolean; roundPrompt?: string; roundName?: string }) {
-  const options = roundPrompt ? ROUND_OPTIONS : OPTIONS;
-  const statusText = roundPrompt ? ROUND_STATUS : STATUS;
+  const options = OPTIONS;
   const { user } = useAuth();
   const { data: eligible } = useIsSocietyMember();
   const { data: mine = {} } = useMySocietyRsvps();
@@ -104,14 +94,14 @@ export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, ro
   );
   if (!user || eligible !== true || !eventId) return null;
   const current = mine[eventId];
-  const answered = current && current !== "dismissed" && !(roundPrompt && current === "maybe");
+  const answered = current && current !== "dismissed" && current !== "maybe";
 
   const stop = (e: React.MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
 
   if (answered && !editing) {
     return (
       <div id="rsvp" className={compact ? "mt-4" : "mt-6"}>
-        <p className={compact ? "text-sm" : "font-serif text-xl"}>{roundPrompt && roundName && current === "yes" ? `Your seat is reserved for ${roundName}.` : statusText[current]}</p>
+        <p className={compact ? "text-sm" : "font-serif text-xl"}>{roundName && current === "yes" ? `You're attending in ${roundName}.` : STATUS[current]}</p>
         <Button variant="ghost" type="button" disabled={deadlinePending || deadlineError} onClick={(e) => { stop(e); setEditing(true); }}
           className="mt-2 h-auto p-0 text-xs uppercase tracking-[0.2em] text-[hsl(var(--society-gold))]">
           {roundPrompt ? "Change my answer" : current === "yes" ? "Manage or cancel RSVP" : "Update response"}
@@ -123,7 +113,7 @@ export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, ro
   return (
     <div id="rsvp" className={compact ? "mt-4" : "mt-6"}>
       <p className={compact ? "text-sm" : "font-serif text-xl"}>{roundPrompt ?? "Will you be joining us?"}</p>
-      {roundPrompt && current === "maybe" && <p className="mt-1 text-sm text-[hsl(var(--society-muted))]">{ROUND_STATUS.maybe}</p>}
+      {current === "maybe" && <p className="mt-1 text-sm text-[hsl(var(--society-muted))]">{LEGACY_MAYBE}</p>}
       <div className={`mt-3 flex flex-wrap gap-2 ${roundPrompt ? "justify-center" : ""}`}>
         {options.map((o) => (
           <Button variant="outline" key={o.value} type="button" disabled={save.isPending || deadlinePending || deadlineError}
@@ -136,6 +126,7 @@ export function SocietyRsvp({ eventId, compact = false, allowDismiss = false, ro
           </Button>
         ))}
       </div>
+      {closesAt && <p className="mt-3 text-xs text-[hsl(var(--society-muted))]">RSVPs close {closeLabel(closesAt)}.</p>}
       {allowDismiss && !current && (
         <Button variant="ghost" type="button" disabled={deadlinePending || deadlineError} onClick={(e) => { stop(e); save.mutate({ eventId, response: "dismissed" }); }}
           className="mt-2 h-auto p-0 text-xs text-[hsl(var(--society-muted))] underline underline-offset-4">Not now</Button>
