@@ -1737,6 +1737,20 @@
       "when": 1797342264928,
       "tag": "0247_reapplication_requires_matching_birth_date",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797346833274,
+      "tag": "0248_member_link_requires_emailed_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797346913597,
+      "tag": "0249_member_link_codes_server_only",
+      "breakpoints": true
     }
   ]
 }

@@ -6884,6 +6884,62 @@ export type Database = {
           },
         ]
       }
+      member_link_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          member_id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          member_id: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          member_id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_link_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_check_in_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_link_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_limited_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_link_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       member_notes: {
         Row: {
           created_at: string
@@ -18960,6 +19016,7 @@ export type Database = {
         Returns: undefined
       }
       complete_guest_visit: { Args: { _id: string }; Returns: undefined }
+      confirm_member_link: { Args: { _code: string }; Returns: string }
       copy_kids_care_hour_slots: {
         Args: { p_source: string; p_targets: string[] }
         Returns: undefined
@@ -19676,6 +19733,10 @@ export type Database = {
         Returns: boolean
       }
       has_staff_event_access: { Args: { _uid: string }; Returns: boolean }
+      has_unlinked_membership: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       import_marketing_contacts: {
         Args: { _source_label: string; rows: Json }
         Returns: Json
@@ -19955,6 +20016,11 @@ export type Database = {
       }
       member_cancel_kids_care_booking: {
         Args: { p_booking_id: string; p_reason?: string }
+        Returns: Json
+      }
+      member_link_candidate: { Args: { _user_id: string }; Returns: string }
+      member_link_issue_code: {
+        Args: { _code: string; _user_id: string }
         Returns: Json
       }
       member_meets_event_eligibility: {
