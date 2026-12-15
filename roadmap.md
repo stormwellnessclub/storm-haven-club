@@ -312,3 +312,9 @@
 - [ ] Make the approved short vertical reel from original supplied quote and creative-table images, keeping approved event wording.
 - [ ] Confirm the soundtrack and provide the checked video and editable project.
 - [ ] Add more editorial page imagery without changing wording; awaiting confirmation of additional images.
+
+## Blueprint story (approved plan, Dec 15)
+- [x] Shared look template; vision-board mock-up and "feeling" flyer shown to owner first (awaiting her OK before the rest).
+- [ ] After owner OK: remaining chapter flyers (feed and story sizes) and three new reels plus restyled invitation reel.
+- [ ] Four-chapter story on the event page, wording and reservations untouched; phone and desktop check.
+- [ ] Everything saved to Files in a "Blueprint story" collection; nothing sent or scheduled.
