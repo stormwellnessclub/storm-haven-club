@@ -333,3 +333,7 @@
 - [x] Add shared ten-second top-center failure notice and persistent inline reason to register, café, spa, shared Charge / Record Payment and 3D Secure charge screens without changing payments.
 - [x] Verify simulated declines, duration, dismissal and narrow/desktop layouts in register, café, spa and Charge / Record Payment; all payment and order requests intercepted, no real charges or records.
 - [x] Final checks passed: three focused tests, including 3D Secure failure staying open without retrying; build OK.
+
+## Zarrianne customized facial (December 15)
+- [x] Book December 18, 4:30 PM, 60-minute Customized Facial with Teresa at the listed $165, unpaid; preserve and link original request, record owner-confirmed phone agreement to texts.
+- [x] Confirmation email logged sent and text confirmed delivered; both include correct treatment, provider, date/time and account/card/facial-intake steps. No intake answers or signatures entered, and no card charged.
