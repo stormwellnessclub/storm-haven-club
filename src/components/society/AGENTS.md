@@ -1,2 +1,4 @@
 - Society reply deadlines come from events.rsvp_closes_at, enforced by the database trigger and a one-time UI timeout; retain the gathering and existing reply when closed. Why: late replies must be refused without hiding the event.
 - Next-round enrollment follows the explicit NEXT_ROUND event status/date through societySignup and hss_enforce_signup_close; the January round has one ballot (ROUND2_BALLOT_KEYS, new books first) cast with sign-up and enforced by the event_votes trigger/policy until its Detroit close; prior votes remain read-only history. Why: owner wants voting back inside the one sign-up step, without separate voting screens.
+
+- A round's chosen book is the `bookKey` on its `SOCIETY_ROUNDS` entry plus `round_state = 'book_selected'` on its event; pages read the book only through `bookFor()`. Why: one place to announce a pick, and the closed ballot stays as history.

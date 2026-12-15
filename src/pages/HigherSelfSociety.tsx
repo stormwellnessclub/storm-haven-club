@@ -158,7 +158,7 @@ export default function HigherSelfSociety() {
           <div className="mt-10">
             <p className="font-serif text-2xl text-center">Vote for the book we'll read</p>
             <p className={`mt-2 text-sm text-center ${muted}`}>
-              {voteOpen ? "Pick one. Voting closes Friday, December 11 at 11:59 PM." : "Voting is closed."}
+              {voteOpen ? "Pick one. Voting closes Friday, December 11 at 11:59 PM." : "Voting is closed. Our January book is The Power of Now."}
             </p>
             <div className="mt-4"><SocietyRound2Ballot value={vote} onChange={setVote} disabled={!voteOpen || !canVote} /></div>
           </div>

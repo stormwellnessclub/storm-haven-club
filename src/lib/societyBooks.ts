@@ -73,7 +73,7 @@ export interface SocietyRound {
 export const SOCIETY_ROUNDS: SocietyRound[] = [
   { key: "round-1", label: "Round 1: The 48 Laws of Power", bookKey: "48_laws_of_power",
     meetingLabel: "Thursday, December 3 · 7:00–9:00 PM", meetingAt: "2026-12-04T00:00:00Z" },
-  { key: "round-2", label: "Round 2: January", meetingLabel: "Thursday, January 14 · 7:00–9:00 PM",
+  { key: "round-2", label: "Round 2: The Power of Now", bookKey: "power_of_now", meetingLabel: "Thursday, January 14 · 7:00–9:00 PM",
     meetingAt: "2027-01-15T00:00:00Z" },
 ];
 export const CURRENT_ROUND = SOCIETY_ROUNDS[0];
