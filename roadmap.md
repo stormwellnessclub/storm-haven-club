@@ -321,3 +321,4 @@
 - [x] Flyers and page screenshots saved to Files in the "Blueprint story" collection; nothing sent or scheduled.
 - [x] Dec 15: page notes/captions and chapter labels removed; vision board opens the page; newer images in swipe rows (in preview, awaiting publish).
 - [ ] Owner to decide: remove "Chapter" labels and "Visual inspiration" from flyers and the two reels.
+- [x] Dec 15: phone shows one image per spot (no sideways scroll); Events page top uses the vision board instead of the lobby while Blueprint is featured.

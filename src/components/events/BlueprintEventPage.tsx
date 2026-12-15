@@ -44,8 +44,8 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
     return () => { hero.disconnect(); booking.disconnect(); clearTimeout(timer); };
   }, [end]);
   const reserve = (className = "") => <Button disabled={!canBuy} size="lg" className={`rounded-none h-12 px-7 shadow-none ${className}`} onClick={() => setBuyOpen(true)}>Reserve your place</Button>;
-  const gallery = (images: readonly { url: string; alt: string }[], eager = false) => <div data-testid="blueprint-gallery" className={`flex gap-3 md:gap-7 items-start overflow-x-auto snap-x snap-mandatory -mx-6 px-6 md:mx-0 md:px-0 md:overflow-visible ${images.length === 1 ? "justify-center" : "md:grid md:grid-cols-2"}`}>
-    {images.map((image) => <img key={image.url} src={image.url} alt={image.alt} loading={eager ? "eager" : "lazy"} className={`snap-center shrink-0 h-auto ${images.length === 1 ? "w-full max-w-md" : "w-[80%] md:w-full"}`} />)}
+  const gallery = (images: readonly { url: string; alt: string }[], eager = false) => <div data-testid="blueprint-gallery" className={`grid gap-7 items-start ${images.length === 1 ? "justify-items-center" : "md:grid-cols-2"}`}>
+    {images.map((image, i) => <img key={image.url} src={image.url} alt={image.alt} loading={eager ? "eager" : "lazy"} className={`w-full h-auto ${images.length === 1 ? "max-w-md" : ""} ${i > 0 ? "hidden md:block" : ""}`} />)}
   </div>;
   const paragraphs = (items: readonly string[]) => items.map(p => <p key={p} className={body}>{p}</p>);
   const faq = [

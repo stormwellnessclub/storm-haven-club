@@ -4,3 +4,4 @@
 - Temporary Blueprint featuring uses the event start plus duration and expires with one client timer, not polling or a permanent banner. Why: promotion must end with the actual event.
 - Included-seat RPCs require an included zero-price event and account-linked membership; never use email fallback for participation. Why: paid events must not be bypassed.
 - Blueprint imagery comes from blueprintImagery/blueprintGroups and is shown with no visible captions, labels or disclaimers; the only visible words are the owner's approved copy, and quote lettering stays uncropped. Why: the owner forbids any wording she did not approve.
+- On phones the Blueprint page shows one inspiration image per spot, full width, never a sideways-scrolling row; while Blueprint is featured the Events page hero shows the vision board instead of the lobby photo and the featured card has no second image. Why: the owner found sideways scrolling and the cropped lobby photo confusing.

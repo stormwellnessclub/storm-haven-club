@@ -150,8 +150,8 @@ export default function EventsIndex() {
 
       {/* 1 — Editorial hero */}
       <section className="relative bg-primary text-primary-foreground overflow-hidden">
-        <div className="grid lg:grid-cols-[1.05fr_1fr] min-h-[60vh]">
-          <div className="flex items-center px-6 md:px-14 lg:px-20 pt-28 pb-14 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] min-h-[60vh]">
+          <div className={`flex items-center px-6 md:px-14 lg:px-20 ${featured && isBlueprint(featured) ? "pt-10" : "pt-28"} pb-14 lg:py-24`}>
             <div className="max-w-xl">
               <p className="text-[11px] md:text-xs uppercase tracking-[0.4em] text-[hsl(var(--gold-light))]">
                 Events &amp; Experiences
@@ -168,7 +168,7 @@ export default function EventsIndex() {
                 community together within the club.
               </p>
               <div className="mt-9 flex flex-wrap gap-3">
-                {featured && isBlueprint(featured) && <Button asChild size="lg"><Link to={`/events/${featured.slug}`}>Discover The 2027 Blueprint</Link></Button>}
+                {featured && isBlueprint(featured) && <Button asChild size="lg" className="bg-primary-foreground text-primary hover:bg-primary-foreground/90"><Link to={`/events/${featured.slug}`}>Discover The 2027 Blueprint</Link></Button>}
                 <Button asChild size="lg" className="bg-[hsl(var(--gold-light))] text-primary hover:bg-[hsl(var(--gold))]">
                   <a href="#event-listing">See the calendar</a>
                 </Button>
@@ -181,6 +181,11 @@ export default function EventsIndex() {
               </div>
             </div>
           </div>
+          {featured && isBlueprint(featured) ? (
+            <Link to={`/events/${featured.slug}`} className="min-w-0 order-first lg:order-none pt-24 lg:pt-28 flex items-center justify-center lg:pb-10 lg:pr-14" data-testid="events-hero-blueprint">
+              <img src={blueprintImagery.visionBoard.url} alt="The 2027 Blueprint, Friday, December 18, 5:30 to 7:30 PM, Storm Wellness Club." className="block w-full max-w-full h-auto lg:max-h-[70vh] lg:w-auto" />
+            </Link>
+          ) : (
           <div className="relative min-h-[46vh] lg:min-h-full">
             <img
               src={clubInterior}
@@ -189,18 +194,19 @@ export default function EventsIndex() {
             />
             <div className="absolute inset-0 bg-gradient-to-r from-primary via-primary/25 to-transparent lg:from-primary lg:via-primary/10" />
           </div>
+          )}
         </div>
       </section>
 
       {/* 2 — Featured upcoming event, overlapping the hero */}
       {featured && (
-        <section className="relative z-10 -mt-10 lg:-mt-16">
+        <section className={`relative z-10 ${isBlueprint(featured) ? "mt-10" : "-mt-10 lg:-mt-16"}`}>
           <div className="container mx-auto px-6">
-            <div className="grid lg:grid-cols-[1.15fr_1fr] bg-card shadow-[var(--shadow-elevated)] overflow-hidden">
+            <div className={`grid ${isBlueprint(featured) ? "" : "lg:grid-cols-[1.15fr_1fr]"} bg-card shadow-[var(--shadow-elevated)] overflow-hidden`}>
               <button
                 type="button"
                 onClick={() => openEvent(featured)}
-                className={`group relative ${isBlueprint(featured) ? "aspect-[4/5]" : "aspect-[16/10] lg:aspect-auto lg:min-h-[28rem]"} overflow-hidden`}
+                className={`group relative ${isBlueprint(featured) ? "hidden" : "aspect-[16/10] lg:aspect-auto lg:min-h-[28rem]"} overflow-hidden`}
                 aria-label={`View ${featured.title}`}
               >
                 <img
