@@ -10,7 +10,10 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { DateRangePicker, type DateRange } from "@/components/admin/DateRangePicker";
+import { LoadError } from "@/components/admin/LoadError";
 import { useAutopaySchedule } from "@/hooks/useAutopaySchedule";
+import { percentLabel } from "@/lib/paymentTracking";
+import { money } from "@/lib/revenueLedger";
 import { format, startOfMonth, addMonths } from "date-fns";
 import { Calendar, DollarSign, CheckCircle, XCircle, Clock, Search } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -30,7 +33,7 @@ export function AutopayScheduleTab() {
   const [typeFilter, setTypeFilter] = useState("all");
   const [search, setSearch] = useState("");
 
-  const { data, isLoading } = useAutopaySchedule(dateRange, {
+  const { data, isLoading, isError, refetch } = useAutopaySchedule(dateRange, {
     status: statusFilter,
     paymentType: typeFilter,
     search,
@@ -38,6 +41,8 @@ export function AutopayScheduleTab() {
 
   const summary = data?.summary;
   const entries = data?.entries || [];
+
+  if (isError) return <LoadError what="the autopay schedule" onRetry={() => refetch()} />;
 
   return (
     <div className="space-y-4">
@@ -55,7 +60,7 @@ export function AutopayScheduleTab() {
               <>
                 <div className="text-2xl font-bold">{summary?.totalUpcoming || 0}</div>
                 <p className="text-xs text-muted-foreground">
-                  ${(summary?.totalUpcomingAmount || 0).toLocaleString()} expected
+                  {money(summary?.totalUpcomingAmount || 0)} at list price
                 </p>
               </>
             )}
@@ -66,13 +71,13 @@ export function AutopayScheduleTab() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <DollarSign className="h-4 w-4 text-green-600" />
-              Collected
+              Bills paid, after refunds
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-8 w-20" /> : (
               <div className="text-2xl font-bold text-green-600">
-                ${(summary?.totalCollected || 0).toLocaleString()}
+                {money(summary?.totalCollected || 0)}
               </div>
             )}
           </CardContent>
@@ -82,7 +87,7 @@ export function AutopayScheduleTab() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <XCircle className="h-4 w-4 text-destructive" />
-              Failed
+              Bills still unpaid
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -98,16 +103,21 @@ export function AutopayScheduleTab() {
           <CardHeader className="pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-green-600" />
-              Success Rate
+              Bills collected
             </CardTitle>
           </CardHeader>
           <CardContent>
             {isLoading ? <Skeleton className="h-8 w-20" /> : (
-              <div className="text-2xl font-bold">{summary?.successRate || 0}%</div>
+              <div className="text-2xl font-bold">{percentLabel(summary?.successRate)}</div>
             )}
           </CardContent>
         </Card>
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        Upcoming amounts are list prices before discounts and card fees. Each past bill is counted once.
+        {!!summary?.missingDate && ` ${summary.missingDate} member(s) have no future billing date and are not counted.`}
+      </p>
 
       {/* Filters */}
       <div className="flex flex-col sm:flex-row gap-3">
@@ -130,6 +140,7 @@ export function AutopayScheduleTab() {
             <SelectItem value="upcoming">Upcoming</SelectItem>
             <SelectItem value="success">Success</SelectItem>
             <SelectItem value="failed">Failed</SelectItem>
+            <SelectItem value="pending">Pending</SelectItem>
           </SelectContent>
         </Select>
         <Select value={typeFilter} onValueChange={setTypeFilter}>
@@ -139,7 +150,9 @@ export function AutopayScheduleTab() {
           <SelectContent>
             <SelectItem value="all">All Types</SelectItem>
             <SelectItem value="Monthly Dues">Monthly Dues</SelectItem>
+            <SelectItem value="Yearly Dues">Yearly Dues</SelectItem>
             <SelectItem value="Annual Initiation Fee">Annual Initiation Fee</SelectItem>
+            <SelectItem value="Other">Other</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -203,7 +216,7 @@ export function AutopayScheduleTab() {
                       {entry.card_info || "—"}
                     </TableCell>
                     <TableCell className="text-right font-medium">
-                      ${entry.amount.toLocaleString()}
+                      {money(entry.amount)}
                     </TableCell>
                     <TableCell>
                       {entry.status === "success" && (
@@ -223,6 +236,7 @@ export function AutopayScheduleTab() {
                           )}
                         </div>
                       )}
+                      {entry.status === "pending" && <Badge variant="secondary">Pending</Badge>}
                       {entry.status === "upcoming" && (
                         <Badge className="bg-blue-100 text-blue-800 hover:bg-blue-100">
                           <Clock className="h-3 w-3 mr-1" /> Upcoming

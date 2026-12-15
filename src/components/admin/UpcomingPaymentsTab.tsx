@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { format, addDays } from "date-fns";
+import { format, addDays, parseISO } from "date-fns";
 import { User, CreditCard, AlertTriangle, Clock, Loader2 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,11 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { LoadError } from "@/components/admin/LoadError";
 import { useUpcomingPayments } from "@/hooks/usePaymentTracking";
+import { TIER_OPTIONS as tiers, type CardStatus } from "@/lib/paymentTracking";
+import { clubTodayDateStr } from "@/lib/clubTime";
+import { money } from "@/lib/revenueLedger";
 import { useNavigate } from "react-router-dom";
 
 export function UpcomingPaymentsTab() {
@@ -33,87 +37,58 @@ export function UpcomingPaymentsTab() {
     foundingMemberOnly?: boolean;
   }>({});
 
-  const { data: payments, isLoading } = useUpcomingPayments(daysAhead, filters);
+  const { data, isLoading, isError, refetch } = useUpcomingPayments(daysAhead, filters);
+  const payments = data?.payments ?? [];
 
-  const tiers = [
-    { value: "Soul", label: "Soul" },
-    { value: "Spirit", label: "Spirit" },
-    { value: "Aura", label: "Aura" },
-  ];
+  const today = clubTodayDateStr();
+  const weekEnd = format(addDays(new Date(`${today}T12:00:00`), 7), "yyyy-MM-dd");
+  const total = (list: typeof payments) => list.reduce((sum, p) => sum + p.expected_amount, 0);
+  const cardProblem = payments.filter((p) => p.card_status !== "valid");
 
-  // Calculate summary stats
-  const expectedRevenue7 = payments
-    ?.filter(p => {
-      const daysUntil = Math.ceil((p.next_billing_date.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-      return daysUntil <= 7;
-    })
-    .reduce((sum, p) => sum + p.expected_amount, 0) || 0;
-
-  const expectedRevenue30 = payments?.reduce((sum, p) => sum + p.expected_amount, 0) || 0;
-  const expiringCards = payments?.filter(p => p.risk_level === "medium").length || 0;
-  const highRisk = payments?.filter(p => p.risk_level === "high").length || 0;
-  const atRiskAmount = payments
-    ?.filter(p => p.risk_level === "high" || p.risk_level === "medium")
-    .reduce((sum, p) => sum + p.expected_amount, 0) || 0;
-  const totalPayments = payments?.length || 0;
-  const validCardPayments = payments?.filter(p => p.risk_level === "low").length || 0;
-  const collectionConfidence = totalPayments > 0 ? Math.round((validCardPayments / totalPayments) * 100) : 0;
-  const foundingCount = payments?.filter(p => p.is_founding_member).length || 0;
-
-  const getRiskBadge = (risk: "high" | "medium" | "low") => {
-    switch (risk) {
-      case "high":
-        return <Badge variant="destructive">High Risk</Badge>;
-      case "medium":
-        return <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-400">At Risk</Badge>;
+  const getCardBadge = (status: CardStatus) => {
+    switch (status) {
+      case "expired":
+        return <Badge variant="destructive">Expired</Badge>;
+      case "missing":
+        return <Badge variant="destructive">No card</Badge>;
+      case "expiring":
+        return <Badge className="bg-amber-500/20 text-amber-700 dark:text-amber-400">Expires before billing</Badge>;
       default:
-        return <Badge variant="secondary">Low Risk</Badge>;
+        return <Badge variant="secondary">Valid</Badge>;
     }
   };
+
+  const cards = [
+    { label: "Next 7 days", value: money(total(payments.filter((p) => p.next_billing_date <= weekEnd))), tone: "" },
+    { label: `Next ${daysAhead} days`, value: money(total(payments)), tone: "" },
+    { label: "With a card problem", value: money(total(cardProblem)), tone: "text-amber-600" },
+    { label: "Bills with a card problem", value: String(cardProblem.length), tone: "text-destructive" },
+  ];
 
   return (
     <div className="space-y-4">
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-3 lg:grid-cols-6">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Expected (7 days)</p>
-            <p className="text-2xl font-bold text-green-600">${expectedRevenue7.toLocaleString()}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Expected (30 days)</p>
-            <p className="text-2xl font-bold text-green-600">${expectedRevenue30.toLocaleString()}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">At-Risk Amount</p>
-            <p className="text-2xl font-bold text-amber-600">${atRiskAmount.toLocaleString()}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Collection Confidence</p>
-            <p className="text-2xl font-bold" style={{ color: collectionConfidence >= 80 ? 'hsl(var(--primary))' : collectionConfidence >= 50 ? '#d97706' : 'hsl(var(--destructive))' }}>
-              {collectionConfidence}%
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Expiring / High Risk</p>
-            <p className="text-2xl font-bold text-destructive">{expiringCards + highRisk}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Founding ($0 auto-pay)</p>
-            <p className="text-2xl font-bold text-muted-foreground">{foundingCount}</p>
-          </CardContent>
-        </Card>
-      </div>
+      {isError ? (
+        <LoadError what="upcoming payments" onRetry={() => refetch()} />
+      ) : (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {cards.map((c) => (
+              <Card key={c.label}>
+                <CardContent className="pt-6">
+                  <p className="text-sm text-muted-foreground">{c.label}</p>
+                  <p className={`text-2xl font-bold ${c.tone}`}>{isLoading ? "…" : c.value}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+          <p className="text-sm text-muted-foreground">
+            Estimated dues at list price on each member's saved billing date. Discounts, card fees and the yearly
+            initiation fee are not included.
+            {!!data?.missingDate && ` ${data.missingDate} member(s) have no future billing date saved and are not counted.`}
+          </p>
+        </>
+      )}
 
       {/* Filters */}
       <Card>
@@ -166,8 +141,8 @@ export function UpcomingPaymentsTab() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">All Cards</SelectItem>
-                <SelectItem value="expired">Expired</SelectItem>
-                <SelectItem value="expiring">Expiring Soon</SelectItem>
+                <SelectItem value="expired">Expired or no card</SelectItem>
+                <SelectItem value="expiring">Expires before billing</SelectItem>
                 <SelectItem value="valid">Valid</SelectItem>
               </SelectContent>
             </Select>
@@ -191,7 +166,7 @@ export function UpcomingPaymentsTab() {
           <CardTitle className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-primary" />
             Upcoming Payments
-            {payments && (
+            {data && (
               <Badge variant="secondary" className="ml-2">
                 {payments.length}
               </Badge>
@@ -203,7 +178,9 @@ export function UpcomingPaymentsTab() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
-          ) : !payments || payments.length === 0 ? (
+          ) : isError ? (
+            <p className="text-center py-12 text-muted-foreground">Not loaded</p>
+          ) : payments.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               No upcoming payments in this period
             </div>
@@ -217,13 +194,13 @@ export function UpcomingPaymentsTab() {
                   <TableHead>Next Billing</TableHead>
                   <TableHead>Card on File</TableHead>
                   <TableHead>Card Expiry</TableHead>
-                  <TableHead>Risk Level</TableHead>
+                  <TableHead>Card Status</TableHead>
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {payments.map((payment) => (
-                  <TableRow key={payment.member_id}>
+                  <TableRow key={`${payment.member_id}-${payment.next_billing_date}`}>
                     <TableCell>
                       <div>
                         <p className="font-medium">{payment.member_name}</p>
@@ -237,10 +214,11 @@ export function UpcomingPaymentsTab() {
                       <Badge variant="outline">{payment.membership_type}</Badge>
                     </TableCell>
                     <TableCell className="font-medium">
-                      ${payment.expected_amount.toLocaleString()}
+                      {money(payment.expected_amount)}
+                      {payment.pays_yearly && <p className="text-xs font-normal text-muted-foreground">Yearly</p>}
                     </TableCell>
                     <TableCell>
-                      {format(payment.next_billing_date, "MMM d, yyyy")}
+                      {format(parseISO(payment.next_billing_date), "MMM d, yyyy")}
                     </TableCell>
                     <TableCell>
                       {payment.card_last4 ? (
@@ -262,7 +240,7 @@ export function UpcomingPaymentsTab() {
                         "—"
                       )}
                     </TableCell>
-                    <TableCell>{getRiskBadge(payment.risk_level)}</TableCell>
+                    <TableCell>{getCardBadge(payment.card_status)}</TableCell>
                     <TableCell className="text-right">
                       <Button
                         variant="ghost"

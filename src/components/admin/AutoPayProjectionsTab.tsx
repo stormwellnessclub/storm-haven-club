@@ -1,126 +1,96 @@
 import { useMemo } from "react";
-import { format, addMonths } from "date-fns";
+import { addMonths, endOfMonth, format, parseISO, startOfMonth } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Loader2, TrendingUp, AlertTriangle, PieChart } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Cell } from "recharts";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { extractTier, normalizeGender, getMonthlyPrice, getAnnualPrice, type MembershipTier } from "@/lib/membershipPricing";
+import { LoadError } from "@/components/admin/LoadError";
+import { extractTier } from "@/lib/membershipPricing";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { clubTodayDateStr } from "@/lib/clubTime";
+import { cardStatusOn, duesDates, listPriceDues, paysYearly, type BillingMember } from "@/lib/paymentTracking";
 
-interface ProjectionMember {
+interface ProjectionMember extends BillingMember {
   id: string;
-  membership_type: string;
-  gender: string | null;
-  is_founding_member: boolean;
-  membership_start_date: string;
-  annual_fee_paid_at: string | null;
   card_last4: string | null;
   card_exp_month: number | null;
   card_exp_year: number | null;
-  risk_level: "high" | "medium" | "low";
 }
 
 function useProjectionMembers() {
   return useQuery({
     queryKey: ["projection-members"],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from("members")
-        .select("id, membership_type, gender, is_founding_member, membership_start_date, annual_fee_paid_at, card_last4, card_exp_month, card_exp_year")
-        .not("stripe_subscription_id", "is", null)
-        .eq("status", "active");
-
-      if (error) throw error;
-
-      const now = new Date();
-      return (data || []).map((m): ProjectionMember => {
-        let riskLevel: "high" | "medium" | "low" = "low";
-        if (m.card_exp_year && m.card_exp_month) {
-          const cardExpiry = new Date(m.card_exp_year, m.card_exp_month - 1);
-          if (cardExpiry < now) riskLevel = "high";
-          else if (cardExpiry < addMonths(now, 3)) riskLevel = "medium";
-        } else if (!m.card_last4) {
-          riskLevel = "high";
-        }
-        return { ...m, risk_level: riskLevel } as ProjectionMember;
-      });
-    },
+    queryFn: () =>
+      fetchAllRows<ProjectionMember>((from, to) =>
+        supabase
+          .from("members")
+          .select("id, membership_type, gender, is_founding_member, billing_type, next_billing_date, card_last4, card_exp_month, card_exp_year")
+          .not("stripe_subscription_id", "is", null)
+          .is("records_cancelled_at", null)
+          .in("status", ["active", "past_due"])
+          .order("id")
+          .range(from, to)),
   });
 }
 
 export function AutoPayProjectionsTab() {
-  const { data: members, isLoading } = useProjectionMembers();
+  const { data: members, isLoading, isError, refetch } = useProjectionMembers();
 
   const projections = useMemo(() => {
     if (!members) return null;
 
-    const now = new Date();
-    const monthlyData: { month: string; expected: number; atRisk: number }[] = [];
+    const today = clubTodayDateStr();
+    const firstMonth = startOfMonth(new Date(`${today}T12:00:00`));
+    const months = Array.from({ length: 6 }, (_, i) => format(addMonths(firstMonth, i), "yyyy-MM"));
+    const until = format(endOfMonth(addMonths(firstMonth, 5)), "yyyy-MM-dd");
+    const byMonth = new Map(months.map((m) => [m, { expected: 0, atRisk: 0 }]));
     const tierBreakdown: Record<string, { count: number; monthlyRevenue: number }> = {};
     const riskSummary = { low: 0, medium: 0, high: 0, lowAmount: 0, mediumAmount: 0, highAmount: 0 };
-    const foundingRenewals: { id: string; renewalDate: Date; amount: number; tier: string }[] = [];
+    const yearlyRenewals: { id: string; renewalDate: string; amount: number; tier: string }[] = [];
+    const soon = format(addMonths(new Date(`${today}T12:00:00`), 3), "yyyy-MM-dd");
+    let missingDate = 0;
 
-    // Process each member
     for (const member of members) {
       const tier = extractTier(member.membership_type);
-      const gender = normalizeGender(member.gender);
-      const isFounding = member.is_founding_member || false;
-      const monthlyPrice = isFounding ? 0 : getMonthlyPrice(tier, gender);
+      const price = listPriceDues(member);
+      const card = cardStatusOn(member, today, soon);
+      const risk = card === "valid" ? "low" : card === "expiring" ? "medium" : "high";
+      riskSummary[risk]++;
 
-      // Tier breakdown (non-founding only)
-      if (!isFounding) {
+      if (!paysYearly(member)) {
         if (!tierBreakdown[tier]) tierBreakdown[tier] = { count: 0, monthlyRevenue: 0 };
         tierBreakdown[tier].count++;
-        tierBreakdown[tier].monthlyRevenue += monthlyPrice;
+        tierBreakdown[tier].monthlyRevenue += price;
+        riskSummary[`${risk}Amount`] += price;
       }
 
-      // Risk summary
-      riskSummary[member.risk_level]++;
-      if (!isFounding) {
-        if (member.risk_level === "low") riskSummary.lowAmount += monthlyPrice;
-        else if (member.risk_level === "medium") riskSummary.mediumAmount += monthlyPrice;
-        else riskSummary.highAmount += monthlyPrice;
+      if (!member.next_billing_date || member.next_billing_date < today) {
+        missingDate++;
+        continue;
       }
-
-      // Founding member renewal
-      if (isFounding && member.annual_fee_paid_at) {
-        const paidAt = new Date(member.annual_fee_paid_at);
-        const renewalDate = addMonths(paidAt, 12);
-        if (renewalDate > now) {
-          foundingRenewals.push({
-            id: member.id,
-            renewalDate,
-            amount: getAnnualPrice(tier, gender),
-            tier,
-          });
-        }
+      if (paysYearly(member)) {
+        yearlyRenewals.push({ id: member.id, renewalDate: member.next_billing_date, amount: price, tier });
+      }
+      for (const day of duesDates(member, today, until)) {
+        const month = byMonth.get(day.slice(0, 7));
+        if (!month) continue;
+        month.expected += price;
+        if (cardStatusOn(member, today, day) !== "valid") month.atRisk += price;
       }
     }
 
-    // Monthly projections (next 6 months)
-    for (let i = 0; i < 6; i++) {
-      const monthDate = addMonths(now, i);
-      let expected = 0;
-      let atRisk = 0;
-
-      for (const member of members) {
-        if (member.is_founding_member) continue;
-        const tier = extractTier(member.membership_type);
-        const gender = normalizeGender(member.gender);
-        const price = getMonthlyPrice(tier, gender);
-        expected += price;
-        if (member.risk_level !== "low") atRisk += price;
-      }
-
-      monthlyData.push({
-        month: format(monthDate, "MMM yyyy"),
-        expected,
-        atRisk,
-      });
-    }
-
-    return { monthlyData, tierBreakdown, riskSummary, foundingRenewals: foundingRenewals.sort((a, b) => a.renewalDate.getTime() - b.renewalDate.getTime()) };
+    return {
+      monthlyData: months.map((m, i) => ({
+        month: `${format(parseISO(`${m}-01`), "MMM yyyy")}${i === 0 ? " (rest of)" : ""}`,
+        ...byMonth.get(m)!,
+      })),
+      tierBreakdown,
+      riskSummary,
+      missingDate,
+      yearlyRenewals: yearlyRenewals.sort((a, b) => a.renewalDate.localeCompare(b.renewalDate)),
+    };
   }, [members]);
 
   if (isLoading) {
@@ -131,6 +101,7 @@ export function AutoPayProjectionsTab() {
     );
   }
 
+  if (isError) return <LoadError what="the projection" onRetry={() => refetch()} />;
   if (!projections) return null;
 
   const tierColors: Record<string, string> = {
@@ -144,11 +115,16 @@ export function AutoPayProjectionsTab() {
 
   return (
     <div className="space-y-6">
+      <p className="text-sm text-muted-foreground">
+        An estimate, not revenue. It uses list prices before discounts and card fees, each member's saved billing date,
+        and assumes nobody joins, leaves or changes plan.
+        {projections.missingDate > 0 && ` ${projections.missingDate} member(s) have no future billing date and are not in the chart.`}
+      </p>
       {/* Top summary */}
       <div className="grid gap-4 md:grid-cols-4">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Monthly Auto-Pay Revenue</p>
+            <p className="text-sm text-muted-foreground">Monthly dues at list price</p>
             <p className="text-2xl font-bold text-green-600">${totalMonthlyExpected.toLocaleString()}</p>
           </CardContent>
         </Card>
@@ -160,13 +136,13 @@ export function AutoPayProjectionsTab() {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">At Risk (Expiring)</p>
+            <p className="text-sm text-muted-foreground">Card expires within 3 months</p>
             <p className="text-2xl font-bold text-amber-600">${projections.riskSummary.mediumAmount.toLocaleString()}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">High Risk (No/Expired Card)</p>
+            <p className="text-sm text-muted-foreground">No card or expired</p>
             <p className="text-2xl font-bold text-destructive">${projections.riskSummary.highAmount.toLocaleString()}</p>
           </CardContent>
         </Card>
@@ -177,7 +153,7 @@ export function AutoPayProjectionsTab() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <TrendingUp className="h-5 w-5 text-primary" />
-            6-Month Auto-Pay Projection
+            Estimated dues, next 6 months
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -204,7 +180,7 @@ export function AutoPayProjectionsTab() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <PieChart className="h-5 w-5 text-primary" />
-              Revenue by Tier
+              Monthly dues by tier
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -228,7 +204,7 @@ export function AutoPayProjectionsTab() {
                 );
               })}
               {Object.keys(projections.tierBreakdown).length === 0 && (
-                <p className="text-sm text-muted-foreground">No active non-founding subscriptions</p>
+                <p className="text-sm text-muted-foreground">No members paying monthly</p>
               )}
             </div>
           </CardContent>
@@ -267,19 +243,19 @@ export function AutoPayProjectionsTab() {
         </Card>
       </div>
 
-      {/* Founding Member Renewals */}
-      {projections.foundingRenewals.length > 0 && (
+      {/* Yearly renewals */}
+      {projections.yearlyRenewals.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle>Founding Member Renewal Dates</CardTitle>
+            <CardTitle>Next yearly renewals</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-2">
-              {projections.foundingRenewals.slice(0, 20).map((r) => (
+              {projections.yearlyRenewals.slice(0, 20).map((r) => (
                 <div key={r.id} className="flex items-center justify-between text-sm border-b border-border py-2 last:border-0">
                   <div className="flex items-center gap-2">
                     <Badge variant="outline" className="capitalize">{r.tier}</Badge>
-                    <span>Renewal: {format(r.renewalDate, "MMM d, yyyy")}</span>
+                    <span>Renewal: {format(parseISO(r.renewalDate), "MMM d, yyyy")}</span>
                   </div>
                   <span className="font-medium">${r.amount.toLocaleString()}</span>
                 </div>

@@ -1,6 +1,12 @@
+ import { useMemo } from "react";
  import { useQuery } from "@tanstack/react-query";
  import { supabase } from "@/integrations/supabase/client";
- import { startOfDay, startOfMonth, format } from "date-fns";
+ import { format, subDays } from "date-fns";
+ import { useUserRoles } from "@/hooks/useUserRoles";
+ import { useFailedBillStats } from "@/hooks/usePaymentTracking";
+ import { clubMonthStartDateStr, clubTodayDateStr } from "@/lib/clubTime";
+ import { billDollars, chargeDollars, chargeMethodLabel } from "@/lib/paymentTracking";
+ import { fetchRevenueSummary, isEarnedArea, sumRows } from "@/lib/revenueLedger";
  
  interface Transaction {
    id: string;
@@ -9,23 +15,24 @@
    member_id: string | null;
    type: string;
    amount: number;
+   refunded: number;
    status: string;
+   created_at: string;
    date: string;
    payment_method: string;
    stripe_payment_intent_id: string | null;
  }
  
  interface TransactionStats {
-   revenueToday: number;
-   revenueThisMonth: number;
-   activeSubscriptions: number;
-   failedPayments: number;
+   /** undefined while loading, null when it could not be loaded. */
+   revenueToday: number | null | undefined;
+   revenueThisMonth: number | null | undefined;
+   activeSubscriptions: number | null | undefined;
+   /** Bills from the last 30 days still unpaid. */
+   failedPayments: number | null | undefined;
  }
  
  export function useAdminTransactions() {
-   const today = startOfDay(new Date());
-   const monthStart = startOfMonth(new Date());
- 
    // Fetch manual charges (real transactions from admin charges)
    const { data: manualCharges, isLoading: chargesLoading, error: chargesError } = useQuery({
      queryKey: ["admin-transactions-manual-charges"],
@@ -38,6 +45,7 @@
            amount,
            description,
            status,
+           metadata,
            created_at,
            stripe_payment_intent_id,
            member_id,
@@ -70,6 +78,7 @@
            id,
            amount,
            status,
+           metadata,
            created_at,
            stripe_payment_intent_id,
            invoice_number,
@@ -84,8 +93,7 @@
  
        if (error) {
          console.error("[useAdminTransactions] payment_attempts error:", error);
-         // Don't throw - table might be empty or not exist yet
-         return [];
+         throw error;
        }
        
        console.log("[useAdminTransactions] payment_attempts result:", data?.length || 0, "records");
@@ -93,27 +101,40 @@
      },
    });
  
-   // Fetch active subscriptions count
-   const { data: subscriptionCount, isLoading: subscriptionLoading } = useQuery({
-     queryKey: ["admin-transactions-subscription-count"],
+   // The list above is only the latest 100 of each kind, so totals are read separately.
+   const { hasAnyRole } = useUserRoles();
+   const canSeeRevenue = hasAnyRole(["super_admin", "admin", "manager"]);
+   const { data: revenue, isError: revenueError } = useQuery({
+     queryKey: ["admin-transactions-revenue", clubTodayDateStr()],
+     enabled: canSeeRevenue,
      queryFn: async () => {
-       console.log("[useAdminTransactions] Counting active subscriptions...");
-       const { count, error } = await supabase
-         .from("members")
-         .select("*", { count: "exact", head: true })
-         .not("stripe_subscription_id", "is", null)
-         .eq("status", "active");
- 
-       if (error) {
-         console.error("[useAdminTransactions] subscription count error:", error);
-         return 0;
-       }
-       
-       console.log("[useAdminTransactions] active subscriptions:", count);
-       return count || 0;
+       const today = clubTodayDateStr();
+       const noon = (day: string) => new Date(`${day}T12:00:00`);
+       const rows = (await fetchRevenueSummary(noon(clubMonthStartDateStr()), noon(today))).filter((r) => isEarnedArea(r.area));
+       return { today: sumRows(rows.filter((r) => r.business_date === today)).net, month: sumRows(rows).net };
      },
    });
- 
+
+   const { data: subscriptionCount, isError: subscriptionError } = useQuery({
+     queryKey: ["admin-transactions-subscription-count"],
+     queryFn: async () => {
+       const { count, error } = await supabase
+         .from("members")
+         .select("id", { count: "exact", head: true })
+         .not("stripe_subscription_id", "is", null)
+         .is("records_cancelled_at", null)
+         .eq("status", "active");
+       if (error) throw error;
+       return count ?? 0;
+     },
+   });
+
+   const failedRange = useMemo(() => {
+     const today = new Date(`${clubTodayDateStr()}T12:00:00`);
+     return { from: subDays(today, 29), to: today };
+   }, []);
+   const { data: failedBills, isError: failedError } = useFailedBillStats(failedRange);
+
    // Transform data into unified transaction format
    const transactions: Transaction[] = [
      // Manual charges
@@ -125,10 +146,12 @@
          : "Unknown",
        member_id: charge.member_id,
        type: charge.description || "Manual Charge",
-       amount: charge.amount / 100, // Convert cents to dollars
+       amount: chargeDollars(charge).paid,
+       refunded: chargeDollars(charge).refunded,
        status: charge.status,
+       created_at: charge.created_at,
        date: format(new Date(charge.created_at), "MMM d, yyyy"),
-       payment_method: "Card on file",
+       payment_method: chargeMethodLabel(charge.description, "Card on file"),
        stripe_payment_intent_id: charge.stripe_payment_intent_id,
      })) || []),
      // Payment attempts (subscription payments)
@@ -140,40 +163,28 @@
          : "Unknown",
        member_id: attempt.member_id,
        type: attempt.invoice_number ? `Invoice ${attempt.invoice_number}` : "Subscription Payment",
-       amount: Number(attempt.amount) || 0, // payment_attempts.amount is stored in dollars
+       amount: billDollars(attempt).paid,
+       refunded: billDollars(attempt).refunded,
        status: attempt.status,
+       created_at: attempt.created_at,
        date: format(new Date(attempt.created_at), "MMM d, yyyy"),
        payment_method: "Subscription",
        stripe_payment_intent_id: attempt.stripe_payment_intent_id,
      })) || []),
-   ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+   ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
  
-   // Calculate stats
    const stats: TransactionStats = {
-     revenueToday: (manualCharges || [])
-       .filter((c: any) => new Date(c.created_at) >= today && c.status === "succeeded")
-       .reduce((sum: number, c: any) => sum + (c.amount / 100), 0) +
-       (paymentAttempts || [])
-         .filter((p: any) => new Date(p.created_at) >= today && p.status === "succeeded")
-         .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0),
-     
-     revenueThisMonth: (manualCharges || [])
-       .filter((c: any) => new Date(c.created_at) >= monthStart && c.status === "succeeded")
-       .reduce((sum: number, c: any) => sum + (c.amount / 100), 0) +
-       (paymentAttempts || [])
-         .filter((p: any) => new Date(p.created_at) >= monthStart && p.status === "succeeded")
-         .reduce((sum: number, p: any) => sum + (Number(p.amount) || 0), 0),
-     
-     activeSubscriptions: subscriptionCount || 0,
-     
-     failedPayments: (paymentAttempts || [])
-       .filter((p: any) => p.status === "failed").length,
+     revenueToday: revenueError ? null : revenue?.today,
+     revenueThisMonth: revenueError ? null : revenue?.month,
+     activeSubscriptions: subscriptionError ? null : subscriptionCount,
+     failedPayments: failedError ? null : failedBills?.unpaid,
    };
- 
+
    return {
      transactions,
      stats,
-     isLoading: chargesLoading || attemptsLoading || subscriptionLoading,
+     canSeeRevenue,
+     isLoading: chargesLoading || attemptsLoading,
      error: chargesError || attemptsError,
    };
  }

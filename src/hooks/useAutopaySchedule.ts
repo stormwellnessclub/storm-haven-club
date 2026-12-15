@@ -1,7 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { addMonths, isBefore, isAfter, startOfDay, endOfDay, format, addDays } from "date-fns";
-import { extractTier, normalizeGender, getMonthlyPrice, getAnnualPrice } from "@/lib/membershipPricing";
+import { addMonths, format } from "date-fns";
+import { extractTier, normalizeGender, getInitiationFee } from "@/lib/membershipPricing";
+import { fetchAllRows } from "@/lib/fetchAllRows";
+import { clubTodayDateStr } from "@/lib/clubTime";
+import {
+  billDollars, billType, clubRange, duesDates, listPriceDues, paysYearly, percent, summarizeBills, type BillType,
+} from "@/lib/paymentTracking";
 import type { DateRange } from "@/components/admin/DateRangePicker";
 
 export interface AutopayEntry {
@@ -11,11 +16,11 @@ export interface AutopayEntry {
   member_name: string;
   member_email: string;
   phone: string | null;
-  payment_type: string;
+  payment_type: BillType;
   tier: string;
   card_info: string | null;
   amount: number;
-  status: "success" | "failed" | "upcoming";
+  status: "success" | "failed" | "pending" | "upcoming";
   decline_reason: string | null;
   is_founding_member: boolean;
 }
@@ -24,21 +29,12 @@ export interface AutopaySummary {
   totalUpcoming: number;
   totalUpcomingAmount: number;
   totalCollected: number;
+  /** Bills, not card tries. */
   totalFailed: number;
-  successRate: number;
-}
-
-function detectPaymentType(amount: number, member: any): string {
-  if (amount === 300 || amount === 175 || amount === 30000 || amount === 17500) {
-    return "Annual Initiation Fee";
-  }
-  const tier = extractTier(member?.membership_type);
-  const gender = normalizeGender(member?.gender);
-  const monthlyPrice = getMonthlyPrice(tier, gender);
-  if (monthlyPrice && (amount === monthlyPrice || amount === monthlyPrice * 100)) {
-    return "Monthly Dues";
-  }
-  return "Monthly Dues";
+  /** Share of bills that were paid, or null when there were none. */
+  successRate: number | null;
+  /** Members left out because no future billing date is known for them. */
+  missingDate: number;
 }
 
 function formatCardInfo(
@@ -69,188 +65,112 @@ export function useAutopaySchedule(
     queryKey: ["autopay-schedule", dateRange, filters],
     queryFn: async (): Promise<{ entries: AutopayEntry[]; summary: AutopaySummary }> => {
       const entries: AutopayEntry[] = [];
+      const { from, before } = clubRange(dateRange);
 
-      // 1. Fetch historical payment attempts with member info
-      let paQuery = supabase
-        .from("payment_attempts")
-        .select(`
-          id, amount, status, created_at, decline_code, decline_reason, failure_message,
-          member_id,
-          members!inner(first_name, last_name, email, phone, membership_type, gender, 
-            card_brand, card_last4, card_exp_month, card_exp_year, is_founding_member)
-        `)
-        .order("created_at", { ascending: true });
+      // 1. Bills already tried
+      const attempts = await fetchAllRows<any>((start, end) => {
+        let query = supabase
+          .from("payment_attempts")
+          .select(`
+            id, amount, status, metadata, created_at, decline_code, decline_reason, failure_message, attempt_number,
+            member_id, invoice_id, stripe_invoice_id, stripe_subscription_id, resolved_at, superseded_at,
+            members!inner(first_name, last_name, email, phone, membership_type, gender, billing_type, next_billing_date,
+              card_brand, card_last4, card_exp_month, card_exp_year, is_founding_member,
+              stripe_subscription_id, annual_fee_subscription_id)
+          `);
+        if (from) query = query.gte("created_at", from);
+        if (before) query = query.lt("created_at", before);
+        return query.order("created_at").order("id").range(start, end);
+      });
+      const attemptById = new Map(attempts.map((pa) => [pa.id, pa]));
 
-      if (dateRange.from) {
-        paQuery = paQuery.gte("created_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        paQuery = paQuery.lte("created_at", endOfDay(dateRange.to).toISOString());
-      }
-
-      const { data: paymentAttempts } = await paQuery;
-
-      for (const pa of paymentAttempts || []) {
-        const member = pa.members as any;
-        const amountDollars = Number(pa.amount || 0);
-
+      for (const pa of attempts) {
+        const member = pa.members;
         entries.push({
           id: pa.id,
           date: pa.created_at || "",
           member_id: pa.member_id,
-          member_name: `${member?.first_name || ""} ${member?.last_name || ""}`.trim(),
-          member_email: member?.email || "",
-          phone: member?.phone || null,
-          payment_type: detectPaymentType(pa.amount, member),
-          tier: extractTier(member?.membership_type),
-          card_info: formatCardInfo(member?.card_brand, member?.card_last4, member?.card_exp_month, member?.card_exp_year),
-          amount: amountDollars,
-          status: pa.status === "succeeded" ? "success" : "failed",
+          member_name: `${member.first_name || ""} ${member.last_name || ""}`.trim(),
+          member_email: member.email || "",
+          phone: member.phone || null,
+          payment_type: billType(pa.stripe_subscription_id, Number(pa.amount) || 0, member),
+          tier: extractTier(member.membership_type),
+          card_info: formatCardInfo(member.card_brand, member.card_last4, member.card_exp_month, member.card_exp_year),
+          amount: pa.status === "succeeded" ? billDollars(pa).net : Number(pa.amount) || 0,
+          status: pa.status === "succeeded" ? "success" : pa.status === "pending" ? "pending" : "failed",
           decline_reason: pa.decline_reason || pa.failure_message || null,
-          is_founding_member: member?.is_founding_member || false,
+          is_founding_member: member.is_founding_member || false,
         });
       }
 
-      // 2. Fetch upcoming autopays from active members
-        const { data: activeMembers } = await supabase
-        .from("members")
-        .select(`
-          id, first_name, last_name, email, phone, membership_type, gender,
-          card_brand, card_last4, card_exp_month, card_exp_year,
-          is_founding_member, stripe_subscription_id, subscription_status,
-            membership_start_date, billing_type, annual_fee_subscription_id,
-            next_billing_date, next_annual_fee_date
-        `)
-        .eq("status", "active")
-        .not("stripe_subscription_id", "is", null);
+      // 2. Bills still to come
+      const members = await fetchAllRows<any>((start, end) =>
+        supabase
+          .from("members")
+          .select(`
+            id, first_name, last_name, email, phone, membership_type, gender,
+            card_brand, card_last4, card_exp_month, card_exp_year, is_founding_member, billing_type,
+            stripe_subscription_id, annual_fee_subscription_id, next_billing_date, next_annual_fee_date
+          `)
+          .in("status", ["active", "past_due"])
+          .is("records_cancelled_at", null)
+          .not("stripe_subscription_id", "is", null)
+          .order("id")
+          .range(start, end));
 
-      const now = new Date();
-      const rangeEnd = dateRange.to ? endOfDay(dateRange.to) : addMonths(now, 3);
+      const today = clubTodayDateStr();
+      const firstDay = dateRange.from ? format(dateRange.from, "yyyy-MM-dd") : today;
+      const lastDay = format(dateRange.to ?? addMonths(new Date(), 3), "yyyy-MM-dd");
+      const isStale = (day: string | null) => !day || day < today;
 
-      // Fetch real billing dates from Stripe
-      const subscriptionIds = (activeMembers || [])
-        .filter((m) => m.stripe_subscription_id && !m.is_founding_member)
-        .map((m) => m.stripe_subscription_id as string);
-
-      // Also include annual fee subscription IDs
-      const annualSubIds = (activeMembers || [])
-        .filter((m) => m.annual_fee_subscription_id && !m.is_founding_member)
-        .map((m) => m.annual_fee_subscription_id as string);
-
-      const allSubIds = [...new Set([...subscriptionIds, ...annualSubIds])];
-
-      let billingAnchors: Record<string, string> = {};
-      if (allSubIds.length > 0) {
-        try {
-          const { data: anchors, error: anchorsError } = await supabase.functions.invoke(
-            "get-autopay-dates",
-            { body: { subscription_ids: allSubIds } }
-          );
-          if (!anchorsError && anchors) {
-            billingAnchors = anchors as Record<string, string>;
-          }
-        } catch (e) {
-          console.warn("Failed to fetch Stripe billing anchors, falling back to membership_start_date", e);
-        }
+      // Ask Stripe only for members whose saved date is missing or already past.
+      const staleSubs = new Set<string>();
+      for (const m of members) {
+        if (isStale(m.next_billing_date)) staleSubs.add(m.stripe_subscription_id);
+        if (m.annual_fee_subscription_id && isStale(m.next_annual_fee_date)) staleSubs.add(m.annual_fee_subscription_id);
       }
+      let stripeDates: Record<string, string> = {};
+      if (staleSubs.size > 0 && lastDay >= today) {
+        const { data, error } = await supabase.functions.invoke("get-autopay-dates", {
+          body: { subscription_ids: [...staleSubs] },
+        });
+        // Members without a date are counted as missing below, so a failure here is never hidden.
+        if (error) console.warn("Could not read billing dates from Stripe", error);
+        else stripeDates = (data ?? {}) as Record<string, string>;
+      }
+      const knownDay = (saved: string | null, subscriptionId: string) =>
+        isStale(saved) ? stripeDates[subscriptionId]?.slice(0, 10) ?? null : saved;
 
-      for (const m of activeMembers || []) {
+      let missingDate = 0;
+      for (const m of members) {
         const tier = extractTier(m.membership_type);
-        const gender = normalizeGender(m.gender);
-        const monthlyPrice = m.is_founding_member ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender);
-        const cardInfo = formatCardInfo(m.card_brand, m.card_last4, m.card_exp_month, m.card_exp_year);
+        const upcomingEntry = (kind: string, day: string, payment_type: BillType, amount: number): AutopayEntry => ({
+          id: `upcoming-${m.id}-${kind}-${day}`,
+          date: `${day}T12:00:00`,
+          member_id: m.id,
+          member_name: `${m.first_name} ${m.last_name}`,
+          member_email: m.email,
+          phone: m.phone || null,
+          payment_type,
+          tier,
+          card_info: formatCardInfo(m.card_brand, m.card_last4, m.card_exp_month, m.card_exp_year),
+          amount,
+          status: "upcoming",
+          decline_reason: null,
+          is_founding_member: !!m.is_founding_member,
+        });
 
-        if (!monthlyPrice) continue;
-
-        // Use real Stripe anchor if available, otherwise fall back to membership_start_date
-        const stripeAnchor = m.stripe_subscription_id ? billingAnchors[m.stripe_subscription_id] : null;
-        let billingDate: Date;
-
-        if (m.next_billing_date) {
-          billingDate = new Date(`${m.next_billing_date}T12:00:00`);
-        } else if (stripeAnchor) {
-          // current_period_end from Stripe = next billing date
-          billingDate = new Date(stripeAnchor);
-        } else {
-          // Fallback: calculate from membership_start_date
-          const startDate = new Date(m.membership_start_date);
-          billingDate = new Date(startDate);
-          while (isBefore(billingDate, now)) {
-            billingDate = addMonths(billingDate, 1);
-          }
+        const duesDay = knownDay(m.next_billing_date, m.stripe_subscription_id);
+        if (isStale(duesDay)) missingDate++;
+        for (const day of duesDates({ ...m, next_billing_date: duesDay }, today, lastDay)) {
+          if (day >= firstDay) entries.push(upcomingEntry("dues", day, paysYearly(m) ? "Yearly Dues" : "Monthly Dues", listPriceDues(m)));
         }
 
-        // Generate all monthly billing dates within range
-        while (!isAfter(billingDate, rangeEnd)) {
-          const inRange =
-            (!dateRange.from || !isBefore(billingDate, startOfDay(dateRange.from))) &&
-            !isAfter(billingDate, rangeEnd);
-
-          if (inRange && !isBefore(billingDate, now)) {
-            const dateStr = format(billingDate, "yyyy-MM-dd");
-            entries.push({
-              id: `upcoming-${m.id}-dues-${dateStr}`,
-              date: billingDate.toISOString(),
-              member_id: m.id,
-              member_name: `${m.first_name} ${m.last_name}`,
-              member_email: m.email,
-              phone: m.phone || null,
-              payment_type: "Monthly Dues",
-              tier,
-              card_info: cardInfo,
-              amount: monthlyPrice,
-              status: "upcoming",
-              decline_reason: null,
-              is_founding_member: false,
-            });
-          }
-
-          billingDate = addMonths(billingDate, m.is_founding_member ? 12 : 1);
-        }
-
-        // Annual fee upcoming
         if (m.annual_fee_subscription_id) {
-          const annualFee = gender === "men" ? 175 : 300;
-          const annualAnchor = billingAnchors[m.annual_fee_subscription_id];
-          let nextAnnual: Date;
-
-          if (m.next_annual_fee_date) {
-            nextAnnual = new Date(`${m.next_annual_fee_date}T12:00:00`);
-          } else if (annualAnchor) {
-            nextAnnual = new Date(annualAnchor);
-          } else {
-            const startDate = new Date(m.membership_start_date);
-            nextAnnual = new Date(startDate);
-            while (isBefore(nextAnnual, now)) {
-              nextAnnual = addMonths(nextAnnual, 12);
-            }
-          }
-
-          while (!isAfter(nextAnnual, rangeEnd)) {
-            const inRange =
-              (!dateRange.from || !isBefore(nextAnnual, startOfDay(dateRange.from))) &&
-              !isAfter(nextAnnual, rangeEnd);
-
-            if (inRange && !isBefore(nextAnnual, now)) {
-              const dateStr = format(nextAnnual, "yyyy-MM-dd");
-              entries.push({
-                id: `upcoming-${m.id}-annual-${dateStr}`,
-                date: nextAnnual.toISOString(),
-                member_id: m.id,
-                member_name: `${m.first_name} ${m.last_name}`,
-                member_email: m.email,
-                phone: m.phone || null,
-                payment_type: "Annual Initiation Fee",
-                tier,
-                card_info: cardInfo,
-                amount: annualFee,
-                status: "upcoming",
-                decline_reason: null,
-                is_founding_member: false,
-              });
-            }
-
-            nextAnnual = addMonths(nextAnnual, 12);
+          const feeDay = knownDay(m.next_annual_fee_date, m.annual_fee_subscription_id);
+          const yearly = { ...m, billing_type: "annual", next_billing_date: feeDay };
+          for (const day of duesDates(yearly, today, lastDay)) {
+            if (day >= firstDay) entries.push(upcomingEntry("annual", day, "Annual Initiation Fee", getInitiationFee(normalizeGender(m.gender))));
           }
         }
       }
@@ -275,18 +195,17 @@ export function useAutopaySchedule(
         );
       }
 
-      // Calculate summary
+      // Totals count each bill once, however many times the card was tried.
       const upcoming = filtered.filter((e) => e.status === "upcoming");
-      const succeeded = filtered.filter((e) => e.status === "success");
-      const failed = filtered.filter((e) => e.status === "failed");
-      const total = succeeded.length + failed.length;
+      const bills = summarizeBills(filtered.flatMap((e) => attemptById.get(e.id) ?? []));
 
       const summary: AutopaySummary = {
         totalUpcoming: upcoming.length,
         totalUpcomingAmount: upcoming.reduce((sum, e) => sum + e.amount, 0),
-        totalCollected: succeeded.reduce((sum, e) => sum + e.amount, 0),
-        totalFailed: failed.length,
-        successRate: total > 0 ? Math.round((succeeded.length / total) * 100) : 100,
+        totalCollected: bills.collected,
+        totalFailed: bills.unpaid,
+        successRate: filters?.status && filters.status !== "all" ? null : percent(bills.bills - bills.unpaid, bills.bills),
+        missingDate,
       };
 
       return { entries: filtered, summary };

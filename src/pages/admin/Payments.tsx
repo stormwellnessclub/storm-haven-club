@@ -36,6 +36,8 @@ import { SellClassPackage } from "@/components/admin/SellClassPackage";
 import { DuplicateAuditCard } from "@/components/admin/DuplicateAuditCard";
 import { useAdminTransactions } from "@/hooks/useAdminTransactions";
 import { Skeleton } from "@/components/ui/skeleton";
+import { LoadError } from "@/components/admin/LoadError";
+import { money } from "@/lib/revenueLedger";
  
  const getStatusBadge = (status: string) => {
    switch (status) {
@@ -45,6 +47,8 @@ import { Skeleton } from "@/components/ui/skeleton";
        return <Badge className="bg-destructive/20 text-destructive">Failed</Badge>;
      case "refunded":
        return <Badge className="bg-accent/20 text-accent-foreground">Refunded</Badge>;
+     case "partially_refunded":
+       return <Badge className="bg-accent/20 text-accent-foreground">Partly refunded</Badge>;
      case "pending":
        return <Badge className="bg-secondary/20 text-secondary-foreground">Pending</Badge>;
      case "requires_action":
@@ -59,7 +63,20 @@ import { Skeleton } from "@/components/ui/skeleton";
    const [showMembershipDialog, setShowMembershipDialog] = useState(false);
    const [showClassPackageDialog, setShowClassPackageDialog] = useState(false);
  
-   const { transactions, stats, isLoading, error } = useAdminTransactions();
+   const { transactions, stats, canSeeRevenue, isLoading, error } = useAdminTransactions();
+
+   const dollars = (v: number | null | undefined) => (v == null ? v : money(v));
+   const revenueNote = "After refunds. Excludes tax, card fees, tips and gift card sales";
+   const statCards = [
+     ...(canSeeRevenue
+       ? [
+           { label: "Revenue today", note: revenueNote, value: dollars(stats.revenueToday), Icon: DollarSign, tone: "text-muted-foreground" },
+           { label: "Revenue this month", note: revenueNote, value: dollars(stats.revenueThisMonth), Icon: TrendingUp, tone: "text-muted-foreground" },
+         ]
+       : []),
+     { label: "Active members on auto-pay", note: "Past due and frozen not included", value: stats.activeSubscriptions, Icon: CreditCard, tone: "text-primary" },
+     { label: "Bills still unpaid", note: "Failed in the last 30 days", value: stats.failedPayments, Icon: AlertTriangle, tone: "text-destructive" },
+   ];
  
    const filteredTransactions = useMemo(() => {
      if (!transactions) return [];
@@ -100,69 +117,27 @@ import { Skeleton } from "@/components/ui/skeleton";
  
            <TabsContent value="transactions" className="space-y-4">
              {/* Stats */}
-             <div className="grid gap-4 md:grid-cols-4">
-               <Card>
-                 <CardContent className="pt-6">
-                   <div className="flex items-center justify-between">
-                     <div>
-                       <p className="text-sm text-muted-foreground">Revenue Today</p>
-                       {isLoading ? (
-                         <Skeleton className="h-8 w-24 mt-1" />
-                       ) : (
-                         <p className="text-2xl font-bold">${stats.revenueToday.toLocaleString()}</p>
-                       )}
+             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+               {statCards.map(({ label, note, value, Icon, tone }) => (
+                 <Card key={label}>
+                   <CardContent className="pt-6">
+                     <div className="flex items-center justify-between gap-2">
+                       <div>
+                         <p className="text-sm text-muted-foreground">{label}</p>
+                         {value === undefined ? (
+                           <Skeleton className="h-8 w-24 mt-1" />
+                         ) : (
+                           <p className="text-2xl font-bold">{value ?? "Couldn't load"}</p>
+                         )}
+                         <p className="text-xs text-muted-foreground">{note}</p>
+                       </div>
+                       <Icon className={`h-8 w-8 shrink-0 ${tone}`} />
                      </div>
-                     <DollarSign className="h-8 w-8 text-muted-foreground" />
-                   </div>
-                 </CardContent>
-               </Card>
-               <Card>
-                 <CardContent className="pt-6">
-                   <div className="flex items-center justify-between">
-                     <div>
-                       <p className="text-sm text-muted-foreground">Monthly Revenue</p>
-                       {isLoading ? (
-                         <Skeleton className="h-8 w-24 mt-1" />
-                       ) : (
-                         <p className="text-2xl font-bold">${stats.revenueThisMonth.toLocaleString()}</p>
-                       )}
-                     </div>
-                     <TrendingUp className="h-8 w-8 text-secondary-foreground" />
-                   </div>
-                 </CardContent>
-               </Card>
-               <Card>
-                 <CardContent className="pt-6">
-                   <div className="flex items-center justify-between">
-                     <div>
-                       <p className="text-sm text-muted-foreground">Active Subscriptions</p>
-                       {isLoading ? (
-                         <Skeleton className="h-8 w-24 mt-1" />
-                       ) : (
-                         <p className="text-2xl font-bold">{stats.activeSubscriptions}</p>
-                       )}
-                     </div>
-                     <CreditCard className="h-8 w-8 text-primary" />
-                   </div>
-                 </CardContent>
-               </Card>
-               <Card>
-                 <CardContent className="pt-6">
-                   <div className="flex items-center justify-between">
-                     <div>
-                       <p className="text-sm text-muted-foreground">Failed Payments</p>
-                       {isLoading ? (
-                         <Skeleton className="h-8 w-24 mt-1" />
-                       ) : (
-                         <p className="text-2xl font-bold">{stats.failedPayments}</p>
-                       )}
-                     </div>
-                     <AlertTriangle className="h-8 w-8 text-destructive" />
-                   </div>
-                 </CardContent>
-               </Card>
+                   </CardContent>
+                 </Card>
+               ))}
              </div>
- 
+
              {/* Search */}
              <div className="flex gap-4">
                <div className="relative flex-1 max-w-md">
@@ -181,7 +156,7 @@ import { Skeleton } from "@/components/ui/skeleton";
                <CardHeader>
                  <CardTitle>Recent Transactions</CardTitle>
                  <CardDescription>
-                   {isLoading ? "Loading..." : `${filteredTransactions.length} transactions`}
+                   {isLoading ? "Loading..." : `${filteredTransactions.length} shown, from the latest 100 register charges and 100 bills`}
                  </CardDescription>
                </CardHeader>
                <CardContent>
@@ -189,6 +164,8 @@ import { Skeleton } from "@/components/ui/skeleton";
                    <div className="flex items-center justify-center py-12">
                      <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
                    </div>
+                 ) : error ? (
+                   <LoadError what="transactions" />
                  ) : filteredTransactions.length === 0 ? (
                    <div className="text-center py-12 text-muted-foreground">
                      {searchQuery ? "No transactions match your search" : "No transactions found"}
@@ -212,7 +189,10 @@ import { Skeleton } from "@/components/ui/skeleton";
                            <TableCell className="font-medium">{tx.member_name}</TableCell>
                            <TableCell>{tx.type}</TableCell>
                            <TableCell className="font-medium">
-                             ${tx.amount.toLocaleString()}
+                             {money(tx.amount)}
+                             {tx.refunded > 0 && (
+                               <p className="text-xs font-normal text-muted-foreground">{money(tx.refunded)} refunded</p>
+                             )}
                            </TableCell>
                            <TableCell>{getStatusBadge(tx.status)}</TableCell>
                            <TableCell>{tx.date}</TableCell>

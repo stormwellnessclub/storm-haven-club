@@ -67,6 +67,13 @@ function chicagoMidnightUtcIso(dateStr: string): string {
   return new Date(naiveUtc.getTime() + offsetMs).toISOString();
 }
 
+/** UTC ISO string for club midnight at the start of a YYYY-MM-DD day, `addDays` later. */
+export function clubDayStart(dateStr: string, addDays = 0): string {
+  const d = new Date(`${dateStr}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + addDays);
+  return chicagoMidnightUtcIso(d.toISOString().slice(0, 10));
+}
+
 /** UTC ISO string for the start of "today" (Chicago midnight). */
 export function clubTodayStart(): string {
   return chicagoMidnightUtcIso(clubTodayDateStr());

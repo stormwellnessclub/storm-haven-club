@@ -29,7 +29,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { useFailedPayments, usePaymentStats, useMembersWithBillingFailures, useRetryInvoice, useSyncMemberStatus, useDeactivateMember, type FailedPayment, type MemberBillingFailure } from "@/hooks/usePaymentTracking";
+import { LoadError } from "@/components/admin/LoadError";
+import { TIER_OPTIONS as tiers } from "@/lib/paymentTracking";
+import { money } from "@/lib/revenueLedger";
+import { useFailedPayments, useFailedBillStats, useMembersWithBillingFailures, useRetryInvoice, useSyncMemberStatus, useDeactivateMember, type FailedPayment, type MemberBillingFailure } from "@/hooks/usePaymentTracking";
 import { DateRangePicker, type DateRange } from "@/components/admin/DateRangePicker";
 import { FailedPaymentDetailSheet } from "@/components/admin/FailedPaymentDetailSheet";
 import { useNavigate } from "react-router-dom";
@@ -52,9 +55,9 @@ export function FailedPaymentsTab() {
   const [detailSheetOpen, setDetailSheetOpen] = useState(false);
   const [deactivateTarget, setDeactivateTarget] = useState<MemberBillingFailure | null>(null);
 
-  const { data: payments, isLoading } = useFailedPayments(dateRange, filters);
-  const { data: stats } = usePaymentStats(dateRange);
-  const { data: billingFailures, isLoading: isLoadingBilling } = useMembersWithBillingFailures();
+  const { data: payments, isLoading, isError, refetch } = useFailedPayments(dateRange, filters);
+  const bills = useFailedBillStats(dateRange);
+  const { data: billingFailures, isLoading: isLoadingBilling, isError: isBillingError, refetch: refetchBilling } = useMembersWithBillingFailures();
   const retryInvoice = useRetryInvoice();
   const syncStatus = useSyncMemberStatus();
   const deactivateMember = useDeactivateMember();
@@ -108,12 +111,6 @@ export function FailedPaymentsTab() {
     { value: "do_not_honor", label: "Do Not Honor" },
   ];
 
-  const tiers = [
-    { value: "Soul", label: "Soul" },
-    { value: "Spirit", label: "Spirit" },
-    { value: "Aura", label: "Aura" },
-  ];
-
   const handleRowClick = (payment: FailedPayment) => {
     setSelectedPayment(payment);
     setDetailSheetOpen(true);
@@ -160,6 +157,8 @@ export function FailedPaymentsTab() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
+          ) : isBillingError ? (
+            <LoadError what="members with billing issues" onRetry={() => refetchBilling()} />
           ) : !billingFailures || billingFailures.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               No members with billing issues found
@@ -260,40 +259,29 @@ export function FailedPaymentsTab() {
       </Card>
 
       {/* Summary Cards */}
-      <div className="grid gap-4 md:grid-cols-5">
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Failed Attempts</p>
-            <p className="text-2xl font-bold">{stats?.failed.totalAttempts || 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total Amount</p>
-            <p className="text-2xl font-bold text-destructive">
-              ${(stats?.failed.totalAmount || 0).toLocaleString()}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Members Affected</p>
-            <p className="text-2xl font-bold">{stats?.failed.uniqueMembers || 0}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Avg Attempts</p>
-            <p className="text-2xl font-bold">{(stats?.failed.avgAttempts || 0).toFixed(1)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Top Decline</p>
-            <p className="text-lg font-bold truncate">{stats?.failed.mostCommonDecline || "N/A"}</p>
-          </CardContent>
-        </Card>
-      </div>
+      {bills.isError ? (
+        <LoadError what="failed payment totals" onRetry={() => bills.refetch()} />
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+          {[
+            { label: "Bills still unpaid", value: bills.data?.unpaid, tone: "" },
+            { label: "Amount still unpaid", value: bills.data && money(bills.data.unpaidAmount), tone: "text-destructive" },
+            { label: "Members affected", value: bills.data?.unpaidMembers, tone: "" },
+            { label: "Failed, then settled", value: bills.data?.recovered, tone: "text-green-600" },
+            { label: "Top decline reason", value: bills.data && (bills.data.topDecline?.replace(/_/g, " ") ?? "None"), tone: "truncate" },
+          ].map((c) => (
+            <Card key={c.label}>
+              <CardContent className="pt-6">
+                <p className="text-sm text-muted-foreground">{c.label}</p>
+                <p className={`text-2xl font-bold ${c.tone}`}>{c.value ?? "…"}</p>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+      <p className="text-sm text-muted-foreground">
+        Each bill is counted once for the dates below, however many times the card was tried. For everything owed, use Billing Arrears.
+      </p>
 
       {/* Filters */}
       <Card>
@@ -396,6 +384,8 @@ export function FailedPaymentsTab() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
+          ) : isError ? (
+            <LoadError what="failed payments" onRetry={() => refetch()} />
           ) : !payments || payments.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               No failed payment attempts recorded in this period
@@ -429,13 +419,13 @@ export function FailedPaymentsTab() {
                       </div>
                     </TableCell>
                     <TableCell className="font-medium">
-                      ${payment.amount.toLocaleString()}
+                      {money(payment.amount)}
                     </TableCell>
                     <TableCell>
                       <Badge
-                        variant={payment.status === "failed" ? "destructive" : "secondary"}
+                        variant={payment.status === "failed" && !payment.settled ? "destructive" : "secondary"}
                       >
-                        {payment.status}
+                        {payment.settled ? "settled since" : payment.status.replace(/_/g, " ")}
                       </Badge>
                     </TableCell>
                     <TableCell>

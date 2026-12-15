@@ -1,8 +1,37 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { addMonths, isBefore, isAfter, startOfDay, endOfDay } from "date-fns";
-import { extractTier, normalizeGender, getMonthlyPrice } from "@/lib/membershipPricing";
+import { addDays, format, startOfDay, endOfDay } from "date-fns";
 import type { DateRange } from "@/components/admin/DateRangePicker";
+import { fetchAllByIds, fetchAllRows } from "@/lib/fetchAllRows";
+import { clubTodayDateStr } from "@/lib/clubTime";
+import { fetchRevenueSummary, sumRows } from "@/lib/revenueLedger";
+import {
+  billDollars, cardStatusOn, chargeDollars, chargeMethodLabel, clubRange, duesDates, listPriceDues, paysYearly, summarizeBills,
+  type AttemptRow, type CardStatus,
+} from "@/lib/paymentTracking";
+
+const DAY_MS = 86_400_000;
+const inTier = (membershipType: string | null | undefined, tier?: string) =>
+  !tier || (membershipType ?? "").toLowerCase().includes(tier);
+const cardLabel = (m: { card_brand: string | null; card_last4: string | null }) =>
+  m.card_brand && m.card_last4 ? `${m.card_brand} •••• ${m.card_last4}` : "Card";
+
+/** When each member was sent an email of this type, oldest first. */
+async function emailTimes(emailType: string, memberIds: Array<string | null>): Promise<Map<string, number[]>> {
+  const rows = await fetchAllByIds<{ member_id: string; created_at: string }>(memberIds, (ids, from, to) =>
+    supabase.from("email_audit_log").select("id, member_id, created_at")
+      .eq("email_type", emailType).in("member_id", ids).order("created_at").order("id").range(from, to));
+  const byMember = new Map<string, number[]>();
+  for (const r of rows) byMember.set(r.member_id, [...(byMember.get(r.member_id) ?? []), new Date(r.created_at).getTime()]);
+  return byMember;
+}
+
+/** An email counts for a payment when it went out with it, not at any time in the past. */
+function emailedFor(times: Map<string, number[]>, memberId: string | null, eventAt: string | null, withinDays: number): boolean {
+  if (!memberId || !eventAt) return false;
+  const start = new Date(eventAt).getTime() - 5 * 60_000;
+  return (times.get(memberId) ?? []).some((t) => t >= start && t <= start + withinDays * DAY_MS);
+}
 
 export interface FailedPayment {
   id: string;
@@ -24,6 +53,8 @@ export interface FailedPayment {
   invoice_id: string | null;
   invoice_number: string | null;
   email_sent: boolean;
+  /** Paid or settled since this attempt. */
+  settled: boolean;
 }
 
 export interface UpcomingPayment {
@@ -32,13 +63,21 @@ export interface UpcomingPayment {
   member_email: string;
   membership_type: string;
   expected_amount: number;
-  next_billing_date: Date;
+  /** Club date, yyyy-MM-dd. */
+  next_billing_date: string;
+  pays_yearly: boolean;
+  card_status: CardStatus;
   card_brand: string | null;
   card_last4: string | null;
   card_exp_month: number | null;
   card_exp_year: number | null;
   is_founding_member: boolean;
-  risk_level: "high" | "medium" | "low";
+}
+
+export interface UpcomingPayments {
+  payments: UpcomingPayment[];
+  /** Members left out because no future billing date is saved for them. */
+  missingDate: number;
 }
 
 export interface SuccessfulPayment {
@@ -48,7 +87,9 @@ export interface SuccessfulPayment {
   member_name: string;
   member_email: string;
   description: string;
+  /** Dollars kept, after refunds. */
   amount: number;
+  refunded: number;
   payment_method: string;
   date: string;
   receipt_sent: boolean;
@@ -78,77 +119,33 @@ export function useFailedPayments(dateRange: DateRange, filters?: {
   return useQuery({
     queryKey: ["failed-payments", dateRange, filters],
     queryFn: async () => {
-      let query = supabase
-        .from("payment_attempts")
-        .select(`
-          id,
-          member_id,
-          amount,
-          currency,
-          status,
-          decline_code,
-          decline_reason,
-          failure_message,
-          failure_code,
-          attempt_number,
-          next_retry_at,
-          created_at,
-          failed_at,
-          invoice_id,
-          invoice_number,
-          members!inner (
-            first_name,
-            last_name,
-            email,
-            membership_type
-          )
-        `)
-        .in("status", ["failed", "requires_action", "pending"])
-        .order("created_at", { ascending: false });
+      const { from, before } = clubRange(dateRange);
+      const data = await fetchAllRows<any>((start, end) => {
+        let query = supabase
+          .from("payment_attempts")
+          .select(`
+            id, member_id, amount, currency, status, decline_code, decline_reason, failure_message, failure_code,
+            attempt_number, next_retry_at, created_at, failed_at, invoice_id, invoice_number, resolved_at, superseded_at,
+            members!inner (first_name, last_name, email, membership_type)
+          `)
+          .in("status", ["failed", "requires_action", "pending"]);
+        if (from) query = query.gte("created_at", from);
+        if (before) query = query.lt("created_at", before);
+        if (filters?.declineCode) query = query.eq("decline_code", filters.declineCode);
+        if (filters?.status) query = query.eq("status", filters.status);
+        return query.order("created_at", { ascending: false }).order("id").range(start, end);
+      });
 
-      if (dateRange.from) {
-        query = query.gte("created_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        query = query.lte("created_at", endOfDay(dateRange.to).toISOString());
-      }
-      if (filters?.declineCode) {
-        query = query.eq("decline_code", filters.declineCode);
-      }
-      if (filters?.status) {
-        query = query.eq("status", filters.status);
-      }
-      if (filters?.tier) {
-        query = query.eq("members.membership_type", filters.tier);
-      }
+      const rows = data.filter((pa) => inTier(pa.members.membership_type, filters?.tier));
+      const emails = await emailTimes("payment_failed", rows.map((pa) => pa.member_id));
 
-      const { data, error } = await query;
-      if (error) throw error;
-
-      // Check email audit log for payment_failed emails
-      const memberIds = [...new Set(data?.map(d => d.member_id).filter(Boolean))];
-      let emailsSent: Record<string, boolean> = {};
-      
-      if (memberIds.length > 0) {
-        const { data: emailData } = await supabase
-          .from("email_audit_log")
-          .select("member_id")
-          .eq("email_type", "payment_failed")
-          .in("member_id", memberIds);
-        
-        emailsSent = (emailData || []).reduce((acc, e) => {
-          if (e.member_id) acc[e.member_id] = true;
-          return acc;
-        }, {} as Record<string, boolean>);
-      }
-
-      const result: FailedPayment[] = (data || []).map((pa: any) => ({
+      const result: FailedPayment[] = rows.map((pa) => ({
         id: pa.id,
         member_id: pa.member_id,
         member_name: `${pa.members.first_name} ${pa.members.last_name}`,
         member_email: pa.members.email,
         membership_type: pa.members.membership_type,
-        amount: pa.amount,
+        amount: Number(pa.amount) || 0,
         currency: pa.currency || "usd",
         status: pa.status,
         decline_code: pa.decline_code,
@@ -161,7 +158,8 @@ export function useFailedPayments(dateRange: DateRange, filters?: {
         failed_at: pa.failed_at,
         invoice_id: pa.invoice_id,
         invoice_number: pa.invoice_number,
-        email_sent: pa.member_id ? !!emailsSent[pa.member_id] : false,
+        email_sent: emailedFor(emails, pa.member_id, pa.created_at, 30),
+        settled: !!(pa.resolved_at || pa.superseded_at),
       }));
 
       if (filters?.emailSent !== null && filters?.emailSent !== undefined) {
@@ -180,86 +178,54 @@ export function useUpcomingPayments(daysAhead: number = 30, filters?: {
 }) {
   return useQuery({
     queryKey: ["upcoming-payments", daysAhead, filters],
-    queryFn: async () => {
-      let query = supabase
-        .from("members")
-        .select("*")
-        .not("stripe_subscription_id", "is", null)
-        .eq("status", "active");
+    queryFn: async (): Promise<UpcomingPayments> => {
+      const members = await fetchAllRows<any>((start, end) => {
+        let query = supabase
+          .from("members")
+          .select("id, first_name, last_name, email, membership_type, gender, is_founding_member, billing_type, next_billing_date, card_brand, card_last4, card_exp_month, card_exp_year")
+          .not("stripe_subscription_id", "is", null)
+          .is("records_cancelled_at", null)
+          .in("status", ["active", "past_due"]);
+        if (filters?.foundingMemberOnly) query = query.eq("is_founding_member", true);
+        return query.order("id").range(start, end);
+      });
 
-      if (filters?.tier) {
-        query = query.eq("membership_type", filters.tier);
-      }
-      if (filters?.foundingMemberOnly) {
-        query = query.eq("is_founding_member", true);
-      }
+      const today = clubTodayDateStr();
+      const until = format(addDays(new Date(`${today}T12:00:00`), daysAhead), "yyyy-MM-dd");
+      const payments: UpcomingPayment[] = [];
+      let missingDate = 0;
 
-      const { data, error } = await query;
-      if (error) throw error;
-
-      const now = new Date();
-      const result: UpcomingPayment[] = [];
-
-      for (const member of data || []) {
-        // Calculate next billing date based on membership_start_date
-        const startDate = new Date(member.membership_start_date);
-        let nextBilling = new Date(startDate);
-        
-        while (isBefore(nextBilling, now)) {
-          nextBilling = addMonths(nextBilling, 1);
+      for (const m of members) {
+        if (!inTier(m.membership_type, filters?.tier)) continue;
+        if (!m.next_billing_date || m.next_billing_date < today) {
+          missingDate++;
+          continue;
         }
-
-        // Calculate expected amount using centralized pricing
-        const tier = extractTier(member.membership_type);
-        const gender = normalizeGender(member.gender);
-        const isFounding = member.is_founding_member || false;
-        
-        // Founding members paid annually — no monthly auto-pay
-        const expectedAmount = isFounding ? 0 : getMonthlyPrice(tier, gender);
-
-        // Determine risk level
-        let riskLevel: "high" | "medium" | "low" = "low";
-        if (member.card_exp_year && member.card_exp_month) {
-          const cardExpiry = new Date(member.card_exp_year, member.card_exp_month - 1);
-          if (isBefore(cardExpiry, now)) {
-            riskLevel = "high";
-          } else if (isBefore(cardExpiry, nextBilling)) {
-            riskLevel = "high";
-          } else if (isBefore(cardExpiry, addMonths(nextBilling, 1))) {
-            riskLevel = "medium";
-          }
-        } else if (!member.card_last4) {
-          riskLevel = "high";
+        for (const day of duesDates(m, today, until)) {
+          const status = cardStatusOn(m, today, day);
+          if (filters?.cardStatus === "expired" && status !== "expired" && status !== "missing") continue;
+          if (filters?.cardStatus === "expiring" && status !== "expiring") continue;
+          if (filters?.cardStatus === "valid" && status !== "valid") continue;
+          payments.push({
+            member_id: m.id,
+            member_name: `${m.first_name} ${m.last_name}`,
+            member_email: m.email,
+            membership_type: m.membership_type,
+            expected_amount: listPriceDues(m),
+            next_billing_date: day,
+            pays_yearly: paysYearly(m),
+            card_status: status,
+            card_brand: m.card_brand,
+            card_last4: m.card_last4,
+            card_exp_month: m.card_exp_month,
+            card_exp_year: m.card_exp_year,
+            is_founding_member: !!m.is_founding_member,
+          });
         }
-
-        // Apply card status filter
-        if (filters?.cardStatus) {
-          if (filters.cardStatus === "expired" && riskLevel !== "high") continue;
-          if (filters.cardStatus === "expiring" && riskLevel !== "medium") continue;
-          if (filters.cardStatus === "valid" && riskLevel !== "low") continue;
-        }
-
-        // Check if within date range
-        const daysUntil = Math.ceil((nextBilling.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
-        if (daysUntil > daysAhead) continue;
-
-        result.push({
-          member_id: member.id,
-          member_name: `${member.first_name} ${member.last_name}`,
-          member_email: member.email,
-          membership_type: member.membership_type,
-          expected_amount: expectedAmount,
-          next_billing_date: nextBilling,
-          card_brand: member.card_brand,
-          card_last4: member.card_last4,
-          card_exp_month: member.card_exp_month,
-          card_exp_year: member.card_exp_year,
-          is_founding_member: member.is_founding_member || false,
-          risk_level: riskLevel,
-        });
       }
 
-      return result.sort((a, b) => a.next_billing_date.getTime() - b.next_billing_date.getTime());
+      payments.sort((a, b) => a.next_billing_date.localeCompare(b.next_billing_date));
+      return { payments, missingDate };
     },
   });
 }
@@ -272,142 +238,72 @@ export function useSuccessfulPayments(dateRange: DateRange, filters?: {
   return useQuery({
     queryKey: ["successful-payments", dateRange, filters],
     queryFn: async () => {
-      const results: SuccessfulPayment[] = [];
+      const { from, before } = clubRange(dateRange);
+      const memberFields = "members (first_name, last_name, email, membership_type, card_brand, card_last4, is_founding_member)";
 
-      // Fetch manual charges
-      let manualQuery = supabase
-        .from("manual_charges")
-        .select(`
-          id,
-          member_id,
-          amount,
-          description,
-          created_at,
-          stripe_payment_intent_id,
-          members (
-            first_name,
-            last_name,
-            email,
-            membership_type,
-            card_brand,
-            card_last4,
-            is_founding_member
-          )
-        `)
-        .eq("status", "succeeded")
-        .order("created_at", { ascending: false });
+      const [charges, bills] = await Promise.all([
+        fetchAllRows<any>((start, end) => {
+          let query = supabase
+            .from("manual_charges")
+            .select(`id, member_id, amount, status, metadata, description, created_at, stripe_payment_intent_id, ${memberFields}`)
+            .in("status", ["succeeded", "refunded", "partially_refunded"]);
+          if (from) query = query.gte("created_at", from);
+          if (before) query = query.lt("created_at", before);
+          return query.order("created_at", { ascending: false }).order("id").range(start, end);
+        }),
+        fetchAllRows<any>((start, end) => {
+          let query = supabase
+            .from("payment_attempts")
+            .select(`id, member_id, amount, status, metadata, succeeded_at, invoice_number, stripe_payment_intent_id, ${memberFields}`)
+            .eq("status", "succeeded");
+          if (from) query = query.gte("succeeded_at", from);
+          if (before) query = query.lt("succeeded_at", before);
+          return query.order("succeeded_at", { ascending: false }).order("id").range(start, end);
+        }),
+      ]);
 
-      if (dateRange.from) {
-        manualQuery = manualQuery.gte("created_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        manualQuery = manualQuery.lte("created_at", endOfDay(dateRange.to).toISOString());
-      }
+      const keep = (member: any) =>
+        !!member && inTier(member.membership_type, filters?.tier) && (!filters?.foundingMemberOnly || member.is_founding_member);
+      const listedCharges = filters?.paymentType === "Subscription" ? [] : charges.filter((c) => keep(c.members));
+      const listedBills = filters?.paymentType === "Manual Charge" ? [] : bills.filter((b) => keep(b.members));
+      const receipts = await emailTimes("charge_confirmation", [...listedCharges, ...listedBills].map((r) => r.member_id));
 
-      const { data: manualData } = await manualQuery;
-
-      // Fetch successful payment attempts
-      let paQuery = supabase
-        .from("payment_attempts")
-        .select(`
-          id,
-          member_id,
-          amount,
-          succeeded_at,
-          invoice_number,
-          members (
-            first_name,
-            last_name,
-            email,
-            membership_type,
-            card_brand,
-            card_last4,
-            is_founding_member
-          )
-        `)
-        .eq("status", "succeeded")
-        .order("succeeded_at", { ascending: false });
-
-      if (dateRange.from) {
-        paQuery = paQuery.gte("succeeded_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        paQuery = paQuery.lte("succeeded_at", endOfDay(dateRange.to).toISOString());
-      }
-
-      const { data: paData } = await paQuery;
-
-      // Check email audit log for receipts
-      const memberIds = [
-        ...(manualData || []).map(d => d.member_id),
-        ...(paData || []).map(d => d.member_id),
-      ].filter(Boolean);
-
-      let receiptsSent: Record<string, boolean> = {};
-      if (memberIds.length > 0) {
-        const { data: emailData } = await supabase
-          .from("email_audit_log")
-          .select("member_id")
-          .eq("email_type", "charge_confirmation")
-          .in("member_id", memberIds);
-        
-        receiptsSent = (emailData || []).reduce((acc, e) => {
-          if (e.member_id) acc[e.member_id] = true;
-          return acc;
-        }, {} as Record<string, boolean>);
-      }
-
-      // Process manual charges
-      for (const mc of manualData || []) {
-        const member = mc.members as any;
-        if (!member) continue;
-
-        if (filters?.tier && member.membership_type !== filters.tier) continue;
-        if (filters?.foundingMemberOnly && !member.is_founding_member) continue;
-        if (filters?.paymentType && filters.paymentType !== "Manual Charge") continue;
-
-        results.push({
-          id: mc.id,
-          source: "manual_charge",
-          member_id: mc.member_id,
-          member_name: `${member.first_name} ${member.last_name}`,
-          member_email: member.email,
-          description: mc.description,
-          amount: mc.amount,
-          payment_method: member.card_brand && member.card_last4 
-            ? `${member.card_brand} •••• ${member.card_last4}`
-            : "Card",
-          date: mc.created_at,
-          receipt_sent: mc.member_id ? !!receiptsSent[mc.member_id] : false,
-          stripe_id: mc.stripe_payment_intent_id,
-        });
-      }
-
-      // Process payment attempts
-      for (const pa of paData || []) {
-        const member = pa.members as any;
-        if (!member) continue;
-
-        if (filters?.tier && member.membership_type !== filters.tier) continue;
-        if (filters?.foundingMemberOnly && !member.is_founding_member) continue;
-        if (filters?.paymentType && filters.paymentType !== "Subscription") continue;
-
-        results.push({
-          id: pa.id,
-          source: "payment_attempt",
-          member_id: pa.member_id,
-          member_name: `${member.first_name} ${member.last_name}`,
-          member_email: member.email,
-          description: pa.invoice_number ? `Invoice ${pa.invoice_number}` : "Subscription Payment",
-          amount: pa.amount,
-          payment_method: member.card_brand && member.card_last4 
-            ? `${member.card_brand} •••• ${member.card_last4}`
-            : "Card",
-          date: pa.succeeded_at || "",
-          receipt_sent: pa.member_id ? !!receiptsSent[pa.member_id] : false,
-          stripe_id: null,
-        });
-      }
+      const results: SuccessfulPayment[] = [
+        ...listedCharges.map((c): SuccessfulPayment => {
+          const { net, refunded } = chargeDollars(c);
+          return {
+            id: c.id,
+            source: "manual_charge",
+            member_id: c.member_id,
+            member_name: `${c.members.first_name} ${c.members.last_name}`,
+            member_email: c.members.email,
+            description: c.description,
+            amount: net,
+            refunded,
+            payment_method: chargeMethodLabel(c.description, cardLabel(c.members)),
+            date: c.created_at,
+            receipt_sent: emailedFor(receipts, c.member_id, c.created_at, 1),
+            stripe_id: c.stripe_payment_intent_id,
+          };
+        }),
+        ...listedBills.map((b): SuccessfulPayment => {
+          const { net, refunded } = billDollars(b);
+          return {
+            id: b.id,
+            source: "payment_attempt",
+            member_id: b.member_id,
+            member_name: `${b.members.first_name} ${b.members.last_name}`,
+            member_email: b.members.email,
+            description: b.invoice_number ? `Invoice ${b.invoice_number}` : "Subscription Payment",
+            amount: net,
+            refunded,
+            payment_method: cardLabel(b.members),
+            date: b.succeeded_at,
+            receipt_sent: emailedFor(receipts, b.member_id, b.succeeded_at, 1),
+            stripe_id: b.stripe_payment_intent_id,
+          };
+        }),
+      ];
 
       return results.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     },
@@ -548,90 +444,35 @@ export function useDeactivateMember() {
   });
 }
 
-export function usePaymentStats(dateRange: DateRange) {
+/** Failed bills in the period, each counted once however many times the card was tried. */
+export function useFailedBillStats(dateRange: DateRange) {
   return useQuery({
-    queryKey: ["payment-stats", dateRange],
+    queryKey: ["failed-bill-stats", dateRange],
     queryFn: async () => {
-      // Failed payments stats
-      let failedQuery = supabase
-        .from("payment_attempts")
-        .select("id, amount, member_id, decline_code")
-        .in("status", ["failed", "requires_action"]);
+      const { from, before } = clubRange(dateRange);
+      const attempts = await fetchAllRows<AttemptRow>((start, end) => {
+        let query = supabase
+          .from("payment_attempts")
+          .select("id, amount, status, member_id, created_at, invoice_id, stripe_invoice_id, decline_code, attempt_number, resolved_at, superseded_at, metadata")
+          .not("member_id", "is", null)
+          .in("status", ["failed", "requires_action", "succeeded"]);
+        if (from) query = query.gte("created_at", from);
+        if (before) query = query.lt("created_at", before);
+        return query.order("created_at").order("id").range(start, end);
+      });
+      return summarizeBills(attempts);
+    },
+  });
+}
 
-      if (dateRange.from) {
-        failedQuery = failedQuery.gte("created_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        failedQuery = failedQuery.lte("created_at", endOfDay(dateRange.to).toISOString());
-      }
-
-      const { data: failedData } = await failedQuery;
-
-      const totalFailedAttempts = failedData?.length || 0;
-      const totalFailedAmount = failedData?.reduce((sum, p) => sum + p.amount, 0) || 0;
-      const uniqueMembersAffected = new Set(failedData?.map(p => p.member_id).filter(Boolean)).size;
-      const avgAttemptsPerMember = uniqueMembersAffected > 0 ? totalFailedAttempts / uniqueMembersAffected : 0;
-      
-      // Most common decline reason
-      const declineCounts = (failedData || []).reduce((acc, p) => {
-        if (p.decline_code) {
-          acc[p.decline_code] = (acc[p.decline_code] || 0) + 1;
-        }
-        return acc;
-      }, {} as Record<string, number>);
-      
-      const mostCommonDecline = Object.entries(declineCounts)
-        .sort((a, b) => b[1] - a[1])[0]?.[0] || "N/A";
-
-      // Successful payments stats
-      let successQuery = supabase
-        .from("payment_attempts")
-        .select("id, amount")
-        .eq("status", "succeeded");
-
-      if (dateRange.from) {
-        successQuery = successQuery.gte("succeeded_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        successQuery = successQuery.lte("succeeded_at", endOfDay(dateRange.to).toISOString());
-      }
-
-      const { data: successData } = await successQuery;
-
-      let manualSuccessQuery = supabase
-        .from("manual_charges")
-        .select("id, amount")
-        .eq("status", "succeeded");
-
-      if (dateRange.from) {
-        manualSuccessQuery = manualSuccessQuery.gte("created_at", startOfDay(dateRange.from).toISOString());
-      }
-      if (dateRange.to) {
-        manualSuccessQuery = manualSuccessQuery.lte("created_at", endOfDay(dateRange.to).toISOString());
-      }
-
-      const { data: manualSuccessData } = await manualSuccessQuery;
-
-      const totalCollected = 
-        (successData?.reduce((sum, p) => sum + p.amount, 0) || 0) +
-        (manualSuccessData?.reduce((sum, p) => sum + p.amount, 0) || 0);
-      const transactionCount = (successData?.length || 0) + (manualSuccessData?.length || 0);
-      const averageTransaction = transactionCount > 0 ? totalCollected / transactionCount : 0;
-
-      return {
-        failed: {
-          totalAttempts: totalFailedAttempts,
-          totalAmount: totalFailedAmount,
-          uniqueMembers: uniqueMembersAffected,
-          avgAttempts: avgAttemptsPerMember,
-          mostCommonDecline,
-        },
-        success: {
-          totalCollected,
-          transactionCount,
-          averageTransaction,
-        },
-      };
+/** Everything the club collected, from the revenue ledger: all sales, after refunds. */
+export function useCollectedTotal(dateRange: DateRange) {
+  return useQuery({
+    queryKey: ["collected-total", dateRange],
+    queryFn: async () => {
+      const start = dateRange.from ?? new Date(2025, 0, 1);
+      const end = dateRange.to ?? new Date(`${clubTodayDateStr()}T12:00:00`);
+      return sumRows(await fetchRevenueSummary(start, end)).gross;
     },
   });
 }

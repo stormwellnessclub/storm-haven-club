@@ -21,7 +21,10 @@ import {
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { useSuccessfulPayments, usePaymentStats } from "@/hooks/usePaymentTracking";
+import { LoadError } from "@/components/admin/LoadError";
+import { useSuccessfulPayments, useCollectedTotal } from "@/hooks/usePaymentTracking";
+import { TIER_OPTIONS as tiers } from "@/lib/paymentTracking";
+import { money } from "@/lib/revenueLedger";
 import { DateRangePicker, type DateRange } from "@/components/admin/DateRangePicker";
 import { useNavigate } from "react-router-dom";
 
@@ -37,18 +40,13 @@ export function SuccessfulPaymentsTab() {
     foundingMemberOnly?: boolean;
   }>({});
 
-  const { data: payments, isLoading } = useSuccessfulPayments(dateRange, filters);
-  const { data: stats } = usePaymentStats(dateRange);
+  const { data: payments, isLoading, isError, refetch } = useSuccessfulPayments(dateRange, filters);
+  const collected = useCollectedTotal(dateRange);
+  const listedTotal = payments?.reduce((sum, p) => sum + p.amount, 0) ?? 0;
 
   const paymentTypes = [
     { value: "Manual Charge", label: "Manual Charge" },
     { value: "Subscription", label: "Subscription" },
-  ];
-
-  const tiers = [
-    { value: "Soul", label: "Soul" },
-    { value: "Spirit", label: "Spirit" },
-    { value: "Aura", label: "Aura" },
   ];
 
   return (
@@ -57,24 +55,29 @@ export function SuccessfulPaymentsTab() {
       <div className="grid gap-4 md:grid-cols-3">
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Total Collected</p>
+            <p className="text-sm text-muted-foreground">Collected, whole club</p>
             <p className="text-2xl font-bold text-green-600">
-              ${(stats?.success.totalCollected || 0).toLocaleString()}
+              {collected.isError ? "Couldn't load" : collected.data === undefined ? "…" : money(collected.data)}
+            </p>
+            <p className="text-xs text-muted-foreground">
+              Every sale after refunds, including tax, card fees and tips. Not changed by the filters below.
             </p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Transactions</p>
-            <p className="text-2xl font-bold">{stats?.success.transactionCount || 0}</p>
+            <p className="text-sm text-muted-foreground">Member payments listed</p>
+            <p className="text-2xl font-bold">{payments ? payments.length : "—"}</p>
+            <p className="text-xs text-muted-foreground">Bills and register charges linked to a member</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Avg Transaction</p>
+            <p className="text-sm text-muted-foreground">Average listed payment</p>
             <p className="text-2xl font-bold">
-              ${(stats?.success.averageTransaction || 0).toFixed(0)}
+              {payments?.length ? money(listedTotal / payments.length) : "—"}
             </p>
+            <p className="text-xs text-muted-foreground">After refunds</p>
           </CardContent>
         </Card>
       </div>
@@ -156,6 +159,8 @@ export function SuccessfulPaymentsTab() {
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
             </div>
+          ) : isError ? (
+            <LoadError what="payments" onRetry={() => refetch()} />
           ) : !payments || payments.length === 0 ? (
             <div className="text-center py-12 text-muted-foreground">
               No successful payments in this period
@@ -184,7 +189,10 @@ export function SuccessfulPaymentsTab() {
                     </TableCell>
                     <TableCell>{payment.description}</TableCell>
                     <TableCell className="font-medium text-green-600">
-                      ${payment.amount.toLocaleString()}
+                      {money(payment.amount)}
+                      {payment.refunded > 0 && (
+                        <p className="text-xs font-normal text-muted-foreground">{money(payment.refunded)} refunded</p>
+                      )}
                     </TableCell>
                     <TableCell className="text-muted-foreground">
                       {payment.payment_method}
