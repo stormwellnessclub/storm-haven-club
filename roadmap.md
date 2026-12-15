@@ -319,3 +319,5 @@
 - [ ] Reels: stopped by the owner on Dec 15 ("Stop the reels"); two unreviewed renders kept in Files under blueprint-story/work/reels. Resume only if she asks.
 - [x] Four-chapter story on the event page, wording and reservations untouched; phone and desktop check.
 - [x] Flyers and page screenshots saved to Files in the "Blueprint story" collection; nothing sent or scheduled.
+- [x] Dec 15: page notes/captions and chapter labels removed; vision board opens the page; newer images in swipe rows (in preview, awaiting publish).
+- [ ] Owner to decide: remove "Chapter" labels and "Visual inspiration" from flyers and the two reels.

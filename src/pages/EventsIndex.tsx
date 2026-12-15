@@ -91,7 +91,7 @@ export default function EventsIndex() {
   const isSociety = (e: EventDetailRecord) => !!e.slug?.startsWith("higher-self-society-");
   // Voting was retired; hide legacy vote wording on older records.
   const noVote = (t?: string | null) => (t && /vot/i.test(t) ? null : t);
-  const imageFor = (e: EventDetailRecord) => isBlueprint(e) ? blueprintImagery.nextChapter.url : e.image_url || (isSociety(e) ? societyImg.url : supperClubImage.url);
+  const imageFor = (e: EventDetailRecord) => isBlueprint(e) ? blueprintImagery.visionBoard.url : e.image_url || (isSociety(e) ? societyImg.url : supperClubImage.url);
 
   const eventLd = (events ?? []).map((e) =>
     buildEventLd({
@@ -200,12 +200,12 @@ export default function EventsIndex() {
               <button
                 type="button"
                 onClick={() => openEvent(featured)}
-                className={`group relative ${isBlueprint(featured) ? "aspect-square" : "aspect-[16/10] lg:aspect-auto lg:min-h-[28rem]"} overflow-hidden`}
+                className={`group relative ${isBlueprint(featured) ? "aspect-[4/5]" : "aspect-[16/10] lg:aspect-auto lg:min-h-[28rem]"} overflow-hidden`}
                 aria-label={`View ${featured.title}`}
               >
                 <img
                   src={imageFor(featured)}
-                  alt={isBlueprint(featured) ? "My next chapter is softer, richer, and aligned. Visual inspiration for The 2027 Blueprint." : featured.title}
+                  alt={isBlueprint(featured) ? "The 2027 Blueprint, Friday, December 18, 5:30 to 7:30 PM, Storm Wellness Club." : featured.title}
                   onError={(ev) => { ev.currentTarget.src = societyImg.url; }}
                   className={`absolute inset-0 h-full w-full ${isBlueprint(featured) ? "object-contain" : "object-cover transition-transform duration-700 group-hover:scale-[1.03]"}`}
                 />

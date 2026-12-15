@@ -8,7 +8,7 @@ export const BLUEPRINT_EVENT: EventDetailRecord = {
   starts_at: "2026-12-18T22:30:00Z", duration_minutes: 120,
   venue: "Storm Wellness Club", status: "on_sale", members_only: false,
   eligibility: "public", is_included: false, is_ritual: false,
-  member_price_cents: 7000, non_member_price_cents: 9500, image_url: blueprintImagery.nextChapter.url,
+  member_price_cents: 7000, non_member_price_cents: 9500, image_url: blueprintImagery.visionBoard.url,
 };
 export function eventEndTime(event: EventDetailRecord): number {
   return new Date(event.starts_at).getTime() + (event.duration_minutes ?? 120) * 60_000;

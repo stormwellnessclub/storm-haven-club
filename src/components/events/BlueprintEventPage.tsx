@@ -10,9 +10,9 @@ import type { EventDetailRecord } from "./EventDetailView";
 import { blueprintCopy as copy } from "./blueprintCopy";
 import { eventEndTime } from "@/lib/blueprintEvent";
 import { addToCalendarUrl } from "@/lib/rituals";
-import { blueprintImagery, blueprintChapters } from "@/lib/blueprintImagery";
+import { blueprintImagery, blueprintGroups } from "@/lib/blueprintImagery";
 
-const shareImage = blueprintImagery.nextChapter;
+const shareImage = blueprintImagery.visionBoard;
 
 const TZ = "America/Detroit";
 const eyebrow = "text-[10px] sm:text-xs uppercase tracking-[0.24em]";
@@ -44,6 +44,9 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
     return () => { hero.disconnect(); booking.disconnect(); clearTimeout(timer); };
   }, [end]);
   const reserve = (className = "") => <Button disabled={!canBuy} size="lg" className={`rounded-none h-12 px-7 shadow-none ${className}`} onClick={() => setBuyOpen(true)}>Reserve your place</Button>;
+  const gallery = (images: readonly { url: string; alt: string }[], eager = false) => <div data-testid="blueprint-gallery" className={`flex gap-3 md:gap-7 items-start overflow-x-auto snap-x snap-mandatory -mx-6 px-6 md:mx-0 md:px-0 md:overflow-visible ${images.length === 1 ? "justify-center" : "md:grid md:grid-cols-2"}`}>
+    {images.map((image) => <img key={image.url} src={image.url} alt={image.alt} loading={eager ? "eager" : "lazy"} className={`snap-center shrink-0 h-auto ${images.length === 1 ? "w-full max-w-md" : "w-[80%] md:w-full"}`} />)}
+  </div>;
   const paragraphs = (items: readonly string[]) => items.map(p => <p key={p} className={body}>{p}</p>);
   const faq = [
     ["Do I need to be a Storm Wellness Club member?", "No. The 2027 Blueprint is open to members and nonmembers. You do not need to apply for membership or create an account to reserve your place. Members can sign in for their own member-priced reservation."],
@@ -58,7 +61,7 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
   return <div className="blueprint-page bg-blueprint-paper text-blueprint-ink min-h-screen">
     <SEOHead title="The 2027 Blueprint | Vision Board Night at Storm Wellness Club"
       description="Join Storm Wellness Club in Livonia on December 18 for The 2027 Blueprint, an evening of personalized vision boarding, guided reflection, behavioral psychology and collective growth."
-      path={`/events/${event.slug}`} image={shareImage.url} imageAlt="My next chapter is softer, richer, and aligned. Inspiration for The 2027 Blueprint."
+      path={`/events/${event.slug}`} image={shareImage.url} imageAlt="The 2027 Blueprint, Friday, December 18, 5:30 to 7:30 PM, Storm Wellness Club."
       jsonLd={{ "@context": "https://schema.org", "@type": "Event", name: event.title, description: copy.hero,
         startDate: event.starts_at, endDate: new Date(end).toISOString(),
         eventStatus: "https://schema.org/EventScheduled", eventAttendanceMode: "https://schema.org/OfflineEventAttendanceMode",
@@ -70,7 +73,7 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
     <main>
       <section ref={heroRef} className="pt-24 md:pt-28 border-b border-blueprint-line" aria-label="The 2027 Blueprint invitation">
         <div className="max-w-[1440px] mx-auto grid lg:grid-cols-[1.15fr_0.85fr]">
-          <div className="px-6 md:px-14 lg:px-20 pt-5 pb-10 md:py-12 lg:py-16 flex flex-col justify-center">
+          <div className="order-2 lg:order-1 px-6 md:px-14 lg:px-20 pt-7 pb-10 md:py-12 lg:py-16 flex flex-col justify-center">
             <Link to="/events" className={`${eyebrow} mb-7 text-blueprint-soft underline underline-offset-4 w-fit`}>All events</Link>
             <p className={`${eyebrow} mb-4`}>THE 2027 BLUEPRINT</p>
             <h1 className="font-serif text-[3.4rem] sm:text-7xl lg:text-[6.5rem] leading-[0.98] italic tracking-tight">Design your year.</h1>
@@ -85,43 +88,32 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
             {loadError && <p className="text-sm mt-3" role="alert">We couldn't confirm current availability. Please refresh before reserving.</p>}
             {!open && <p className="text-sm mt-3">{ended ? "This evening has ended." : "Reservations are not currently open."}</p>}
           </div>
-          <figure className="px-6 pb-8 lg:px-0 lg:pb-0 flex flex-col justify-center lg:border-l border-blueprint-line">
-            <img src={blueprintImagery.nextChapter.url} alt="My next chapter is softer, richer, and aligned." className="w-full aspect-square object-contain" />
-            <figcaption className="text-[10px] tracking-wide text-blueprint-soft py-3 lg:px-6">A thought for your next chapter. Visual inspiration.</figcaption>
-          </figure>
+          <div className="order-1 lg:order-2 lg:border-l border-blueprint-line flex items-center">
+            <img src={blueprintImagery.visionBoard.url} alt="A vision board of inspiration images around a card reading The 2027 Blueprint, Friday, December 18, 5:30 to 7:30 PM, Storm Wellness Club, Reserve your place." className="w-full h-auto" data-testid="blueprint-vision-board" />
+          </div>
         </div>
       </section>
       <section className="px-6 md:px-14 py-14 md:py-20 max-w-[1200px] mx-auto grid md:grid-cols-[0.95fr_1.05fr] gap-8 md:gap-16" aria-labelledby="blueprint-intention">
         <h2 id="blueprint-intention" className={`${heading} max-w-md`}>An evening dedicated to the woman you are becoming.</h2>
         <div className="space-y-5">{paragraphs(copy.intention)}</div>
       </section>
+      <section className="max-w-[1000px] mx-auto px-6 md:px-14 pb-14 md:pb-20" aria-label="Inspiration">{gallery(blueprintGroups.afterIntro)}</section>
       <section className="bg-blueprint-ink text-blueprint-paper px-6 md:px-14 py-14 md:py-20" aria-labelledby="blueprint-psychology">
         <div className="max-w-[1090px] mx-auto grid md:grid-cols-[0.95fr_1.05fr] gap-9 md:gap-16">
           <h2 id="blueprint-psychology" className={`${heading} italic max-w-sm`}>From envisioning to becoming.</h2>
           <div className="space-y-5">{paragraphs(copy.psychology)}</div>
         </div>
       </section>
+      <section className="max-w-[1000px] mx-auto px-6 md:px-14 pt-14 md:pt-20" aria-label="Inspiration">{gallery(blueprintGroups.midPage)}</section>
       <section className="max-w-[1280px] mx-auto px-6 md:px-14 py-14 md:py-20" aria-labelledby="blueprint-evening">
         <h2 id="blueprint-evening" className={`${heading} mb-9 md:mb-12`}>Your evening at Storm</h2>
         <div className="grid md:grid-cols-[0.95fr_1.05fr] gap-9 md:gap-14 items-start">
-          <figure className="md:sticky md:top-28">
-            <img src={blueprintImagery.creativeTable.url} alt="Creative-table inspiration: women making vision boards with magazines, flowers and coffee." className="w-full h-auto" loading="lazy" />
-            <figcaption className="text-[10px] tracking-wide mt-3 text-blueprint-soft">Creative-table inspiration. Not a photograph of a Storm event.</figcaption>
-          </figure>
+          <div className="md:sticky md:top-28">{gallery(blueprintGroups.evening)}</div>
           <div>{copy.experiences.map(([title, text], i) => <article key={title} className="border-t border-blueprint-line py-5 md:py-6 grid grid-cols-[1.5rem_1fr] gap-4">
             <span className="text-[10px] text-blueprint-soft pt-2">0{i + 1}</span>
             <div><h3 className="font-serif text-2xl md:text-3xl mb-2">{title}</h3><p className={body}>{text}</p></div>
           </article>)}<p className="font-serif text-2xl border-t border-blueprint-line pt-6">All vision board materials are included in your reservation.</p></div>
         </div>
-      </section>
-      <section className="max-w-[1280px] mx-auto px-6 md:px-14 pb-14 md:pb-20" aria-label="Inspiration for your next chapter">
-        {blueprintChapters.map((chapter) => <div key={chapter.label} className="border-t border-blueprint-line py-8 md:py-12 grid md:grid-cols-[9rem_1fr] gap-5 md:gap-10" data-testid="blueprint-chapter">
-          <p className={eyebrow}>{chapter.label}</p>
-          <div className={`grid gap-4 md:gap-7 items-start ${chapter.images.length === 1 ? "max-w-md" : chapter.images.length === 2 ? "grid-cols-2 max-w-3xl" : "grid-cols-2 md:grid-cols-3"}`}>
-            {chapter.images.map((image, i) => <img key={image.url} src={image.url} alt={image.alt} loading="lazy" className={`w-full h-auto ${i % 2 ? "md:mt-12" : ""} ${chapter.images.length === 3 && i === 0 ? "col-span-2 md:col-span-1" : ""}`} />)}
-          </div>
-        </div>)}
-        <p className="text-[10px] tracking-wide text-blueprint-soft border-t border-blueprint-line pt-4">Visual inspiration for your next chapter. Not photographs of a Storm event, and not a promise of an outcome.</p>
       </section>
       <section className="bg-blueprint-letter px-6 md:px-14 py-14 md:py-20 border-y border-blueprint-line" aria-labelledby="blueprint-founder">
         <div className="max-w-[740px] mx-auto">
@@ -140,9 +132,10 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
         <h2 id="blueprint-questions" className="font-serif text-3xl md:text-4xl mb-6">Before the evening</h2>
         {faq.map(([q,a]) => <details key={q} className="border-t border-blueprint-line py-4 group"><summary className="text-sm cursor-pointer leading-relaxed">{q}</summary><p className={`${body} max-w-3xl pt-3 text-blueprint-soft`}>{a}</p></details>)}
       </section>
+      <section className="px-6 md:px-14 pb-14 md:pb-20" aria-label="Inspiration">{gallery(blueprintGroups.beforeReserve)}</section>
       <section ref={bookingRef} id="reserve" className="bg-blueprint-ink text-blueprint-paper px-6 md:px-14 py-14 md:py-20 scroll-mt-24" aria-labelledby="blueprint-reserve">
         <div className="max-w-[1090px] mx-auto grid md:grid-cols-2 gap-8 md:gap-16">
-          <div><p className={`${eyebrow} mb-5`}>The 2027 Blueprint</p><h2 id="blueprint-reserve" className={`${heading} italic`}>Design your year.</h2><p className="text-sm mt-6">{date}</p><p className="text-sm mt-2">{time} Michigan time</p><p className="text-sm mt-2">Storm Wellness Club | Livonia, Michigan</p><p className="text-xs mt-5">Open to members and nonmembers.</p><figure className="mt-7 max-w-sm"><img src={blueprintImagery.visionBoard.url} alt="A vision board of inspiration images around a card reading The 2027 Blueprint, Friday, December 18, 5:30 to 7:30 PM, Storm Wellness Club, Reserve your place." loading="lazy" className="w-full h-auto" data-testid="blueprint-vision-board" /><figcaption className="text-[10px] mt-3">Visual inspiration for your next chapter.</figcaption></figure></div>
+          <div><p className={`${eyebrow} mb-5`}>The 2027 Blueprint</p><h2 id="blueprint-reserve" className={`${heading} italic`}>Design your year.</h2><p className="text-sm mt-6">{date}</p><p className="text-sm mt-2">{time} Michigan time</p><p className="text-sm mt-2">Storm Wellness Club | Livonia, Michigan</p><p className="text-xs mt-5">Open to members and nonmembers.</p></div>
           <div className="flex flex-col justify-center"><p className="text-base mb-5 font-medium">{prices}</p><p className={`${body} mb-7`}>All vision board materials are included in your reservation.</p>{reserve("bg-blueprint-paper text-blueprint-ink hover:bg-blueprint-paper/90 w-full")}
             <a className="text-xs underline underline-offset-4 mt-5 w-fit" href={addToCalendarUrl(event)} target="_blank" rel="noreferrer">Add to calendar</a>
           </div>
