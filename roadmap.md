@@ -371,3 +371,8 @@
 - [ ] Send reminders only after owner approves the wording
 - [ ] Guest form message to the 12 reserved guests still waits on owner's answer; form cut-off stays Thu Dec 17 8 PM unless she changes it
 - [x] Real preview of the guest form email saved to Files and shown to owner
+
+## Continuous follow-up for unfinished purchases (December 16)
+- [x] Event reservations: every unfinished reservation is recorded and gets one automatic email + text an hour later; built and switched off
+- [ ] Switch event reminders on once owner approves the wording (preview in Files: blueprint-reminders)
+- [ ] Owner decides whether to add the same automatic follow-up to: online spa bookings, gift cards, Aella Sculpt, membership applications (today staff press Send), and texts for class passes (email only today)

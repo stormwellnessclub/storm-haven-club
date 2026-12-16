@@ -3078,6 +3078,89 @@ export type Database = {
           },
         ]
       }
+      event_checkout_reminder_settings: {
+        Row: {
+          delay_minutes: number
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          delay_minutes?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          delay_minutes?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      event_checkout_reminders: {
+        Row: {
+          created_at: string
+          due_at: string
+          email: string
+          email_sent_at: string | null
+          event_id: string
+          id: string
+          processed_at: string | null
+          skip_reason: string | null
+          sms_sent_at: string | null
+          started_at: string
+          status: string
+          ticket_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_at: string
+          email: string
+          email_sent_at?: string | null
+          event_id: string
+          id?: string
+          processed_at?: string | null
+          skip_reason?: string | null
+          sms_sent_at?: string | null
+          started_at?: string
+          status?: string
+          ticket_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          due_at?: string
+          email?: string
+          email_sent_at?: string | null
+          event_id?: string
+          id?: string
+          processed_at?: string | null
+          skip_reason?: string | null
+          sms_sent_at?: string | null
+          started_at?: string
+          status?: string
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_checkout_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_checkout_reminders_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "event_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_documents: {
         Row: {
           accepted_at: string | null
@@ -18831,6 +18914,10 @@ export type Database = {
       }
       arm_body_roller_send: {
         Args: { _id: string; _send_at: string }
+        Returns: undefined
+      }
+      arm_event_checkout_reminder: {
+        Args: { _at: string; _id: string }
         Returns: undefined
       }
       arm_google_review_timer: {
