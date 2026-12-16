@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
+import { escapeHtml } from "../_shared/security.ts";
 
 const FROM = "Storm Wellness Club <hello@stormwellnessclub.com>";
 const SITE = "https://stormwellnessclub.com";
@@ -39,7 +40,7 @@ serve(async (req) => {
     const d = new Date(`${r.alt_date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
     const [h, m] = String(r.alt_time).split(":").map(Number);
     const t = `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-    const first = String(r.full_name ?? "").split(" ")[0] || "there";
+    const first = escapeHtml(String(r.full_name ?? "").split(" ")[0] || "there");
     const key = `pt-request-alt-${r.id}-${r.offered_at ?? ""}`;
 
     let smsWarning = false;
@@ -73,7 +74,7 @@ const fmtClock = (t: string) => { const [h, m] = String(t).split(":").map(Number
 // One decline message per request (idempotency key is the request id).
 async function sendDecline(admin: any, r: any) {
   const when = r.preferred_date ? `${fmtDay(r.preferred_date)}${r.preferred_time ? `, ${fmtClock(r.preferred_time)}` : ""}` : "your requested time";
-  const first = String(r.full_name ?? "").split(" ")[0] || "there";
+  const first = escapeHtml(String(r.full_name ?? "").split(" ")[0] || "there");
   const key = `pt-request-declined-${r.id}`;
   let smsWarning = false;
   if (r.client_user_id) {

@@ -498,7 +498,7 @@ export default function Applications() {
           if (memberUpdateError) {
             console.error("Failed to sync member status:", memberUpdateError);
           } else {
-            console.log("Synced member status to cancelled for:", appData.email);
+            console.log("Synced member status to cancelled");
           }
         }
       }
@@ -524,10 +524,10 @@ export default function Applications() {
         if (existingMember) {
           // If the existing member is cancelled, delete the old record so we can create a fresh one
           if (existingMember.status === 'cancelled') {
-            console.log("Found cancelled member for:", application.email, "— removing old record to allow re-application");
+            console.log("Found cancelled member — removing old record to allow re-application");
             await supabase.from("members").delete().eq("id", existingMember.id);
           } else {
-            console.log("Member already exists for:", application.email, "status:", existingMember.status);
+            console.log("Member already exists, status:", existingMember.status);
             toast.warning(`Member record already exists for ${application.email} (status: ${existingMember.status}). Skipping creation.`);
             
             // Still send email if not suppressed and not auto-activating
@@ -1706,7 +1706,7 @@ export default function Applications() {
             .maybeSingle();
           
           if (existingMember) {
-            console.log("Bulk: Member already exists for:", app.email);
+            console.log("Bulk: Member already exists for application", app.id);
             skippedCount++;
             // Send email only if not suppressed
             if (!suppressEmail) {
@@ -1722,7 +1722,7 @@ export default function Applications() {
                   },
                 });
               } catch (emailError) {
-                console.error(`Failed to send approval email to ${app.email}:`, emailError);
+                console.error("Failed to send approval email for application", app.id, emailError);
               }
             }
             continue;
@@ -1754,7 +1754,7 @@ export default function Applications() {
                 stripe_customer_id: app.stripe_customer_id || null,
               } as any);
           } catch (memberError) {
-            console.error(`Failed to create member for ${app.email}:`, memberError);
+            console.error("Failed to create member for application", app.id, memberError);
           }
           
           // Send approval email only if not suppressed
@@ -1771,7 +1771,7 @@ export default function Applications() {
                 },
               });
             } catch (emailError) {
-              console.error(`Failed to send approval email to ${app.email}:`, emailError);
+              console.error("Failed to send approval email for application", app.id, emailError);
             }
           }
         }
@@ -1839,7 +1839,7 @@ export default function Applications() {
             });
             
             if (error || data?.error) {
-              console.error("Failed to charge annual fee for:", app.email, error || data?.error);
+              console.error("Failed to charge annual fee for application", app.id, error || data?.error);
               failedCharges.push(app.full_name);
               continue; // Skip this application
             }
@@ -1852,7 +1852,7 @@ export default function Applications() {
             
             chargedCount++;
           } catch (chargeErr) {
-            console.error("Charge error for:", app.email, chargeErr);
+            console.error("Charge error for application", app.id, chargeErr);
             failedCharges.push(app.full_name);
             continue;
           }
@@ -1870,7 +1870,7 @@ export default function Applications() {
           });
           successCount++;
         } catch (err) {
-          console.error("Failed to auto-activate:", app.email, err);
+          console.error("Failed to auto-activate application", app.id, err);
         }
       }
       

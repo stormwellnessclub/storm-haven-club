@@ -225,6 +225,8 @@ export function usePTMProgressPhotos(userId?: string) {
     queryKey: ["ptm-progress-photos", userId],
     enabled: !!userId,
     staleTime: 60_000,
+    // Links last five minutes, so refresh them before they run out.
+    refetchInterval: 4 * 60_000,
     queryFn: async () => {
       const { data, error } = await (supabase as any)
         .from("pt_progress_photos")
@@ -236,7 +238,7 @@ export function usePTMProgressPhotos(userId?: string) {
       if (!rows.length) return [] as any[];
       const { data: signed } = await supabase.storage
         .from("pt-progress-photos")
-        .createSignedUrls(rows.map((r) => r.storage_path), 60 * 30);
+        .createSignedUrls(rows.map((r) => r.storage_path), 60 * 5);
       const byPath = new Map((signed ?? []).map((s: any) => [s.path, s.signedUrl]));
       return rows.map((r) => ({ ...r, url: byPath.get(r.storage_path) ?? null }));
     },

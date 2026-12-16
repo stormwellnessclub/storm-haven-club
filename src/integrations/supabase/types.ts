@@ -18198,6 +18198,22 @@ export type Database = {
       }
     }
     Functions: {
+      _admin_add_event_attendee_impl: {
+        Args: {
+          _amount_cents?: number
+          _email?: string
+          _event_id: string
+          _first_name: string
+          _last_name: string
+          _override?: boolean
+          _override_reason?: string
+          _payment_note?: string
+          _phone?: string
+          _ticket_type?: string
+          _user_id?: string
+        }
+        Returns: Json
+      }
       _assert_member_insight_access: {
         Args: { _member_id: string }
         Returns: undefined
@@ -18218,7 +18234,31 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: number
       }
+      _caller_owns_member_or_staff: {
+        Args: { _member_id: string }
+        Returns: boolean
+      }
+      _check_and_award_achievements_impl: {
+        Args: { _member_id: string }
+        Returns: undefined
+      }
       _clock_department: { Args: { _uid: string }; Returns: string }
+      _generate_referral_code_impl: {
+        Args: { _member_id: string }
+        Returns: string
+      }
+      _get_member_service_utilization_impl: {
+        Args: { p_days?: number; p_member_id: string }
+        Returns: Json
+      }
+      _get_payment_metrics_impl: {
+        Args: { p_end_date: string; p_start_date: string }
+        Returns: Json
+      }
+      _get_subscription_health_impl: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _staff_pin_hash: { Args: { _pin: string }; Returns: string }
       account_credit_balance: { Args: { p_user_id: string }; Returns: number }
       adjust_cafe_credit: {

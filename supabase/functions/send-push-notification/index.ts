@@ -405,7 +405,8 @@ Deno.serve(async (req) => {
         title: title || "Storm Wellness Club",
         body: message || "",
         urgent: urgent || false,
-        url: url || "/member/kids-care",
+        // Only pages inside the app: never an outside address.
+        url: typeof url === "string" && /^\/(?![\/\\])[^\s]{0,300}$/.test(url) ? url : "/member/kids-care",
         tag: tag || "kids-care",
       });
 

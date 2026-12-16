@@ -37,8 +37,17 @@ serve(async (req) => {
     const sessionEmail = (session.customer_details?.email || session.customer_email || "").toLowerCase();
     let authorized = isServerCaller(req);
     if (!authorized) {
+      // The account that bought the seats (saved on the tickets at checkout), never an email match alone.
       const user = await getSignedInUser(req);
-      authorized = !!user && !!sessionEmail && user.email === sessionEmail;
+      if (user) {
+        const { data: own } = await supabase
+          .from("event_tickets")
+          .select("id")
+          .eq("stripe_session_id", session_id)
+          .or(`user_id.eq.${user.id},gifted_by_user_id.eq.${user.id}`)
+          .limit(1);
+        authorized = !!own && own.length > 0;
+      }
     }
     if (!authorized) {
       // Guest buyer returning from Stripe: show a read-only summary only

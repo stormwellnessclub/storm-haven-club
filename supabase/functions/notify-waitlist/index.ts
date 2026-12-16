@@ -97,7 +97,7 @@ serve(async (req) => {
     }
 
     // Signed-in (non-server) callers may only trigger promotion for a session
-    // they were booked into (e.g. after cancelling), or if they are staff.
+    // they have just cancelled out of (their seat is what opens up), or if they are staff.
     const callerId: string | undefined = (req as any).__userId;
     if (callerId) {
       const { data: staffRoles } = await supabase
@@ -106,7 +106,7 @@ serve(async (req) => {
       if (!staffRoles || staffRoles.length === 0) {
         const { data: ownBooking } = await supabase
           .from('class_bookings').select('id')
-          .eq('user_id', callerId).eq('session_id', session_id).limit(1);
+          .eq('user_id', callerId).eq('session_id', session_id).eq('status', 'cancelled').limit(1);
         if (!ownBooking || ownBooking.length === 0) {
           return new Response(
             JSON.stringify({ error: 'Unauthorized' }),
