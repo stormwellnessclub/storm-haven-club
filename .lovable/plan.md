@@ -1,75 +1,76 @@
-# The 2027 Blueprint: guest list and print-request form
+# Unfinished checkout outreach, in one place
 
-## Where the event stands right now
+Your brief is clear and I will follow it as written. One thing is missing from it: it says to use "the exact approved copy supplied for each booking category", but the file has the rules only, no email wording. I will not write the wording myself. Each category stays switched off until your wording for it is in.
 
-- Friday, December 18, 5:30 to 7:30 PM. 24 places.
-- 12 places are reserved and paid: 7 members, 4 non-members, and 1 guest brought by a buyer.
-- 12 places are still open.
-- 6 more people started reserving but did not finish paying. They are not counted and will not get the form unless they complete their reservation.
+## What exists today (checked)
+
+- Event reservations: tracking was added tonight. It is switched off, set to one reminder after 60 minutes, and has sent nothing.
+- Class passes: reminders are live now and go out at about 1 hour, 24 hours and 72 hours (three emails), with wording written earlier, not from this brief. 498 unfinished class pass checkouts are on record. A check runs every 15 minutes all day.
+- Mother's Day vouchers and membership applications: reminder emails that staff send by hand.
+- Spa online bookings: unfinished card holds are recorded with the reason they stopped, but nobody is followed up.
+- Personal training packages, gift cards, Aella Sculpt, Seasonal Edit and other purchases: no follow-up.
+- Each of these is a separate piece with its own wording and its own screen. There is no single place to see them.
 
 ## What I will build
 
-### 1. A personal form for every guest
+### 1. One outreach system for every category
 
-Each reserved guest gets her own private link. No sign-in or account is needed; she taps the link and fills it in on her phone. She can come back to the same link and change her answers until the cut-off.
+Six categories, each with its own template: event reservations, spa treatments, fitness classes, personal training packages, membership checkout, other retail or service purchases.
 
-Proposed questions (change, add or remove any of these):
+- A single event or service can have its own wording that replaces its category's wording.
+- The existing event and class pass pieces are folded into this one system rather than kept alongside it. No second email engine, no new customer records, no change to how payments work.
 
-1. Your name (already filled in from her reservation)
-2. Your favorite color or colors
-3. Your horoscope sign (pick from the twelve signs)
-4. What would you like us to print for you? Add pictures or files (photos, screenshots, PDFs), up to 10
-5. Links to anything you would like printed (Pinterest pins, Instagram posts, web pages)
-6. Words, quotes or names you want on your board
-7. Anything else you would like us to know about you
+### 2. Timing and rules, exactly as in your brief
 
-Only her name is required, so nobody gets stuck. The form uses the same espresso and cream look as the event page, with no extra wording beyond the questions.
+- First follow-up 2 hours after an unfinished checkout. Second follow-up 24 hours after the first, only if she still qualifies. Never more than two.
+- Right before each send the system rechecks: has she paid, is she booked, is the place or time still available.
+- Stops the moment she completes her reservation.
+- If the event is full or over, or the spa time has been taken, no email goes out that suggests it is still held.
+- Repeated attempts by the same person for the same thing count as one journey, so no duplicate emails.
+- A declined card and a payment still in progress are recorded as their own states and do not get the "unfinished" email.
+- Unsubscribes, marketing consent, blocked people and bad addresses are respected, and the reason someone was skipped is recorded.
+- Timers are set per checkout and remove themselves, so nothing runs around the clock when there is no work. The class pass check that runs every 15 minutes is retired.
 
-For the one guest seat bought by someone else, the buyer receives a separate link for her guest.
+### 3. The email itself
 
-### 2. One organized list for you and staff
+- Your real logo, the site's typefaces and palette, written and laid out like a personal note from the club.
+- Filled in from the records: first name, the actual event or service name, its photograph, date, time, and a link that takes her back to finish.
+- One button. No countdown, no "only X left", no discount, no cart graphics, no emojis.
+- Every email carries one-click unsubscribe and records opens and clicks.
 
-On the staff page for this event, a new "Guest list and print requests" section:
+### 4. Where you and staff manage it
 
-- The count at the top: reserved, open, forms filled in, forms still missing.
-- One row per guest: name, member or non-member, phone, email, form filled in or not.
-- Open a guest to see all her answers, her links (clickable) and her uploaded files (viewable and downloadable for printing).
-- "Print this list" gives one clean sheet per guest for the print prep.
-- "Send the form again" for anyone who has not filled it in.
+A new "Unfinished checkouts" area inside Campaign Studio:
 
-### 3. Sending the form to guests
+- The list of unfinished checkouts with category and the event or service.
+- Each person's outreach history: scheduled, sent, opened, clicked.
+- Who completed after outreach, and the revenue recovered (taken from the revenue records, not added up separately).
+- Delivery failures, unsubscribes, and the reason for anyone skipped.
+- Templates: preview, edit the wording, switch a category on or off, add custom wording for one event or service, all without code.
 
-- The 12 guests reserved now get one email and one text with their private link. Texts go only to people who agreed to texts.
-- Anyone who reserves after this gets the form link automatically right after paying.
-- Nothing is sent until you approve the wording below.
+The old class pass screen points to this area.
 
-Proposed email subject: Your 2027 Blueprint print requests
+### 5. Testing before anything is switched on
 
-Proposed email: "We are preparing custom items for your evening at The 2027 Blueprint. Tell us a little about you and send us anything you would like printed ahead of time. There will also be a print station during the event." followed by a "Fill in my form" button.
+Tests for every rule: who qualifies, paid in the meantime, place no longer available, repeated attempts, declined versus unfinished, unsubscribed, two-email limit. Then a test send to your own address only. No client receives anything during testing.
 
-Proposed text: "Storm Wellness Club: We are preparing custom items for your 2027 Blueprint evening. Tell us about you and send what you would like printed: [her link]"
+## What changes for clients the day this goes in
 
-### 4. Cut-off
+- Class pass reminders drop from three emails to two (2 hours and 24 hours), and pause until your class wording is in.
+- Nothing else is sent until you switch a category on.
+- The people who already have unfinished checkouts on record are not emailed after the fact unless you ask for that.
 
-Proposed: forms close Thursday, December 17 at 8 PM, so there is time to print on Friday. After that the form shows that requests are closed and reminds her of the print station. Tell me if you want a different time.
+## What I need from you
 
-## What I need from you when approving
-
-- Any changes to the seven questions.
-- Any changes to the email and text wording.
-- The cut-off time, if not Thursday 8 PM.
-
-## What stays the same
-
-- The event page, prices, places, checkout and existing reservations are untouched.
-- No one outside the paid guest list is contacted.
+- Your approved wording for each category you want live (subject, the note, and the button words), for the first and the second follow-up. Event reservations first if you want the vision board evening covered before Friday. You can paste it in chat or type it into the template screen once it exists.
+- Whether texts are part of this. Your brief describes emails only, so I will build email only unless you say otherwise.
 
 ## Technical details
 
-- New table `event_intake_forms`: one row per paid `event_tickets` row (unique `ticket_id`), `event_id`, unguessable `access_token`, `answers` jsonb, `files` jsonb, `submitted_at`, `link_sent_at`. RLS: staff read only; all guest access goes through the function.
-- Private storage bucket `event-intake-uploads` (images and PDF, 15 MB per file); staff view files through short-lived signed links.
-- New public edge function `event-intake`: actions `get`, `save`, `upload_url`, each verified by the token; inputs validated with zod; links must be http/https; closed after the cut-off stored on the event (`details`-independent new nullable column `intake_closes_at` on `events`).
-- New public page `/events/blueprint-form/:token` (lazyPage, excluded from sitemap and prerender list, noindex).
-- `EventDetail.tsx`: guest list and print requests section using a shared hook; print view in an isolated document.
-- Form link sending: `send-email` for people on record plus `send-sms` (consent-checked, never bypassed); `stripe-webhook` ticket fulfillment creates the form row and sends the link once per ticket (deduplicated by `link_sent_at`).
-- Tests for token access, cut-off and file limits.
+- New tables: `checkout_outreach_templates` (category, optional `override_kind`/`override_id`, step 1 and 2 subject/body/button, `enabled`), `checkout_outreach_journeys` (category, source table and id, lowercase email, item reference, `state`: unfinished / failed_payment / pending_payment / completed / suppressed, `suppress_reason`, unique on category + item + email), `checkout_outreach_sends` (journey, step, due, sent, delivery state). Admin/manager read; writes through service role and checked functions only.
+- Sources feed journeys by trigger or at checkout creation: `event_tickets` pending, `pending_class_pass_checkouts`, spa guest checkout holds, `pt_sale_intents`, application card step (`application_submit_attempts`), and gift card / Aella Sculpt / Seasonal Edit / shop checkouts as "other".
+- One function `checkout-outreach` (internal token) claims a send, rechecks payment against Stripe and availability through the existing shared helpers, renders with the brand-locked renderer in `_shared/campaignRender.ts`, sends with `_shared/marketingEmail.ts`. Self-removing one-time `pg_cron` timers per send, as campaigns use.
+- Retire: `event-checkout-reminder` tables' timer path (data kept, marked deprecated), cron `process-abandoned-class-pass-checkouts`, and the fixed wording in `send-class-pass-abandoned-reminder`; Mother's Day and application manual senders stay as staff actions but read their wording from the same templates.
+- Recovered revenue reads `revenue_ledger` joined to the completed journey's payment.
+- Opens and clicks go through the existing `campaign-track`; unsubscribes through the existing marketing opt-out.
+- Nothing is deleted; old tables keep their rows and get a deprecation comment.
