@@ -372,7 +372,12 @@
 - [ ] Guest form message to the 12 reserved guests still waits on owner's answer; form cut-off stays Thu Dec 17 8 PM unless she changes it
 - [x] Real preview of the guest form email saved to Files and shown to owner
 
-## Continuous follow-up for unfinished purchases (December 16)
-- [x] Event reservations: every unfinished reservation is recorded and gets one automatic email + text an hour later; built and switched off
-- [ ] Switch event reminders on once owner approves the wording (preview in Files: blueprint-reminders)
-- [ ] Owner decides whether to add the same automatic follow-up to: online spa bookings, gift cards, Aella Sculpt, membership applications (today staff press Send), and texts for class passes (email only today)
+## Unfinished checkout outreach, one system (December 16)
+- [x] One follow-up system for event reservations, spa bookings, class passes and Seasonal Edit classes, membership application attempts and online gift cards; first follow-up at 2 hours, second 24 hours after the first, never more than two; replaces the event-only reminder and the old class pass reminders (three emails, every-15-minute check retired)
+- [x] Campaign Studio → Unfinished checkouts: list, follow-up history, opens/clicks, completed after follow-up, recovered revenue, skipped reasons; Wording tab to edit, preview, test to own address, switch on/off, custom wording per event or treatment
+- [x] Rules tested (11 tests); staff screen checked at computer and phone size with one stand-in line that was removed
+- [ ] Every category is off: waiting on the owner's approved wording (subject, note, button for first and second follow-up), event reservations first
+- [ ] Owner to say whether texts should be part of this (built as email only, as her brief describes)
+- [ ] Not tried: a real follow-up reaching a person, preview/test with real wording (none exists yet), and the timer firing after 2 hours
+- [ ] Personal training and Aella Sculpt online purchases charge the saved card at once, so they have no unfinished state to follow up; shop, Gut Reset and Mother's Day checkouts are not yet connected; Mother's Day and application "send reminder" buttons for staff are unchanged
+- [ ] People with unfinished checkouts from before today are not in the new list and are not emailed unless the owner asks

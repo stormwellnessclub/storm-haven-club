@@ -7,6 +7,7 @@ import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { GoogleReviewRequests } from "@/components/admin/GoogleReviewRequests";
 import { CampaignResults, CampaignResultsOverview } from "@/components/admin/CampaignResults";
+import { UnfinishedCheckouts } from "@/components/admin/UnfinishedCheckouts";
 import { SeasonalCampaignWeek } from "@/components/admin/SeasonalCampaignWeek";
 import { EventPhotoBlockEditor } from "@/components/admin/EventPhotoBlockEditor";
 import { supabase } from "@/integrations/supabase/client";
@@ -72,7 +73,7 @@ export default function CampaignStudio() {
   const selectedId = params.get("id");
   const tagFilter = params.get("event") ?? "all";
   const initialTab = params.get("tab");
-  const [tab, setTab] = useState(initialTab && ["reviews", "results", "seasonal-week"].includes(initialTab) ? initialTab : "campaigns");
+  const [tab, setTab] = useState(initialTab && ["reviews", "results", "seasonal-week", "unfinished"].includes(initialTab) ? initialTab : "campaigns");
 
   const { data: campaigns = [], isLoading } = useQuery({
     queryKey: ["marketing-campaigns"],
@@ -142,7 +143,8 @@ export default function CampaignStudio() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto flex-wrap justify-start"><TabsTrigger value="hot-list">Hot list</TabsTrigger><TabsTrigger value="campaigns">Campaigns</TabsTrigger><TabsTrigger value="seasonal-week">Seasonal Edit week</TabsTrigger><TabsTrigger value="results">Results</TabsTrigger><TabsTrigger value="reviews">Google reviews</TabsTrigger></TabsList>
+        <TabsList className="flex h-auto flex-wrap justify-start"><TabsTrigger value="hot-list">Hot list</TabsTrigger><TabsTrigger value="campaigns">Campaigns</TabsTrigger><TabsTrigger value="seasonal-week">Seasonal Edit week</TabsTrigger><TabsTrigger value="results">Results</TabsTrigger><TabsTrigger value="unfinished">Unfinished checkouts</TabsTrigger><TabsTrigger value="reviews">Google reviews</TabsTrigger></TabsList>
+        <TabsContent value="unfinished"><UnfinishedCheckouts /></TabsContent>
         <TabsContent value="seasonal-week"><SeasonalCampaignWeek campaigns={campaigns} onOpen={(id) => { setTab("campaigns"); select(id); }} /></TabsContent>
         <TabsContent value="hot-list"><SeasonalHotList /></TabsContent>
         <TabsContent value="reviews"><GoogleReviewRequests /></TabsContent>

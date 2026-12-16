@@ -1918,6 +1918,185 @@ export type Database = {
           },
         ]
       }
+      checkout_outreach_journeys: {
+        Row: {
+          attempts: number
+          category: string
+          completed_after_outreach: boolean
+          completed_at: string | null
+          created_at: string
+          email: string
+          first_name: string | null
+          id: string
+          item_id: string | null
+          item_key: string
+          item_kind: string | null
+          item_name: string | null
+          last_attempt_at: string
+          payment_intent_id: string | null
+          source_id: string | null
+          source_table: string
+          started_at: string
+          state: string
+          suppress_reason: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          category: string
+          completed_after_outreach?: boolean
+          completed_at?: string | null
+          created_at?: string
+          email: string
+          first_name?: string | null
+          id?: string
+          item_id?: string | null
+          item_key: string
+          item_kind?: string | null
+          item_name?: string | null
+          last_attempt_at?: string
+          payment_intent_id?: string | null
+          source_id?: string | null
+          source_table: string
+          started_at?: string
+          state?: string
+          suppress_reason?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          category?: string
+          completed_after_outreach?: boolean
+          completed_at?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string | null
+          id?: string
+          item_id?: string | null
+          item_key?: string
+          item_kind?: string | null
+          item_name?: string | null
+          last_attempt_at?: string
+          payment_intent_id?: string | null
+          source_id?: string | null
+          source_table?: string
+          started_at?: string
+          state?: string
+          suppress_reason?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      checkout_outreach_sends: {
+        Row: {
+          created_at: string
+          due_at: string
+          id: string
+          journey_id: string
+          processed_at: string | null
+          provider_message_id: string | null
+          sent_at: string | null
+          skip_reason: string | null
+          status: string
+          step: number
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_at: string
+          id?: string
+          journey_id: string
+          processed_at?: string | null
+          provider_message_id?: string | null
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          step: number
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          due_at?: string
+          id?: string
+          journey_id?: string
+          processed_at?: string | null
+          provider_message_id?: string | null
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          step?: number
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_outreach_sends_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "checkout_outreach_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkout_outreach_templates: {
+        Row: {
+          category: string
+          created_at: string
+          enabled: boolean
+          id: string
+          image_url: string | null
+          label: string | null
+          override_id: string | null
+          override_kind: string | null
+          step1_body: string
+          step1_button: string
+          step1_subject: string
+          step2_body: string
+          step2_button: string
+          step2_subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          image_url?: string | null
+          label?: string | null
+          override_id?: string | null
+          override_kind?: string | null
+          step1_body?: string
+          step1_button?: string
+          step1_subject?: string
+          step2_body?: string
+          step2_button?: string
+          step2_subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          image_url?: string | null
+          label?: string | null
+          override_id?: string | null
+          override_kind?: string | null
+          step1_body?: string
+          step1_button?: string
+          step1_subject?: string
+          step2_body?: string
+          step2_button?: string
+          step2_subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       class_bookings: {
         Row: {
           amount_paid: number | null
@@ -18916,6 +19095,10 @@ export type Database = {
         Args: { _id: string; _send_at: string }
         Returns: undefined
       }
+      arm_checkout_outreach_send: {
+        Args: { _at: string; _id: string }
+        Returns: undefined
+      }
       arm_event_checkout_reminder: {
         Args: { _at: string; _id: string }
         Returns: undefined
@@ -19235,6 +19418,46 @@ export type Database = {
           has_conflict: boolean
         }[]
       }
+      checkout_outreach_list: {
+        Args: {
+          _category: string
+          _limit: number
+          _offset: number
+          _state: string
+        }
+        Returns: Json
+      }
+      checkout_outreach_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      checkout_outreach_template_for: {
+        Args: { _category: string; _item_id: string }
+        Returns: {
+          category: string
+          created_at: string
+          enabled: boolean
+          id: string
+          image_url: string | null
+          label: string | null
+          override_id: string | null
+          override_kind: string | null
+          step1_body: string
+          step1_button: string
+          step1_subject: string
+          step2_body: string
+          step2_button: string
+          step2_subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "checkout_outreach_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_google_review_message: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -19252,6 +19475,16 @@ export type Database = {
       }
       claim_verified_spa_guest_bookings: {
         Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      complete_checkout_outreach: {
+        Args: {
+          _category: string
+          _email: string
+          _item_key: string
+          _payment_intent: string
+          _user_id: string
+        }
         Returns: undefined
       }
       complete_guest_visit: { Args: { _id: string }; Returns: undefined }
@@ -21828,6 +22061,21 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      record_unfinished_checkout: {
+        Args: {
+          _category: string
+          _email: string
+          _first_name: string
+          _item_id: string
+          _item_key: string
+          _item_kind: string
+          _item_name: string
+          _source_id: string
+          _source_table: string
+          _user_id: string
+        }
+        Returns: string
       }
       redeem_cafe_credit: {
         Args: {
