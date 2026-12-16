@@ -343,3 +343,6 @@
 - [ ] Owner decides whether to replace the small “her spark is back” image inside the original collage; no collage edits or messages yet.
 - [x] Read current email audiences with suppression, paid-reservation exclusions and lowercase cross-audience deduplication: 123 member and 768 non-member eligible addresses.
 - [ ] Schedule for December 16 at 10 AM Detroit only after owner approves the finished preview; texts await her separate letter.
+
+- [x] Wide 16:9 (1920x1080) copy of the founder-letter email preview saved to Files
+- [ ] Founder letter email: send the owner's own version (Blueprint_Editorial_V2) to members, non-member accounts and the transferred list; waits on her go-ahead on the plan and preview
