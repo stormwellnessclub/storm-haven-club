@@ -1779,6 +1779,13 @@
       "when": 1797397428641,
       "tag": "0253_event_guest_print_request_forms",
       "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797398052554,
+      "tag": "0254_campaign_text_link_taps",
+      "breakpoints": true
     }
   ]
 }

@@ -1578,6 +1578,54 @@ export type Database = {
           },
         ]
       }
+      campaign_sms_links: {
+        Row: {
+          campaign_id: string
+          clicks: number
+          code: string
+          created_at: string
+          email: string | null
+          first_clicked_at: string | null
+          last_clicked_at: string | null
+          phone: string
+          url: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          clicks?: number
+          code?: string
+          created_at?: string
+          email?: string | null
+          first_clicked_at?: string | null
+          last_clicked_at?: string | null
+          phone: string
+          url: string
+          user_id?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          clicks?: number
+          code?: string
+          created_at?: string
+          email?: string | null
+          first_clicked_at?: string | null
+          last_clicked_at?: string | null
+          phone?: string
+          url?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_sms_links_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cancellation_notice_templates: {
         Row: {
           body_html: string
@@ -21634,6 +21682,7 @@ export type Database = {
         }
         Returns: string
       }
+      record_campaign_sms_tap: { Args: { p_code: string }; Returns: string }
       record_marketing_email_event: {
         Args: {
           p_at?: string

@@ -364,3 +364,10 @@
 - [ ] Form cut-off set to Thu Dec 17 8 PM pending owner's choice
 - [ ] After wording is approved: send form link by email + text to paid guests, and automatically to new reservations
 - [ ] Message to reserved guests must say: lots of stickers, a printing station and various things on hand; the form is for anything specific and unique to them to have ready. Send only after owner approves wording
+
+## Blueprint click tracking and reminders (December 16)
+- [x] Record who taps links in campaign texts (email clicks already recorded); starts with texts sent after the next publish; checked with a stand-in tap, no real text sent
+- [x] Reminder list in Campaign Studio: people who clicked a Blueprint email or text, or started reserving and did not pay, and have not reserved (32 people, 16 with a phone, Dec 16)
+- [ ] Send reminders only after owner approves the wording
+- [ ] Guest form message to the 12 reserved guests still waits on owner's answer; form cut-off stays Thu Dec 17 8 PM unless she changes it
+- [x] Real preview of the guest form email saved to Files and shown to owner
