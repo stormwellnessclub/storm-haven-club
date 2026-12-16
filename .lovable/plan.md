@@ -15,13 +15,13 @@ Proposed subject: **The 2027 Blueprint**. Proposed preheader, taken directly fro
 ## Picture-led story
 Keep the email a readable editorial letter, not one large flyer. Use the approved Blueprint image collection; no generated or stock imagery, no lobby photograph and no new image lettering.
 
-1. Open with the “her spark is back” image and the owner’s complete first sentence in prominent type.
+1. Open with the approved vision-board mock-up and the owner’s complete first sentence in prominent type. Do not use “her spark is back”; the owner rejected it for this email.
 2. Let the reflection on growth, responsibilities, happiness and intention flow as readable paragraphs. Avoid inserting a picture between every paragraph.
 3. Place “your brain believes what it repeats” before the paragraph beginning “My belief in the power of personalization…” to connect the image to habits and behavioral psychology.
 4. Continue the community and year-ahead paragraphs without additional decorations.
-5. Place the approved vision-board mock-up after “I would love for you to be part of this one.” Follow with the owner’s event heading, “Design your year.”, date and location, then the reservation button and her signature.
+5. After “I would love for you to be part of this one.”, show the owner’s event heading, “Design your year.”, date and location, then the reservation button and her signature. Do not repeat the opening vision-board image.
 
-Use three pictures total, each once, with no captions. Keep the pictures and text in a single column on phones, with no sideways scrolling. Preserve image lettering and proportions; do not crop out quotes. Use restrained cream, deep brown/burgundy and gold, consistent with Campaign Studio’s email style.
+Use two pictures total, each once, with no captions. Keep the pictures and text in a single column on phones, with no sideways scrolling. Preserve image lettering and proportions; do not crop out quotes. Use restrained cream, deep brown/burgundy and gold, consistent with Campaign Studio’s email style.
 
 Reservation button: **Discover the evening & reserve your place**.
 Destination: **https://stormwellnessclub.com/events/the-2027-blueprint**.
