@@ -337,3 +337,9 @@
 ## Zarrianne customized facial (December 15)
 - [x] Book December 18, 4:30 PM, 60-minute Customized Facial with Teresa at the listed $165, unpaid; preserve and link original request, record owner-confirmed phone agreement to texts.
 - [x] Confirmation email logged sent and text confirmed delivered; both include correct treatment, provider, date/time and account/card/facial-intake steps. No intake answers or signatures entered, and no card charged.
+
+## Blueprint founder letter email (December 16)
+- [x] Prepare and check the complete unchanged letter with two pictures; separate “her spark is back” image excluded. Live Campaign Studio preview matches local rendering; bold/italic/signature, phone/desktop, images and reservation link checked; two unscheduled drafts saved.
+- [ ] Owner decides whether to replace the small “her spark is back” image inside the original collage; no collage edits or messages yet.
+- [x] Read current email audiences with suppression, paid-reservation exclusions and lowercase cross-audience deduplication: 123 member and 768 non-member eligible addresses.
+- [ ] Schedule for December 16 at 10 AM Detroit only after owner approves the finished preview; texts await her separate letter.

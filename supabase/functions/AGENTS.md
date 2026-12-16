@@ -40,3 +40,4 @@
 - A membership is attached to an account only by `confirm_member_link` (a code emailed by `member-link-verify` to the address on the membership) or by staff (`admin_link_member_to_user`); sign-up triggers and `link_member_by_email` never link by email match. Why: sign-ups are auto-confirmed, so an email match alone let anyone take over a member who had no account yet.
 
 - Campaigns opt into paid-event audience exclusions with `event_tag = exclude-paid:<slug>`; exclude linked users and buyer/attendee email identities before both channels on every round, failing closed if the event lookup fails. Why: people already reserved must not get another reserve invitation.
+ - Campaign letter blocks opt into `format: "letter"` for escaped bold/italic emphasis and line breaks; ordinary text remains unchanged. Why: preserve owner-supplied letters and signatures without allowing raw HTML.
