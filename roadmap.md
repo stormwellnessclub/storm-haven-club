@@ -346,3 +346,5 @@
 
 - [x] Wide 16:9 (1920x1080) copy of the founder-letter email preview saved to Files
 - [ ] Founder letter email: send the owner's own version (Blueprint_Editorial_V2) to members, non-member accounts and the transferred list; waits on her go-ahead on the plan and preview
+
+- [ ] Founder letter (Storm's own design): three unsent drafts ready (members, non-member accounts, transferred list); sends only after she approves the preview
