@@ -5999,6 +5999,7 @@ export type Database = {
           blocks: NonNullable<Json>
           created_at: string
           created_by: string | null
+          custom_html: string | null
           event_tag: string
           id: string
           last_error: string | null
@@ -6021,6 +6022,7 @@ export type Database = {
           blocks?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
+          custom_html?: string | null
           event_tag?: string
           id?: string
           last_error?: string | null
@@ -6042,6 +6044,7 @@ export type Database = {
           blocks?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
+          custom_html?: string | null
           event_tag?: string
           id?: string
           last_error?: string | null

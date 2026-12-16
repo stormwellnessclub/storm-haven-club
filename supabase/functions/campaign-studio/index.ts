@@ -8,7 +8,7 @@ import { addCampaignTracking, htmlToText } from "../_shared/campaignTracking.ts"
 import { requireStaff } from "../_shared/requireStaff.ts";
 import { currentInternalToken, isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { isAllowedTestPhone, isAllowedTestRecipient } from "../_shared/security.ts";
-import { loadSuppressedEmails, marketingHeaders, withMarketingFooter } from "../_shared/marketingEmail.ts";
+import { loadSuppressedEmails, marketingHeaders, UNSUB_PLACEHOLDER, withMarketingFooter } from "../_shared/marketingEmail.ts";
 import { PROMO_SMS_GAP_MS, smsBlockingIssues, smsWordingWarnings } from "../_shared/smsPromoRules.ts";
 import { blocksText, brandIssues, renderCampaignHtml, type Block } from "../_shared/campaignRender.ts";
 import { runGoogleReviewTick, readGoogleReviews } from "../_shared/googleReviewFlow.ts";
@@ -209,6 +209,14 @@ async function startNextRound(id: string) {
   if (!r.ok) throw new Error(`Next round did not start (${r.status})`);
 }
 
+/** An owner-supplied finished email is sent as given; it must carry its own working unsubscribe spot. */
+export function campaignEmailHtml(c: any, firstName: string | null): string {
+  const own = typeof c.custom_html === "string" ? c.custom_html.trim() : "";
+  if (!own) return renderCampaignHtml(c.blocks, { firstName, preheader: c.preheader });
+  if (!own.includes(UNSUB_PLACEHOLDER)) throw new Error("This email has no unsubscribe link, so it cannot be sent");
+  return own;
+}
+
 /** Marks a campaign as sending only if it is still in `from` status; false if someone else got it first. */
 async function claimCampaign(sb: any, id: string, from: string[]) {
   const { data } = await sb.from("marketing_campaigns").update({ status: "sending", last_error: null }).eq("id", id).in("status", from).select("id");
@@ -249,7 +257,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
         try {
           for (let attempt = 0; attempt < 4; attempt++) {
             // Tracked links + open image, then the unsubscribe footer (left untracked), plus a plain-text twin.
-            const html = await withMarketingFooter(await addCampaignTracking(renderCampaignHtml(c.blocks, { firstName: p.first_name, preheader: c.preheader }), c.id, p.email), p.email);
+            const html = await withMarketingFooter(await addCampaignTracking(campaignEmailHtml(c, p.first_name), c.id, p.email), p.email);
             const resp = await resend.emails.send({ from: FROM, to: [p.email], subject: c.subject, html, text: htmlToText(html),
               reply_to: "admin@stormwellnessclub.com", headers: await marketingHeaders(p.email) } as any);
             err = (resp as any)?.error ?? null;

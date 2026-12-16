@@ -1751,6 +1751,13 @@
       "when": 1797346913597,
       "tag": "0249_member_link_codes_server_only",
       "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797386570108,
+      "tag": "0250_campaign_owner_supplied_email",
+      "breakpoints": true
     }
   ]
 }

@@ -41,3 +41,4 @@
 
 - Campaigns opt into paid-event audience exclusions with `event_tag = exclude-paid:<slug>`; exclude linked users and buyer/attendee email identities before both channels on every round, failing closed if the event lookup fails. Why: people already reserved must not get another reserve invitation.
  - Campaign letter blocks opt into `format: "letter"` for escaped bold/italic emphasis and line breaks; ordinary text remains unchanged. Why: preserve owner-supplied letters and signatures without allowing raw HTML.
+ - A campaign with `custom_html` (an owner-supplied finished email) is sent as given through the same Campaign Studio path (tracking, rounds, suppression, paid-event exclusion); only image hosting, link targets and the `%%UNSUB_URL%%` unsubscribe spot plus club address may be adjusted, and a send without the placeholder is refused. Why: the owner designs some emails herself and her wording and layout must not be re-rendered.

@@ -1,0 +1,2 @@
+ALTER TABLE public.marketing_campaigns ADD COLUMN IF NOT EXISTS custom_html text;
+COMMENT ON COLUMN public.marketing_campaigns.custom_html IS 'Owner-supplied finished email. When set, it is sent as given instead of the block renderer; must contain the %%UNSUB_URL%% placeholder.';
