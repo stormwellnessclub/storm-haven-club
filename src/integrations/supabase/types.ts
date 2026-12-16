@@ -1436,6 +1436,7 @@ export type Database = {
           menu_item_id: string
           moderation_status: string
           order_id: string | null
+          owner_flag_cleared_at: string | null
           photo_path: string | null
           rating: number
           reviewer_display_name: string
@@ -1453,6 +1454,7 @@ export type Database = {
           menu_item_id: string
           moderation_status?: string
           order_id?: string | null
+          owner_flag_cleared_at?: string | null
           photo_path?: string | null
           rating: number
           reviewer_display_name: string
@@ -1469,6 +1471,7 @@ export type Database = {
           menu_item_id?: string
           moderation_status?: string
           order_id?: string | null
+          owner_flag_cleared_at?: string | null
           photo_path?: string | null
           rating?: number
           reviewer_display_name?: string

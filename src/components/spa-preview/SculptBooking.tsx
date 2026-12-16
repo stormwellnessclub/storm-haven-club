@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AELLA_SCULPT } from "@/lib/aellaSculpt";
 import { useSpaTreatmentPackages } from "@/hooks/useSpaTreatmentPackages";
-import { expiryLabel, formatDollars, packageLabel, packagePriceFor, splitPackages } from "@/lib/spaPackages";
+import { expiryLabel, formatDollars, memberPricingTier, packageLabel, packagePriceFor, splitPackages } from "@/lib/spaPackages";
 import { useSpaTreatmentZones } from "@/hooks/useSpaTreatmentZones";
 import { activeZones, canPickTimes, chooseZone, zoneTakesRequests, ZONE_PROMPT, ZONE_PROMPT_NOTE } from "@/lib/spaZones";
 import { useSpaServices, useSpaServiceAvailability } from "@/hooks/useSpaManagement";
@@ -124,7 +124,7 @@ export function SculptBooking() {
   const chosenBuy = option?.kind === "buy" ? buyOptions.find((o) => o.id === option.id) ?? null : null;
   const chosenSeries = option?.kind === "series" ? usable.find((s) => s.pkg.id === option.id) ?? null : null;
   const visitType = AELLA_SCULPT.visitTypes.find((v) => v.id === visit);
-  const tier = membership ? (membership.membership_type ?? "") : null;
+  const tier = memberPricingTier(membership);
   const priceOf = (o: { price_cents: number; member_price_cents: number | null }) => packagePriceFor(o, tier);
   const baseCents = chosenBuy ? priceOf(chosenBuy) : 0;
   const feeCents = calculateProcessingFee(baseCents);

@@ -348,3 +348,11 @@
 - [ ] Founder letter email: send the owner's own version (Blueprint_Editorial_V2) to members, non-member accounts and the transferred list; waits on her go-ahead on the plan and preview
 
 - [ ] Founder letter (Storm's own design): three unsent drafts ready (members, non-member accounts, transferred list); sends only after she approves the preview
+
+## Remaining security items (Dec 15 2026)
+- [x] Application card step no longer attaches to existing payment records or reveals blocked emails; blocked emails cannot be approved
+- [x] Application confirmation email answers the same for everyone and sends once
+- [x] Aella Sculpt member price for active members only
+- [x] Low café reviews flagged on the admin dashboard (Hide from menu / Leave it up)
+- [x] Café reviews publishing and presale extra addresses marked as intended
+- [ ] Not tried with a real application: saving a card on the live application form after this change (it would create a real payment record)

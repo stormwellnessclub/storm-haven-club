@@ -1,6 +1,6 @@
 // @ts-nocheck -- Bun test runner types are not part of browser compilation.
 import { describe, expect, it } from "bun:test";
-import { formatDollars, packageLabel, packagePriceFor, perTreatmentCents, splitPackages, type SpaTreatmentPackage } from "./spaPackages";
+import { formatDollars, packageLabel, memberPricingTier, packagePriceFor, perTreatmentCents, splitPackages, type SpaTreatmentPackage } from "./spaPackages";
 
 // Owner's Aella Sculpt prices (Nov 12, 2026).
 const pkg = (session_count: number, price_cents: number, name: string, is_recommended = false, display_order = session_count): SpaTreatmentPackage => ({
@@ -54,4 +54,15 @@ describe("member pricing (owner: members get their spa tier discount)", () => {
   it("Platinum 10%", () => expect(packagePriceFor(six, "Platinum")).toBe(170100));
   it("Diamond 12% on a single", () => expect(packagePriceFor(owner[0], "Diamond")).toBe(30800));
   it("a staff-set member price wins", () => expect(packagePriceFor({ ...six, member_price_cents: 180000 }, "Diamond")).toBe(180000));
+});
+
+describe("member price is for active members only", () => {
+  const six = { price_cents: 189000, member_price_cents: null };
+  it("active members get their tier price", () =>
+    expect(packagePriceFor(six, memberPricingTier({ status: "active", membership_type: "Gold" }))).toBe(173880));
+  it("frozen members pay the regular price", () =>
+    expect(packagePriceFor(six, memberPricingTier({ status: "frozen", membership_type: "Gold" }))).toBe(189000));
+  it("past-due members pay the regular price", () =>
+    expect(packagePriceFor(six, memberPricingTier({ status: "past_due", membership_type: "Diamond" }))).toBe(189000));
+  it("non-members pay the regular price", () => expect(packagePriceFor(six, memberPricingTier(null))).toBe(189000));
 });

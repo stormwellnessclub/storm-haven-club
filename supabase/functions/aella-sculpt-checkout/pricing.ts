@@ -25,6 +25,15 @@ export function packagePriceCents(pkg: { price_cents: number; member_price_cents
   return Math.round(pkg.price_cents * (1 - memberTierRate(membershipType)));
 }
 
+/**
+ * The tier to price with, or null for the regular price. Only an active membership gets the
+ * member price; frozen and past-due members pay the regular price until they are active again.
+ */
+export function memberPricingTier(member: { status?: string | null; membership_type?: string | null } | null | undefined): string | null {
+  if (!member || member.status !== "active") return null;
+  return member.membership_type ?? "";
+}
+
 /** What the Stripe charge says, so staff never have to guess what it was for. */
 export function chargeDescription(serviceName: string, packageName: string, sessions: number): string {
   const what = sessions === 1 ? `${serviceName} — ${packageName}` : `${serviceName} — ${packageName} (${sessions} treatments)`;

@@ -3,6 +3,7 @@ import { spaArrivalNote } from "../_shared/spaArrival.ts";
 import { intakeCopy, preparationHtml } from "../_shared/spaPreparationEmail.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { likeLiteral, publicConfirmationDecision } from "../_shared/applicationCustomer.ts";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { withMarketingFooter, marketingHeaders, isSuppressed } from "../_shared/marketingEmail.ts";
 
@@ -41,7 +42,7 @@ async function isKnownClubContact(admin: ReturnType<typeof createClient>, email:
   return results.some(Boolean);
 }
 
-async function authorizeRequest(req: Request, type: string, to?: string, preview = false): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+async function authorizeRequest(req: Request, type: string, to?: string, preview = false): Promise<{ ok: true; publicCaller?: boolean; quiet?: boolean } | { ok: false; status: number; error: string }> {
   const authHeader = req.headers.get('Authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
 
@@ -63,16 +64,14 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
     if (!email) return { ok: false, status: 400, error: 'Recipient required' };
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data: apps } = await admin
-      .from('membership_applications')
-      .select('id')
-      .ilike('email', email)
-      .gte('created_at', since)
-      .limit(1);
-    if (!apps || apps.length === 0) {
-      return { ok: false, status: 403, error: 'Unauthorized' };
-    }
-    return { ok: true };
+    const [{ data: apps }, { data: sent }] = await Promise.all([
+      admin.from('membership_applications').select('id').ilike('email', likeLiteral(email)).gte('created_at', since).limit(1),
+      admin.from('email_audit_log').select('id').eq('email_type', type).ilike('recipient_email', likeLiteral(email)).gte('created_at', since).limit(1),
+    ]);
+    // Same answer whether or not this address applied, and one confirmation per application:
+    // the caller can neither learn who applied nor make the email send again.
+    const decision = publicConfirmationDecision(!!apps?.length, !!sent?.length);
+    return { ok: true, publicCaller: true, quiet: preview || decision === 'quiet' };
   }
 
   // All other email types require a STAFF JWT. A plain authenticated member
@@ -213,6 +212,11 @@ serve(async (req) => {
         JSON.stringify({ error: authz.error }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: authz.status }
       );
+    }
+
+    const publicOk = { success: true };
+    if (authz.publicCaller && authz.quiet) {
+      return new Response(JSON.stringify(publicOk), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
     }
 
     // One approval letter per application: skip repeats within 10 minutes (double taps, two staff).
@@ -3894,7 +3898,7 @@ ${data.plainNote ? '' : `
     }
 
     return new Response(
-      JSON.stringify({ success: true, data: emailResponse }),
+      JSON.stringify(authz.publicCaller ? publicOk : { success: true, data: emailResponse }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );
   } catch (error: unknown) {

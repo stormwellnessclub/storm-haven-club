@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { pickApplicationCustomer } from "../_shared/applicationCustomer.ts";
 import { isMembershipCollection, recordManualCharge, settleMembershipCollection } from "../_shared/manualChargeLedger.ts";
 import { selectChargePaymentMethod } from "../_shared/paymentMethods.ts";
 import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
@@ -600,20 +601,6 @@ serve(async (req) => {
         throw new Error("Missing required fields for application setup (email, name)");
       }
 
-      // Block check for application setup
-      const { data: blockedApp } = await supabase
-        .from('blocked_persons')
-        .select('id')
-        .ilike('email', applicantEmail.trim())
-        .maybeSingle();
-      if (blockedApp) {
-        logStep("BLOCKED person attempted application setup", { email: applicantEmail });
-        return new Response(
-          JSON.stringify({ error: "Access denied. You are not permitted to use our services." }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
-        );
-      }
-
       // Validate email format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(applicantEmail)) {
@@ -622,13 +609,41 @@ serve(async (req) => {
 
       logStep("Creating application setup for", { email: applicantEmail, name: applicantName });
 
-      // Check if customer already exists
-      const customers = await stripe.customers.list({ email: applicantEmail, limit: 1 });
+      // The public form never attaches to a member's or client's existing payment record:
+      // it only reuses a record this form created earlier that nobody's account is linked to.
+      // Staff adding a card for an applicant may reuse the applicant's existing record.
+      let callerIsStaff = false;
+      try {
+        const callerToken = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+        if (callerToken && callerToken.split('.').length === 3) {
+          const { data: callerData } = await supabase.auth.getUser(callerToken);
+          if (callerData?.user?.id) {
+            const { data: staff } = await supabase.rpc('has_any_role', {
+              _user_id: callerData.user.id,
+              _roles: ['super_admin', 'admin', 'manager', 'front_desk'],
+            });
+            callerIsStaff = staff === true;
+          }
+        }
+      } catch (_) { callerIsStaff = false; }
+
+      const customers = await stripe.customers.list({ email: applicantEmail, limit: 10 });
+      const candidateIds = customers.data.map((c: any) => c.id);
+      const linkedIds: string[] = [];
+      if (candidateIds.length && !callerIsStaff) {
+        const [m, nm] = await Promise.all([
+          supabase.from('members').select('stripe_customer_id').in('stripe_customer_id', candidateIds),
+          supabase.from('non_member_profiles').select('stripe_customer_id').in('stripe_customer_id', candidateIds),
+        ]);
+        if (m.error || nm.error) throw new Error("Could not start the card form. Please try again.");
+        for (const r of [...(m.data ?? []), ...(nm.data ?? [])]) if (r.stripe_customer_id) linkedIds.push(r.stripe_customer_id);
+      }
       let customerId: string;
-      
-      if (customers.data.length > 0) {
-        customerId = customers.data[0].id;
-        logStep("Found existing Stripe customer", { customerId });
+      const reusable = pickApplicationCustomer(customers.data as any[], linkedIds, callerIsStaff);
+
+      if (reusable) {
+        customerId = reusable;
+        logStep("Reusing application Stripe customer", { customerId });
       } else {
         const customer = await stripe.customers.create({
           email: applicantEmail,

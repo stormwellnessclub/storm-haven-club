@@ -503,6 +503,19 @@ export default function Applications() {
         }
       }
       
+      // A blocked person can never be approved: stop before anything is created.
+      if (status === "approved" && application?.email) {
+        const { data: blockedRow, error: blockedErr } = await supabase
+          .from("blocked_persons")
+          .select("id")
+          .eq("email", String(application.email).trim().toLowerCase())
+          .limit(1);
+        if (blockedErr) throw blockedErr;
+        if (blockedRow?.length) {
+          throw new Error("This email is on the blocked list, so the application cannot be approved. Remove the block first if this is a mistake.");
+        }
+      }
+
       // Create member record when status is approved
       if (status === "approved" && application) {
         const now = new Date();
