@@ -356,3 +356,11 @@
 - [x] Low café reviews flagged on the admin dashboard (Hide from menu / Leave it up)
 - [x] Café reviews publishing and presale extra addresses marked as intended
 - [ ] Not tried with a real application: saving a card on the live application form after this change (it would create a real payment record)
+
+## Blueprint guest list and print-request form (December 16)
+- [x] Private per-guest form (favorite color, horoscope, files/links to print, anything else) with no sign-in; checked on a phone-sized screen with stand-in saving (no real guest form touched)
+- [x] Staff event page (events portal): guest count, who filled in the form, answers, files, print view, copy form link
+- [ ] Not tried with a real guest link: uploading a real file end to end (would write to a real guest's form)
+- [ ] Form cut-off set to Thu Dec 17 8 PM pending owner's choice
+- [ ] After wording is approved: send form link by email + text to paid guests, and automatically to new reservations
+- [ ] Message to reserved guests must say: lots of stickers, a printing station and various things on hand; the form is for anything specific and unique to them to have ready. Send only after owner approves wording

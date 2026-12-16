@@ -3624,6 +3624,61 @@ export type Database = {
           },
         ]
       }
+      event_intake_forms: {
+        Row: {
+          access_token: string
+          answers: NonNullable<Json>
+          created_at: string
+          event_id: string
+          files: NonNullable<Json>
+          id: string
+          link_sent_at: string | null
+          submitted_at: string | null
+          ticket_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string
+          answers?: NonNullable<Json>
+          created_at?: string
+          event_id: string
+          files?: NonNullable<Json>
+          id?: string
+          link_sent_at?: string | null
+          submitted_at?: string | null
+          ticket_id: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          answers?: NonNullable<Json>
+          created_at?: string
+          event_id?: string
+          files?: NonNullable<Json>
+          id?: string
+          link_sent_at?: string | null
+          submitted_at?: string | null
+          ticket_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_intake_forms_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_intake_forms_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: true
+            referencedRelation: "event_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_invoices: {
         Row: {
           amount_cents: number
@@ -4005,6 +4060,7 @@ export type Database = {
           id: string
           image_alt: string | null
           image_url: string | null
+          intake_closes_at: string | null
           is_included: boolean
           is_ritual: boolean
           member_price_cents: number
@@ -4052,6 +4108,7 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
+          intake_closes_at?: string | null
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -4098,6 +4155,7 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
+          intake_closes_at?: string | null
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number

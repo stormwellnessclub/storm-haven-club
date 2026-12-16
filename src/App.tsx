@@ -179,6 +179,7 @@ const EventClientPortal = lazyPage(() => import("./pages/EventClientPortal"));
 const AdminPrivateEvents = lazyPage(() => import("./pages/admin/PrivateEvents"));
 
 const EventPage = lazyPage(() => import("./pages/EventPage"));
+const EventPrintRequests = lazyPage(() => import("./pages/EventPrintRequests"));
 const EventsIndex = lazyPage(() => import("./pages/EventsIndex"));
 const MemberRituals = lazyPage(() => import("./pages/MemberRituals"));
 const HigherSelfSociety = lazyPage(() => import("./pages/HigherSelfSociety"));
@@ -582,6 +583,7 @@ export const AppRoutes = () => (
       <Route path="/admin/event-votes" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/admin/event-votes/:slug" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/events/the-2027-blueprint" element={<EventPage />} />
+      <Route path="/events/print-requests/:token" element={<EventPrintRequests />} />
       <Route path="/events/:slug" element={<EventPage />} />
       <Route path="/events" element={<EventsIndex />} />
       <Route path="/rituals" element={<MemberRituals />} />

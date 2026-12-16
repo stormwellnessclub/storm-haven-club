@@ -4,5 +4,5 @@ import { fileURLToPath, URL } from "node:url";
 export default defineConfig({
   plugins: [react()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  test: { environment: "jsdom", globals: true, include: ["src/lib/specialHours.test.ts", "supabase/functions/_shared/eventCampaignAudience.test.ts", "supabase/functions/_shared/campaignLetter.test.ts", "supabase/functions/_shared/applicationCustomer.test.ts", "src/lib/cafeReviewFlag.test.ts", "src/hooks/usePaymentFailure.test.tsx", "src/components/admin/AdminChargeWith3DS.test.tsx"], maxWorkers: 2 },
+  test: { environment: "jsdom", globals: true, include: ["src/lib/specialHours.test.ts", "supabase/functions/_shared/eventCampaignAudience.test.ts", "supabase/functions/_shared/campaignLetter.test.ts", "supabase/functions/_shared/applicationCustomer.test.ts", "src/lib/cafeReviewFlag.test.ts", "supabase/functions/event-intake/rules.test.ts", "src/hooks/usePaymentFailure.test.tsx", "src/components/admin/AdminChargeWith3DS.test.tsx"], maxWorkers: 2 },
 });
