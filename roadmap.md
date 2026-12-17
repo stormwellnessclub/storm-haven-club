@@ -386,3 +386,15 @@
 - [x] Start the owner-approved burgundy flyer and exact wording to all three consent-checked lists together, excluding paid reservations and duplicate phones (Campaign Studio 9827d09d-6397-4d35-bd6a-7a7d5de5aa59); first real deliveries verified.
 - [ ] Final delivery totals await the paced Campaign Studio send and carrier confirmations; do not resend handled numbers.
 - [x] Keep link taps tracked even before the public short-link page is published; live redirect and six tests pass; guest-form messages and unfinished-checkout reminders remain off.
+
+## Blueprint guest personalization form, owner's brief (December 16 night)
+- [x] Form rebuilt to the brief: logo, white and beige look, exact introduction, five optional questions, "nothing needed" answer, exact confirmation; horoscope question dropped (not in the brief)
+- [x] Images: JPEG, PNG, HEIC (JPEG print copy made, original kept), previews, progress, remove and replace; five images and two direct image links per guest, adjustable per event
+- [x] Staff "Guest Preparation" on the event page: answers, image previews and downloads (one, or all for a guest), export, print summary, filters, printing status, "changed after printing", deadline and limits, send and resend buttons
+- [x] Form appears under Forms in the guest's own profile once approved; a person who reserved several places gets one message and sees each guest's form
+- [x] Tried start to finish with three stand-in reservations on a hidden stand-in event (removed afterwards): uploads incl. HEIC, edits, link check, statuses, downloads, and one guest unable to reach another's form or photos
+- [x] Previews saved to Files (blueprint-guest-form/previews): desktop form, phone form, confirmation, staff section, profile row, email, text
+- [ ] Waiting on the owner's approval of the previews; then switch messages on for the event and send to the reserved guests (email + text), and new reservations receive it automatically
+- [ ] Site must be published before sending, so the link opens the new form
+- [ ] Not tried: a real email and text leaving (no test send made), an upload from a real iPhone, and the staff profile page showing a guest's form (it shows on the event page and in the guest's own profile)
+- [ ] Reminders to guests who have not responded are a button, not automatic; ask the owner whether she wants one automatic reminder before the deadline
