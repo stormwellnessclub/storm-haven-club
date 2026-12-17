@@ -39,18 +39,22 @@ const heading = "font-serif text-[1.65rem] leading-tight font-normal text-bluepr
 const question = "mt-2 text-base leading-relaxed text-blueprint-ink";
 const note = "text-sm leading-relaxed text-blueprint-soft";
 
-export default function EventPrintRequests() {
+export default function EventPrintRequests({ preview = false }: { preview?: boolean }) {
   const { token = "" } = useParams();
   const qc = useQueryClient();
   const key = ["event-print-requests", token];
-  const { data, isLoading, error } = useQuery<FormView>({ queryKey: key, queryFn: () => call({ action: "get", token }), retry: false });
+  const { data: privateData, isLoading: privateLoading, error } = useQuery<FormView>({ queryKey: key, queryFn: () => call({ action: "get", token }), retry: false, enabled: !preview });
+  // This public preview never fetches a guest record, token, answer or upload.
+  const data = preview ? { first_name: "", event_title: "The 2027 Blueprint", starts_at: "", closes_at: null, closed: false,
+    max_images: 5, max_links: 2, answers: {}, submitted_at: null, files: [], party: [] } as FormView : privateData;
+  const isLoading = !preview && privateLoading;
 
   const [colors, setColors] = useState("");
   const [noPreference, setNoPreference] = useState(false);
   const [horoscope, setHoroscope] = useState("");
   const [words, setWords] = useState("");
   const [specific, setSpecific] = useState("");
-  const [links, setLinks] = useState<string[]>([]);
+  const [links, setLinks] = useState<string[]>(preview ? ["", ""] : []);
   const [noMaterials, setNoMaterials] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending[]>([]);
@@ -61,7 +65,7 @@ export default function EventPrintRequests() {
   const replacing = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!data || loadedFor.current === token) return;
+    if (preview || !data || loadedFor.current === token) return;
     loadedFor.current = token;
     setColors(data.answers.favorite_colors ?? "");
     setNoPreference(!!data.answers.color_no_preference);
@@ -72,7 +76,7 @@ export default function EventPrintRequests() {
     setNoMaterials(!!data.answers.no_materials);
     setDone(false);
     setProblem(null);
-  }, [data, token]);
+  }, [data, token, preview]);
 
   const save = useMutation({
     mutationFn: () => call({
@@ -187,7 +191,8 @@ export default function EventPrintRequests() {
             {data.closed ? (
               <p className="mt-12 text-base text-center" data-testid="print-requests-closed">Requests are closed.</p>
             ) : (
-              <form className="mt-12 space-y-12" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+              <form className="mt-12 space-y-12" onSubmit={(e) => { e.preventDefault(); if (!preview) save.mutate(); }}>
+                <fieldset disabled={preview} className="space-y-12" data-testid="guest-preparation-fields">
                 <section className="border-t border-blueprint-letter pt-10">
                   <h2 className={heading}>Your favorite colors</h2>
                   <label htmlFor="gf-colors" className={`${question} block`}>What is your favorite color or preferred color palette?</label>
@@ -285,10 +290,16 @@ export default function EventPrintRequests() {
                   </label>
                 </section>
 
+                </fieldset>
+
                 {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
-                <Button type="submit" disabled={save.isPending || uploading} className="rounded-none h-14 w-full bg-blueprint-ink text-blueprint-white hover:bg-blueprint-ink/90 uppercase tracking-[0.2em] text-xs">
+                {preview ? (
+                  <Button asChild className="rounded-none h-14 w-full bg-blueprint-ink text-blueprint-white hover:bg-blueprint-ink/90 uppercase tracking-[0.2em] text-xs">
+                    <Link to="/events/the-2027-blueprint">Reserve your place</Link>
+                  </Button>
+                ) : <Button type="submit" disabled={save.isPending || uploading} className="rounded-none h-14 w-full bg-blueprint-ink text-blueprint-white hover:bg-blueprint-ink/90 uppercase tracking-[0.2em] text-xs">
                   {save.isPending ? "Sending" : "Submit"}
-                </Button>
+                </Button>}
               </form>
             )}
           </>

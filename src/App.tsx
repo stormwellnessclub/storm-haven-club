@@ -586,6 +586,7 @@ export const AppRoutes = () => (
       <Route path="/events/the-2027-blueprint" element={<EventPage />} />
       <Route path="/go/:code" element={<TextLink />} />
       <Route path="/events/print-requests/:token" element={<EventPrintRequests />} />
+      <Route path="/events/the-2027-blueprint/preparation-preview" element={<EventPrintRequests preview />} />
       <Route path="/events/:slug" element={<EventPage />} />
       <Route path="/events" element={<EventsIndex />} />
       <Route path="/rituals" element={<MemberRituals />} />

@@ -398,3 +398,10 @@
 - [ ] Site must be published before sending, so the link opens the new form
 - [ ] Not tried: a real email and text leaving (no test send made), an upload from a real iPhone, and the staff profile page showing a guest's form (it shows on the event page and in the guest's own profile)
 - [ ] Reminders to guests who have not responded are a button, not automatic; ask the owner whether she wants one automatic reminder before the deadline
+
+
+## Blueprint preparation invitation to active members and non-members (December 16 late evening)
+- [x] Owner choices: view-only full form for unreserved people, one Reserve your place button, same email as reserved guests, email and text.
+- [x] Check the public preview with no private guest records or uploads fetched; favorite colors and horoscope visible, all fields disabled. Desktop and phone checks plus two saved tests pass.
+- [x] Prepare two unsent Campaign Studio drafts with the approved wording, tracked links, opt-outs and text consent; active members only plus non-member accounts, excluding paid reservations (who keep their private forms).
+- [ ] Send after owner publishes the new preview page; no invitation may point to an unpublished page. Unfinished-checkout follow-ups remain off awaiting approved reminder wording.
