@@ -417,7 +417,7 @@
 ## Unsubscribe repair and owner Blueprint place (December 17)
 - [x] Record Amal Ali's marketing opt-out without deleting her records
 - [x] Build site unsubscribe page and sentence-style reply handling; 18 tests plus desktop/phone stand-in checks. Invalid signed requests refused live.
-- [ ] Real signed club-address opt-out/resubscribe and old-link redirect check; needs site publication first. No test email sent.
-- [ ] Publish site before activating old-link redirects (await owner permission); then set legacyBrowserRedirect=true in email-unsubscribe, deploy it plus marketing senders importing marketingEmail, verify old links.
+- [ ] Real signed-token opt-out/resubscribe click on live site not run (secret lives only on the server; no test email was sent); invalid-token rejection, live redirect, and 18 unit/stand-in browser checks passed.
+- [x] Site published (cb321faf); legacyBrowserRedirect=true deployed on email-unsubscribe along with active marketing senders; live legacy link verified to redirect to https://stormwellnessclub.com/unsubscribe (no raw code).
 - [x] Last 30 days have no tracked unsubscribe URLs; these records cannot identify everyone who tried the broken link. No inferred opt-outs.
-- [ ] Add owner's no-charge Blueprint reservation and verify her intake access; awaiting choice of storm@stormwellnessclub.com or stormfitnessllc@gmail.com (no existing Blueprint tickets for either).
+- [x] Added owner's no-charge Blueprint place for storm@stormwellnessclub.com (ticket 1e0e1063-1516-4024-b561-c6133d87e286, $0, paid) and verified the dashboard card and private form open cleanly without submitting.

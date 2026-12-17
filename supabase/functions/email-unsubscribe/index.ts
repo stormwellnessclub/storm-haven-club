@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   if (!["GET", "POST"].includes(req.method)) return json({ error: "Method not allowed" }, 405);
   const url = new URL(req.url);
   // Activated only once the website page is published.
-  const legacyBrowserRedirect = false;
+  const legacyBrowserRedirect = true;
   if (req.method === "GET" && legacyBrowserRedirect) {
     const target = new URL("https://stormwellnessclub.com/unsubscribe");
     target.searchParams.set("e", url.searchParams.get("e") || "");
