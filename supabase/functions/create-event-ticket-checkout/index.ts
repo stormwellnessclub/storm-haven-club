@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts";
 import { trustedOrigin } from "../_shared/security.ts";
 import { eventSeatDescription, eventSeatSummary, eventSeatTypes } from "../_shared/eventTicketPricing.ts";
 
@@ -62,10 +63,11 @@ serve(async (req) => {
     // Fetch event
     const { data: event, error: evErr } = await supabase
       .from("events")
-      .select("id, slug, title, status, capacity, members_only, member_price_cents, non_member_price_cents, member_stripe_price_id, non_member_stripe_price_id")
+      .select("id, slug, title, status, signup_closes_at, capacity, members_only, member_price_cents, non_member_price_cents, member_stripe_price_id, non_member_stripe_price_id")
       .eq("slug", body.slug)
       .maybeSingle();
     if (evErr || !event) throw new Error("Event not found");
+    if (eventReservationsClosed(event.signup_closes_at)) throw new Error("Reservations are not currently open.");
     if (event.status !== "on_sale") throw new Error("This event is not currently on sale");
     if (event.members_only) {
       throw new Error("This experience is reserved for Storm members and is not sold through checkout");

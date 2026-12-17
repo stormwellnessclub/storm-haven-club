@@ -15,6 +15,7 @@ import { runGoogleReviewTick, readGoogleReviews } from "../_shared/googleReviewF
 import { seasonalWeekDrafts, SEASONAL_WEEK_PREFIX } from "../_shared/seasonalCampaignWeek.ts";
 import { latestInterest, normalizeCampaignEmail, purchasedAfterInterest, recentlyActive } from "../_shared/seasonalCampaignAudience.ts";
 
+import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts";
 import { excludedEventSlug, withoutPaidEventPeople } from "../_shared/eventCampaignAudience.ts";
 import { clubLinkIn, interestedEmails, withPersonalLink } from "../_shared/campaignSmsLink.ts";
 
@@ -255,9 +256,11 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
   let more = false;
   let people = await loadAudience(sb, c.audience_key);
   const excludeSlug = excludedEventSlug(c.event_tag);
+  let reservationDeadline: string | null = null;
   if (excludeSlug) {
-    const { data: event, error } = await sb.from("events").select("id").eq("slug", excludeSlug).single();
+    const { data: event, error } = await sb.from("events").select("id,signup_closes_at").eq("slug", excludeSlug).single();
     if (error || !event) throw new Error("Could not verify the event before excluding paid reservations");
+    reservationDeadline = event.signup_closes_at;
     const tickets = await pageAll(sb, "event_tickets", "user_id,buyer_email,attendee_email", q => q.eq("event_id", event.id).eq("status", "paid"));
     people = withoutPaidEventPeople(people, tickets);
   }
@@ -273,6 +276,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
       const done = new Set(prior.filter((r: any) => r.status === "sent").map((r: any) => norm(r.recipient_email)));
       const failedBefore = new Set(prior.filter((r: any) => r.status === "failed").map((r: any) => norm(r.recipient_email)));
       for (const p of people) {
+        if (eventReservationsClosed(reservationDeadline)) { stats.stopped_reason = "Reservation deadline reached"; break; }
         if (done.has(p.email)) { stats.email.sent++; continue; }
         if (suppressed.has(p.email)) { stats.email.skipped++; continue; }
         if (failedBefore.has(p.email)) { stats.email.failed++; continue; }
@@ -323,6 +327,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
         }
         if (Date.now() > deadline) { more = true; break; }
         await sleep(PROMO_SMS_GAP_MS);
+        if (eventReservationsClosed(reservationDeadline)) { stats.stopped_reason = "Reservation deadline reached"; break; }
         // Personal short link so a tap is recorded; if that can't be set up the text goes out as written.
         let personal = text;
         if (clubUrl) {

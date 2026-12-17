@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { BuyTicketsDialog } from "./BuyTicketsDialog";
 import type { EventDetailRecord } from "./EventDetailView";
 import { blueprintCopy as copy } from "./blueprintCopy";
-import { eventEndTime } from "@/lib/blueprintEvent";
+import { eventEndTime, eventReservationsClosed } from "@/lib/blueprintEvent";
 import { addToCalendarUrl } from "@/lib/rituals";
 import { blueprintImagery, blueprintGroups } from "@/lib/blueprintImagery";
 
@@ -30,11 +30,16 @@ export function BlueprintEventPage({ event, liveReady = false, loadError = false
   const bookingRef = useRef<HTMLElement>(null);
   const end = eventEndTime(event);
   const ended = now >= end;
-  const open = !ended && event.status === "on_sale";
+  const open = !ended && event.status === "on_sale" && !eventReservationsClosed(event.signup_closes_at, now);
   const canBuy = liveReady && !loadError && open;
   const date = formatInTimeZone(event.starts_at, TZ, "EEEE, MMMM d");
   const time = `${formatInTimeZone(event.starts_at, TZ, "h:mm a")} to ${formatInTimeZone(end, TZ, "h:mm a")}`;
   const prices = `Members $${(event.member_price_cents ?? 0) / 100} · Nonmembers $${(event.non_member_price_cents ?? 0) / 100}`;
+  useEffect(() => {
+    const cutoff = event.signup_closes_at ? Date.parse(event.signup_closes_at) : end;
+    const timer = cutoff > Date.now() ? setTimeout(() => { setNow(Date.now()); setBuyOpen(false); }, Math.min(cutoff - Date.now() + 1, 2_147_483_647)) : undefined;
+    return () => clearTimeout(timer);
+  }, [event.signup_closes_at, end]);
   useEffect(() => {
     const hero = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting));
     const booking = new IntersectionObserver(([entry]) => setBookingVisible(entry.isIntersecting));

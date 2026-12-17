@@ -8,6 +8,13 @@ describe("guest personalization form rules", () => {
     expect(isClosed(cut, new Date("2026-12-18T01:00:00Z").getTime())).toBe(true);
     expect(isClosed(null, Date.now())).toBe(true);
   });
+  it("keeps Blueprint guest forms open after midnight until 10 AM Detroit on December 18", () => {
+    const cut = "2026-12-18T15:00:00Z";
+    expect(isClosed(cut, Date.parse("2026-12-18T05:00:00Z"))).toBe(false);
+    expect(isClosed(cut, Date.parse("2026-12-18T14:59:59Z"))).toBe(false);
+    expect(isClosed(cut, Date.parse(cut))).toBe(true);
+    expect(isClosed(cut, Date.parse("2026-12-18T15:00:01Z"))).toBe(true);
+  });
   it("stops a private link a week after the event", () => {
     const start = "2026-12-18T22:30:00Z";
     expect(isLinkExpired(start, new Date("2026-12-25T22:00:00Z").getTime())).toBe(false);

@@ -19,6 +19,8 @@ import { Switch } from "@/components/ui/switch";
 import { CheckCircle2, Loader2, Minus, Plus, Ticket, Trash2 } from "lucide-react";
 
 
+import { eventReservationsClosed } from "@/lib/blueprintEvent";
+
 const CLUB_TZ = "America/Detroit";
 
 export interface BuyTicketsDialogEvent {
@@ -495,6 +497,9 @@ function EmbeddedTicketPayment({
     if (!stripe || !elements) return;
     setPaying(true);
     try {
+      const { data: liveEvent, error: deadlineError } = await supabase.from("events").select("signup_closes_at").eq("slug", eventSlug).single();
+      if (deadlineError || !liveEvent) throw new Error("We couldn't confirm current availability. Please refresh before reserving.");
+      if (eventReservationsClosed(liveEvent.signup_closes_at)) throw new Error("Reservations are not currently open.");
       const returnUrl = isAuthed
         ? `${window.location.origin}/portal/my-tickets?just_purchased=1`
         : `${window.location.origin}/events/${eventSlug}/success?payment_intent_id=${paymentIntentId}`;

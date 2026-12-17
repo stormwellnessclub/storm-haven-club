@@ -421,3 +421,10 @@
 - [x] Site published (cb321faf); legacyBrowserRedirect=true deployed on email-unsubscribe along with active marketing senders; live legacy link verified to redirect to https://stormwellnessclub.com/unsubscribe (no raw code).
 - [x] Last 30 days have no tracked unsubscribe URLs; these records cannot identify everyone who tried the broken link. No inferred opt-outs.
 - [x] Added owner's no-charge Blueprint place for storm@stormwellnessclub.com (ticket 1e0e1063-1516-4024-b561-c6133d87e286, $0, paid) and verified the dashboard card and private form open cleanly without submitting.
+
+## Blueprint final invitation and deadlines (December 17)
+- [x] Set guest forms to close at 10 AM December 18 Michigan time and verify access; owner private form is editable without submitting any answers.
+- [x] Enforce midnight December 17 reservation cutoff for new checkout and payment confirmation in the app without changing existing paid reservations; tests and running-app checks pass.
+- [ ] Send approved final email and text to the three consent-checked lists, excluding reserved guests; verify tracking and recorded send outcomes.
+
+- [ ] Publish approved midnight reservation buttons and verify the live page (owner approved December 17).

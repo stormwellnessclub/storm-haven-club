@@ -1,3 +1,4 @@
+import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts";
 // Follow-ups for unfinished checkouts (events, spa, classes, membership, other purchases).
 // "run" is called only by the one-time timer set for each follow-up (internal token).
 // "preview" and "test" are for admins and managers; a test goes only to the caller's own address.
@@ -54,7 +55,7 @@ async function stripeState(ref: string | null): Promise<PaymentState> {
 }
 
 async function eventFacts(sb: any, j: any): Promise<Facts> {
-  const { data: ev } = await sb.from("events").select("slug, title, status, starts_at, capacity, image_url, email_image_url, image_alt").eq("id", j.item_id).maybeSingle();
+  const { data: ev } = await sb.from("events").select("slug, title, status, signup_closes_at, starts_at, capacity, image_url, email_image_url, image_alt").eq("id", j.item_id).maybeSingle();
   const f = baseFacts(`${SITE}/events/${ev?.slug ?? ""}`);
   if (!ev) return { ...f, available: false, unavailableReason: "event_not_found" };
   const [{ data: paid, error }, { data: mine }] = await Promise.all([
@@ -69,6 +70,7 @@ async function eventFacts(sb: any, j: any): Promise<Facts> {
   f.itemName = ev.title; f.imageUrl = ev.email_image_url || ev.image_url; f.imageAlt = ev.image_alt || ev.title;
   if (ev.starts_at) { const d = new Date(ev.starts_at); f.date = dayLabel(d); f.time = timeLabel(d); }
   if (ev.status !== "on_sale") { f.available = false; f.unavailableReason = "event_not_open"; }
+  else if (eventReservationsClosed(ev.signup_closes_at)) { f.available = false; f.unavailableReason = "event_reservations_closed"; }
   else if (!ev.starts_at || new Date(ev.starts_at).getTime() <= Date.now()) { f.available = false; f.unavailableReason = "event_passed"; }
   else if (typeof ev.capacity === "number" && (paid ?? []).length >= ev.capacity) { f.available = false; f.unavailableReason = "event_full"; }
   return f;

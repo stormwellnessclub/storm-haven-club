@@ -26,6 +26,7 @@ export interface RitualEvent {
   ends_at: string | null;
   venue: string | null;
   status: string | null;
+  signup_closes_at?: string | null;
   image_url: string | null;
   capacity: number | null;
   members_only: boolean | null;
@@ -48,7 +49,7 @@ export interface RitualEvent {
 }
 
 export const RITUAL_EVENT_COLUMNS =
-  "id, slug, title, subtitle, description, details, what_to_bring, starts_at, ends_at, venue, status, image_url, capacity, members_only, allow_guest_requests, hide_capacity, member_price_cents, non_member_price_cents, collection_id, is_ritual, facilitator, eligibility, eligible_tiers, visibility, early_access_starts_at, general_access_starts_at, waitlist_enabled, is_included, cancellation_policy, duration_minutes";
+  "id, slug, title, subtitle, description, details, what_to_bring, starts_at, ends_at, venue, status, signup_closes_at, image_url, capacity, members_only, allow_guest_requests, hide_capacity, member_price_cents, non_member_price_cents, collection_id, is_ritual, facilitator, eligibility, eligible_tiers, visibility, early_access_starts_at, general_access_starts_at, waitlist_enabled, is_included, cancellation_policy, duration_minutes";
 
 export function useRitualCollections() {
   return useQuery({
