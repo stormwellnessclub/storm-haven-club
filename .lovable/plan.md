@@ -26,11 +26,16 @@
 - Confirm a person with no reservation sees no card, and that nobody can reach another guest's form.
 - Stand-in data is removed afterwards; no real guest is messaged.
 
+## Where things are today
+- The site is already up to date (last published a few minutes ago), which is why there is nothing to publish right now.
+- The look-only page is live at stormwellnessclub.com/events/the-2027-blueprint/preparation-preview. It is not in any menu; people reach it from the link in the email and text.
+- Each reserved guest's private form opens from their own link. Staff see all answers under Events, The 2027 Blueprint, Guest Preparation.
+
 ## What you need to do
-- Publish the site after I finish, so the dashboard card and the form links are live for guests.
+- Publish once more after I finish this, so the new dashboard card shows for guests. The Publish button will have something to publish then.
 
 ## Not changed
-- The look-only invitation for active members and non-members stays as two unsent drafts.
+- The look-only invitation for active members and non-members stays as two unsent drafts. Its page is now live, so those can go out whenever you say.
 - Unfinished-checkout reminders stay off until you give the wording.
 
 ## Technical details
