@@ -5,6 +5,7 @@ import { addDays, format, parse } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { trackSpaRequested } from "@/lib/classAdEvents";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AELLA_SCULPT } from "@/lib/aellaSculpt";
@@ -458,6 +459,7 @@ function RequestStep({ zone }: { zone: { id: string; name: string } }) {
     });
     setSending(false);
     if (error) { toast.error("We couldn't send your request. Please try again or call the club."); return; }
+    trackSpaRequested();
     setSent(true);
   };
 

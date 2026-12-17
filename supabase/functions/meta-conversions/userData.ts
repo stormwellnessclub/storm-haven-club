@@ -8,14 +8,16 @@ export async function sha256(v: string): Promise<string> {
 }
 
 export async function buildMetaUserData(input: {
-  userId: string;
+  /** Absent for a guest booking without an account. */
+  userId?: string | null;
   email?: string | null;
   fbp?: string;
   fbc?: string;
   userAgent?: string | null;
   ip?: string | null;
 }): Promise<Record<string, unknown>> {
-  const out: Record<string, unknown> = { external_id: [await sha256(input.userId)] };
+  const out: Record<string, unknown> = {};
+  if (input.userId) out.external_id = [await sha256(input.userId)];
   if (input.email) out.em = [await sha256(input.email.trim().toLowerCase())];
   if (input.fbp) out.fbp = input.fbp;
   if (input.fbc) out.fbc = input.fbc;

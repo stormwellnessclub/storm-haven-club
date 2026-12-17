@@ -21,6 +21,7 @@ import { useUserMembership } from "@/hooks/useUserMembership";
 import { useAllAgreements } from "@/hooks/useAllAgreements";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { trackSpaRequested } from "@/lib/classAdEvents";
 import {
   Dialog,
   DialogContent,
@@ -293,6 +294,7 @@ export default function Spa() {
       } as any);
 
       if (error) throw error;
+      trackSpaRequested();
 
       toast.success(
         requiresPhone

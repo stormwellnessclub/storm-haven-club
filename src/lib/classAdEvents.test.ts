@@ -10,19 +10,26 @@ mock.module("@/lib/googleAds", () => ({
   GOOGLE_ADS_SEND_TO: { classBooking: "ads/booking", classPassPurchase: "ads/pass" },
   reportGoogleAdsConversion: async (...a: unknown[]) => void ads.push(a),
 }));
-mock.module("@/lib/consent", () => ({ canTrack: async () => false }));
-mock.module("@/integrations/supabase/client", () => ({ supabase: { functions: { invoke: async () => ({}) } } }));
+let adsAllowed = false;
+const server: unknown[] = [];
+mock.module("@/lib/consent", () => ({ canTrack: async () => adsAllowed }));
+mock.module("@/integrations/supabase/client", () => ({
+  supabase: { functions: { invoke: async (_name: string, opts: { body: unknown }) => { server.push(opts.body); return {}; } } },
+}));
 
-const { trackClassBooked, trackClassPassPurchased, trackSpaBooked } = await import("./classAdEvents");
+const { trackClassBooked, trackClassPassPurchased, trackSpaBooked, trackSpaRequested } = await import("./classAdEvents");
+const settle = () => new Promise((r) => setTimeout(r, 0));
 
 const spy = () => { const calls: unknown[][] = []; const f = (...a: unknown[]) => { calls.push(a); }; f.calls = calls; return f; };
-const g = globalThis as { gtag?: unknown };
+const g = globalThis as { gtag?: unknown; document?: unknown; window?: unknown };
 
 describe("class ad events", () => {
   afterEach(() => {
     delete g.gtag;
     meta.length = 0;
     ads.length = 0;
+    server.length = 0;
+    adsAllowed = false;
   });
 
   it("reports a booking to Meta (Schedule, deduped by booking id) and Google", () => {
@@ -60,5 +67,32 @@ describe("class ad events", () => {
     expect(meta).toEqual([["Schedule", { content_name: "Spa treatment", content_category: "Spa", value: 150, currency: "USD" }, "spa-booking-a1"]]);
     expect(gtag.calls.map((c) => c[1])).toEqual(["spa_booked", "purchase"]);
     expect(gtag.calls[1][2]).toEqual({ value: 150, currency: "USD", transaction_id: "spa-a1", item_category: "Spa", item_name: "Spa treatment" });
+  });
+
+  it("sends the server copy of a spa booking only when advertising is allowed, with the guest's token for guests", async () => {
+    g.document = { cookie: "" };
+    g.window = { location: { href: "https://stormwellnessclub.com/spa/massage/prenatal-massage?x=1" } };
+    trackSpaBooked({ id: "a1", serviceName: "Prenatal Massage", value: 150 });
+    await settle();
+    expect(server).toEqual([]);
+
+    adsAllowed = true;
+    trackSpaBooked({ id: "a1", serviceName: "Prenatal Massage", value: 150 });
+    trackSpaBooked({ id: "a2", value: 150, guestToken: "t".repeat(64) });
+    await settle();
+    expect(server.map((b) => [b.kind, b.id, b.token])).toEqual([
+      ["spa_booking", "a1", undefined],
+      ["spa_guest_booking", "a2", "t".repeat(64)],
+    ]);
+    delete g.document;
+    delete g.window;
+  });
+
+  it("reports a spa appointment request as a request, without the treatment", () => {
+    const gtag = spy();
+    g.gtag = gtag;
+    trackSpaRequested();
+    expect(meta).toEqual([["Lead", { content_category: "Spa" }]]);
+    expect(gtag.calls).toEqual([["event", "spa_request", {}]]);
   });
 });
