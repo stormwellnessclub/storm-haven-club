@@ -3941,8 +3941,14 @@ export type Database = {
           created_at: string
           event_id: string
           files: NonNullable<Json>
+          first_opened_at: string | null
+          guest_updated_at: string | null
           id: string
           link_sent_at: string | null
+          outreach_log: NonNullable<Json>
+          print_status: string
+          print_status_at: string | null
+          reminder_sent_at: string | null
           submitted_at: string | null
           ticket_id: string
           updated_at: string
@@ -3954,8 +3960,14 @@ export type Database = {
           created_at?: string
           event_id: string
           files?: NonNullable<Json>
+          first_opened_at?: string | null
+          guest_updated_at?: string | null
           id?: string
           link_sent_at?: string | null
+          outreach_log?: NonNullable<Json>
+          print_status?: string
+          print_status_at?: string | null
+          reminder_sent_at?: string | null
           submitted_at?: string | null
           ticket_id: string
           updated_at?: string
@@ -3966,8 +3978,14 @@ export type Database = {
           created_at?: string
           event_id?: string
           files?: NonNullable<Json>
+          first_opened_at?: string | null
+          guest_updated_at?: string | null
           id?: string
           link_sent_at?: string | null
+          outreach_log?: NonNullable<Json>
+          print_status?: string
+          print_status_at?: string | null
+          reminder_sent_at?: string | null
           submitted_at?: string | null
           ticket_id?: string
           updated_at?: string
@@ -4371,6 +4389,9 @@ export type Database = {
           image_alt: string | null
           image_url: string | null
           intake_closes_at: string | null
+          intake_max_images: number
+          intake_max_links: number
+          intake_outreach_approved: boolean
           is_included: boolean
           is_ritual: boolean
           member_price_cents: number
@@ -4419,6 +4440,9 @@ export type Database = {
           image_alt?: string | null
           image_url?: string | null
           intake_closes_at?: string | null
+          intake_max_images?: number
+          intake_max_links?: number
+          intake_outreach_approved?: boolean
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -4466,6 +4490,9 @@ export type Database = {
           image_alt?: string | null
           image_url?: string | null
           intake_closes_at?: string | null
+          intake_max_images?: number
+          intake_max_links?: number
+          intake_outreach_approved?: boolean
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -20514,6 +20541,16 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      my_event_intake_forms: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          access_token: string
+          closes_at: string
+          event_title: string
+          starts_at: string
+          submitted_at: string
+        }[]
+      }
       my_seasonal_class_offer_eligibility: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -22302,6 +22339,10 @@ export type Database = {
         }
         Returns: string
       }
+      staff_set_event_intake_print_status: {
+        Args: { _form_id: string; _status: string }
+        Returns: undefined
+      }
       staff_society_roster: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -22319,6 +22360,15 @@ export type Database = {
           waiver_name: string
           waiver_signed_at: string
         }[]
+      }
+      staff_update_event_intake_settings: {
+        Args: {
+          _closes_at: string
+          _event_id: string
+          _max_images: number
+          _max_links: number
+        }
+        Returns: undefined
       }
       submit_class_review: {
         Args: {

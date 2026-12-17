@@ -1,24 +1,34 @@
-// Email + text inviting a reserved guest to her private print-request form.
-// Wording is the owner's; change it only with her approval.
+// Email + text inviting a reserved guest to her private personalization form.
+// Every word here is the owner's; change it only with her approval.
 const esc = (v: string) => v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-export const guestFormSubject = (eventTitle: string) => `${eventTitle}: your print requests`;
+const LOGO = "https://stormwellnessclub.com/__l5e/assets-v1/1201a62d-f361-48cb-9c1a-54614886554c/storm-logo-dark-trim.png";
+export const GUEST_FORM_SUBJECT = "A little preparation for Friday";
+export const GUEST_FORM_BUTTON = "Personalize My Vision Board";
+const PARAGRAPHS = [
+  "We're getting everything ready for our evening together!",
+  "We'll have an extensive collection of photographs, stickers, affirmations, quotes and creative materials available, as well as a printing station throughout the evening.",
+  "If there is anything especially meaningful to you that you would love to include on your vision board, we would love to prepare it for you ahead of time.",
+];
+const CLOSING = "We look forward to spending this evening with you.";
+const SIGNATURE = "Storm Wellness Club";
 
-export const guestFormMessage = (eventTitle: string) =>
-  `We will have lots of stickers, a printing station and plenty to work with at ${eventTitle}. If there is something specific and unique to you that you want ready when you arrive, tell us here.`;
+export const guestFormText = (link: string) =>
+  `We're getting your materials ready for Friday! We'll have an extensive collection of images, stickers, quotes and a printing station available throughout the evening. If there's anything especially meaningful you'd like us to prepare for your vision board, share it with us here: ${link}\n\nStorm Wellness Club`;
 
-export const guestFormText = (eventTitle: string, link: string) =>
-  `We will have lots of stickers, a printing station and plenty to work with at ${eventTitle}. If there is something specific and unique to you that you want ready when you arrive, tell us here: ${link}`;
+export const guestFormPlainText = (link: string) =>
+  [...PARAGRAPHS, `${GUEST_FORM_BUTTON}: ${link}`, CLOSING, SIGNATURE].join("\n\n");
 
-export function guestFormEmailHtml(p: { firstName: string; eventTitle: string; link: string }): string {
-  const hello = p.firstName ? `<p style="margin:0 0 18px;font:16px/1.7 Georgia,serif;color:#3d2a1c">${esc(p.firstName)},</p>` : "";
-  return `<!doctype html><html><body style="margin:0;background:#f3eee4">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3eee4"><tr><td align="center" style="padding:36px 20px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px">
-<tr><td style="font:11px/1.4 Arial,sans-serif;letter-spacing:3px;text-transform:uppercase;color:#6e5a4a;padding-bottom:14px">Storm Wellness Club</td></tr>
-<tr><td style="font:34px/1.1 Georgia,serif;color:#3d2a1c;padding-bottom:26px">${esc(p.eventTitle)}</td></tr>
-<tr><td>${hello}<p style="margin:0 0 28px;font:16px/1.7 Georgia,serif;color:#3d2a1c">${esc(guestFormMessage(p.eventTitle))}</p></td></tr>
-<tr><td><a href="${esc(p.link)}" style="display:inline-block;background:#3d2a1c;color:#f3eee4;text-decoration:none;font:12px/1 Arial,sans-serif;letter-spacing:2.5px;text-transform:uppercase;padding:17px 28px">Your print requests</a></td></tr>
-<tr><td style="padding-top:36px;font:12px/1.6 Arial,sans-serif;color:#6e5a4a">Storm Wellness Club · 18340 Middlebelt Rd, Livonia, MI 48152</td></tr>
+export function guestFormEmailHtml(p: { link: string }): string {
+  const para = (t: string) => `<p style="margin:0 0 20px;font:17px/1.75 Georgia,'Times New Roman',serif;color:#2c2118">${esc(t)}</p>`;
+  return `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(GUEST_FORM_SUBJECT)}</title></head>
+<body style="margin:0;background:#ffffff">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#ffffff"><tr><td align="center" style="padding:40px 20px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:540px">
+<tr><td align="center" style="padding-bottom:28px;border-bottom:1px solid #e8dfd0"><img src="${LOGO}" width="190" alt="Storm Wellness Club" style="display:block;width:190px;height:auto;border:0"></td></tr>
+<tr><td style="padding:36px 4px 8px">${PARAGRAPHS.map(para).join("")}</td></tr>
+<tr><td align="center" style="padding:12px 4px 36px"><a href="${esc(p.link)}" style="display:inline-block;background:#2c2118;color:#ffffff;text-decoration:none;font:13px/1 Arial,Helvetica,sans-serif;letter-spacing:2px;text-transform:uppercase;padding:18px 30px">${esc(GUEST_FORM_BUTTON)}</a></td></tr>
+<tr><td style="padding:0 4px;border-top:1px solid #e8dfd0"><p style="margin:32px 0 6px;font:17px/1.75 Georgia,'Times New Roman',serif;color:#2c2118">${esc(CLOSING)}</p>
+<p style="margin:0;font:italic 17px/1.75 Georgia,'Times New Roman',serif;color:#2c2118">${esc(SIGNATURE)}</p></td></tr>
 </table></td></tr></table></body></html>`;
 }

@@ -1800,6 +1800,13 @@
       "when": 1797455325988,
       "tag": "0256_checkout_outreach",
       "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797478268439,
+      "tag": "0257_event_guest_preparation",
+      "breakpoints": true
     }
   ]
 }

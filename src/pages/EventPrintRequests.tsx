@@ -1,25 +1,27 @@
 import { useEffect, useRef, useState } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { formatInTimeZone } from "date-fns-tz";
-import { Loader2, X } from "lucide-react";
+import { ImageIcon, Loader2, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { heicToJpeg, imageType, isHeicFile, uploadWithProgress } from "@/lib/eventIntakeUpload";
+import logo from "@/assets/storm-logo-dark-trim.png.asset.json";
 
-const TZ = "America/Detroit";
-const SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"];
-const MAX_FILES = 10;
-const MAX_BYTES = 15 * 1024 * 1024;
+const MAX_BYTES = 25 * 1024 * 1024;
+const ACCEPT = "image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif";
 
+type Answers = { favorite_colors?: string; color_no_preference?: boolean; words?: string; something_specific?: string; links?: string[]; no_materials?: boolean };
+type FormFile = { path: string; name: string; preview_url: string | null };
 type FormView = {
   first_name: string; event_title: string; starts_at: string; closes_at: string | null; closed: boolean;
-  answers: { favorite_color?: string; horoscope?: string; links?: string[]; notes?: string };
-  submitted_at: string | null; files: { path: string; name: string }[];
+  max_images: number; max_links: number; answers: Answers; submitted_at: string | null; files: FormFile[];
+  party: { token: string; label: string }[];
 };
+type Pending = { id: string; name: string; fraction: number };
 
 async function call(body: Record<string, unknown>): Promise<any> {
   const { data, error } = await supabase.functions.invoke("event-intake", { body });
@@ -31,8 +33,10 @@ async function call(body: Record<string, unknown>): Promise<any> {
   return data;
 }
 
-const field = "rounded-none border-blueprint-line bg-white/60 text-blueprint-ink text-base";
-const label = "text-xs uppercase tracking-[0.2em] text-blueprint-soft";
+const field = "rounded-none border-blueprint-line bg-blueprint-white text-blueprint-ink text-base placeholder:text-blueprint-soft/60 focus-visible:ring-blueprint-ink";
+const heading = "font-serif text-[1.65rem] leading-tight font-normal text-blueprint-ink";
+const question = "mt-2 text-base leading-relaxed text-blueprint-ink";
+const note = "text-sm leading-relaxed text-blueprint-soft";
 
 export default function EventPrintRequests() {
   const { token = "" } = useParams();
@@ -40,57 +44,46 @@ export default function EventPrintRequests() {
   const key = ["event-print-requests", token];
   const { data, isLoading, error } = useQuery<FormView>({ queryKey: key, queryFn: () => call({ action: "get", token }), retry: false });
 
-  const [color, setColor] = useState("");
-  const [sign, setSign] = useState("");
-  const [links, setLinks] = useState("");
-  const [notes, setNotes] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
+  const [colors, setColors] = useState("");
+  const [noPreference, setNoPreference] = useState(false);
+  const [words, setWords] = useState("");
+  const [specific, setSpecific] = useState("");
+  const [links, setLinks] = useState<string[]>([]);
+  const [noMaterials, setNoMaterials] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const loaded = useRef(false);
+  const [pending, setPending] = useState<Pending[]>([]);
+  const [localPreviews, setLocalPreviews] = useState<Record<string, string>>({});
+  const [done, setDone] = useState(false);
+  const loadedFor = useRef<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const replacing = useRef<string | null>(null);
 
   useEffect(() => {
-    if (!data || loaded.current) return;
-    loaded.current = true;
-    setColor(data.answers.favorite_color ?? "");
-    setSign(data.answers.horoscope ?? "");
-    setLinks((data.answers.links ?? []).join("\n"));
-    setNotes(data.answers.notes ?? "");
-  }, [data]);
+    if (!data || loadedFor.current === token) return;
+    loadedFor.current = token;
+    setColors(data.answers.favorite_colors ?? "");
+    setNoPreference(!!data.answers.color_no_preference);
+    setWords(data.answers.words ?? "");
+    setSpecific(data.answers.something_specific ?? "");
+    setLinks(Array.from({ length: data.max_links }, (_, i) => data.answers.links?.[i] ?? ""));
+    setNoMaterials(!!data.answers.no_materials);
+    setDone(false);
+    setProblem(null);
+  }, [data, token]);
 
   const save = useMutation({
-    mutationFn: () => {
-      const list = links.split(/\s+/).map((l) => l.trim()).filter(Boolean)
-        .map((l) => (/^https?:\/\//i.test(l) ? l : `https://${l}`));
-      return call({ action: "save", token, answers: { favorite_color: color, horoscope: sign, links: list, notes } });
-    },
-    onMutate: () => { setMessage(null); setProblem(null); },
-    onSuccess: (view) => { qc.setQueryData(key, view); setMessage("Saved. Thank you."); },
+    mutationFn: () => call({
+      action: "save", token,
+      answers: {
+        favorite_colors: noPreference ? "" : colors, color_no_preference: noPreference, words, something_specific: specific,
+        links: links.map((l) => l.trim()).filter(Boolean).map((l) => (/^https?:\/\//i.test(l) ? l : `https://${l}`)),
+        no_materials: noMaterials,
+      },
+    }),
+    onMutate: () => setProblem(null),
+    onSuccess: (view) => { qc.setQueryData(key, view); setDone(true); window.scrollTo({ top: 0 }); },
     onError: (e: Error) => setProblem(e.message),
   });
-
-  const addFiles = async (picked: FileList | null) => {
-    if (!picked || !data) return;
-    setProblem(null); setMessage(null); setUploading(true);
-    try {
-      let count = data.files.length;
-      for (const file of Array.from(picked)) {
-        if (count >= MAX_FILES) throw new Error(`You can add up to ${MAX_FILES} files.`);
-        if (file.size > MAX_BYTES) throw new Error("Each file can be up to 15 MB.");
-        const { path, upload_token } = await call({ action: "upload_url", token, name: file.name, type: file.type, size: file.size });
-        const { error: upErr } = await supabase.storage.from("event-intake-uploads").uploadToSignedUrl(path, upload_token, file, { contentType: file.type });
-        if (upErr) throw new Error("That file did not upload. Please try again.");
-        qc.setQueryData(key, await call({ action: "add_file", token, path }));
-        count += 1;
-      }
-    } catch (e) {
-      setProblem((e as Error).message);
-    } finally {
-      setUploading(false);
-      if (fileInput.current) fileInput.current.value = "";
-    }
-  };
 
   const removeFile = useMutation({
     mutationFn: (path: string) => call({ action: "remove_file", token, path }),
@@ -98,65 +91,191 @@ export default function EventPrintRequests() {
     onError: (e: Error) => setProblem(e.message),
   });
 
+  const sendOne = async (file: File) => {
+    const id = crypto.randomUUID();
+    const progress = (fraction: number) => setPending((p) => p.map((x) => (x.id === id ? { ...x, fraction } : x)));
+    setPending((p) => [...p, { id, name: file.name, fraction: 0 }]);
+    try {
+      const type = imageType(file);
+      if (file.size > MAX_BYTES) throw new Error("Each image can be up to 25 MB.");
+      // A HEIC photograph keeps its original and gains a JPEG copy for previews and printing.
+      const copy = isHeicFile(file) ? await heicToJpeg(file) : null;
+      const original = await call({ action: "upload_url", token, name: file.name, type, size: file.size });
+      let printPath: string | null = null;
+      if (copy) {
+        const c = await call({ action: "upload_url", token, name: copy.name, type: "image/jpeg", size: copy.size, print_copy: true });
+        await uploadWithProgress(c.path, c.upload_token, copy, "image/jpeg", (f) => progress(f * 0.3));
+        printPath = c.path;
+      }
+      await uploadWithProgress(original.path, original.upload_token, file, type, (f) => progress(copy ? 0.3 + f * 0.7 : f));
+      const view = await call({ action: "add_file", token, path: original.path, print_path: printPath });
+      setLocalPreviews((p) => ({ ...p, [original.path]: URL.createObjectURL(copy ?? file) }));
+      qc.setQueryData(key, view);
+    } finally {
+      setPending((p) => p.filter((x) => x.id !== id));
+    }
+  };
+
+  const addFiles = async (picked: FileList | null) => {
+    if (!picked || !data) return;
+    setProblem(null);
+    const list = Array.from(picked);
+    const swap = replacing.current;
+    replacing.current = null;
+    try {
+      if (swap) await call({ action: "remove_file", token, path: swap }).then((v) => qc.setQueryData(key, v));
+      const room = data.max_images - (data.files.length - (swap ? 1 : 0));
+      if (list.length > room) setProblem(`You can add up to ${data.max_images} images.`);
+      for (const file of list.slice(0, Math.max(room, 0))) await sendOne(file);
+    } catch (e) {
+      setProblem((e as Error).message);
+    } finally {
+      if (fileInput.current) fileInput.current.value = "";
+    }
+  };
+
+  const uploading = pending.length > 0;
+  const full = !!data && data.files.length + pending.length >= data.max_images;
+
   return (
-    <div className="min-h-screen bg-blueprint-paper text-blueprint-ink">
-      <SEOHead path="/events/print-requests" title="Print requests | Storm Wellness Club" description="Your print requests for your Storm Wellness Club event." noindex />
-      <main className="max-w-xl mx-auto px-6 py-12 md:py-16">
-        <p className="text-[10px] sm:text-xs uppercase tracking-[0.24em] text-blueprint-soft">Storm Wellness Club</p>
+    <div className="min-h-screen bg-blueprint-white text-blueprint-ink">
+      <SEOHead path="/events/print-requests" title="The 2027 Blueprint | Storm Wellness Club" description="Storm Wellness Club" noindex />
+      <main className="max-w-xl mx-auto px-6 pt-10 pb-20 md:pt-14">
+        <img src={logo.url} alt="Storm Wellness Club" className="mx-auto h-auto w-40 md:w-48" />
+        <div className="mt-8 border-t border-blueprint-letter" />
         {isLoading && <div className="py-16 flex justify-center"><Loader2 className="h-6 w-6 animate-spin" aria-label="Loading" /></div>}
-        {error && <h1 className="font-serif text-3xl mt-4">This link is not active.</h1>}
-        {data && (
-          <>
-            <h1 className="font-serif text-[2.2rem] md:text-5xl leading-[1.05] font-normal mt-4">{data.event_title}</h1>
-            <p className="mt-3 text-sm text-blueprint-soft">
-              {formatInTimeZone(data.starts_at, TZ, "EEEE, MMMM d 'at' h:mm a")}
-              {data.first_name ? ` · ${data.first_name}` : ""}
+        {error && <h1 className="font-serif text-3xl mt-10 text-center">This link is not active.</h1>}
+        {data && done && (
+          <section className="py-16 text-center" data-testid="guest-form-confirmation">
+            <p className="font-serif text-2xl md:text-3xl leading-snug">
+              Thank you for sharing a little of your vision with us. We're looking forward to preparing your materials and seeing what you create on Friday.
             </p>
+            {!data.closed && (
+              <Button type="button" variant="outline" className="mt-10 rounded-none border-blueprint-ink bg-transparent text-blueprint-ink h-12 px-8"
+                onClick={() => setDone(false)}>Update my response</Button>
+            )}
+          </section>
+        )}
+        {data && !done && (
+          <>
+            <header className="pt-10 text-center">
+              <p className="text-xs uppercase tracking-[0.28em] text-blueprint-soft">The 2027 Blueprint</p>
+              <h1 className="font-serif text-[2.6rem] md:text-6xl leading-[1.05] font-normal mt-4">Design your year.</h1>
+              <p className="font-serif italic text-2xl md:text-3xl mt-3">Let's make it yours.</p>
+            </header>
+            <div className="mt-10 space-y-5 text-base leading-relaxed">
+              <p>We're preparing an extensive collection of photographs, stickers, quotes, affirmations and creative materials for our evening together. Our collection will cover health, fitness, lifestyle, career, abundance, relationships, travel, manifestation, energy, spirituality and personal growth.</p>
+              <p>You do not need to bring or prepare anything in advance.</p>
+              <p>However, if there is something particularly meaningful to you, whether it's a personal photograph, a specific destination, a meaningful quote or an image that represents something you envision for yourself, we would love to prepare it for you.</p>
+              <p>We will also have a printing station available throughout the evening should you discover additional inspiration while creating your board.</p>
+            </div>
+
+            {data.party.length > 1 && (
+              <nav className="mt-10 flex flex-wrap gap-2" aria-label="Guests">
+                {data.party.map((p) => (
+                  <Link key={p.token} to={`/events/print-requests/${p.token}`} aria-current={p.token === token ? "page" : undefined}
+                    className={`px-4 py-2 text-sm border ${p.token === token ? "border-blueprint-ink bg-blueprint-ink text-blueprint-white" : "border-blueprint-line text-blueprint-ink"}`}>
+                    {p.label}
+                  </Link>
+                ))}
+              </nav>
+            )}
+
             {data.closed ? (
-              <p className="mt-10 text-base" data-testid="print-requests-closed">Print requests are closed.</p>
+              <p className="mt-12 text-base text-center" data-testid="print-requests-closed">Requests are closed.</p>
             ) : (
-              <form className="mt-10 space-y-8" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
-                <div className="space-y-2">
-                  <Label htmlFor="pr-color" className={label}>Your favorite color</Label>
-                  <Input id="pr-color" value={color} maxLength={200} onChange={(e) => setColor(e.target.value)} className={field} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pr-sign" className={label}>Your horoscope sign</Label>
-                  <select id="pr-sign" value={sign} onChange={(e) => setSign(e.target.value)} className={`${field} w-full h-10 border px-3`}>
-                    <option value="">Choose</option>
-                    {SIGNS.map((s) => <option key={s} value={s}>{s}</option>)}
-                  </select>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pr-files" className={label}>Pictures or files you would like printed</Label>
-                  <input id="pr-files" ref={fileInput} type="file" multiple accept="image/*,application/pdf" className="sr-only" onChange={(e) => addFiles(e.target.files)} />
-                  {data.files.length > 0 && (
-                    <ul className="space-y-1" data-testid="print-request-files">
-                      {data.files.map((f) => (
-                        <li key={f.path} className="flex items-center justify-between gap-3 border border-blueprint-line px-3 py-2 text-sm">
-                          <span className="truncate">{f.name}</span>
-                          <button type="button" aria-label={`Remove ${f.name}`} onClick={() => removeFile.mutate(f.path)}><X className="h-4 w-4" /></button>
+              <form className="mt-12 space-y-12" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
+                <section className="border-t border-blueprint-letter pt-10">
+                  <h2 className={heading}>Your favorite colors</h2>
+                  <label htmlFor="gf-colors" className={`${question} block`}>What is your favorite color or preferred color palette?</label>
+                  <Input id="gf-colors" value={noPreference ? "" : colors} disabled={noPreference} maxLength={300} onChange={(e) => setColors(e.target.value)} className={`${field} mt-4 h-12`} />
+                  <label className="mt-3 flex items-center gap-3 text-sm">
+                    <Checkbox checked={noPreference} onCheckedChange={(v) => setNoPreference(v === true)} className="rounded-none border-blueprint-ink data-[state=checked]:bg-blueprint-ink data-[state=checked]:text-blueprint-white" />
+                    No preference
+                  </label>
+                </section>
+
+                <section className="border-t border-blueprint-letter pt-10">
+                  <h2 className={heading}>Personal photographs and inspiration</h2>
+                  <p className={question}>Are there any specific photographs or images you would like us to prepare for your vision board?</p>
+                  <div className="mt-4 space-y-3 bg-blueprint-paper/60 px-5 py-4">
+                    <p className={note}>We will already have a wide selection of creative materials available. Please use this section for images that are especially personal or unique to your vision.</p>
+                    <p className={note}>If you have inspiration saved on Pinterest or Instagram, please save the image or take a screenshot and upload it here.</p>
+                  </div>
+                  <input id="gf-files" ref={fileInput} type="file" multiple accept={ACCEPT} className="sr-only" aria-label="Upload images" onChange={(e) => addFiles(e.target.files)} />
+                  {(data.files.length > 0 || uploading) && (
+                    <ul className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-3" data-testid="guest-form-images">
+                      {data.files.map((f) => {
+                        const src = localPreviews[f.path] || f.preview_url;
+                        return (
+                          <li key={f.path} className="border border-blueprint-line">
+                            <div className="aspect-square bg-blueprint-paper flex items-center justify-center overflow-hidden">
+                              {src ? <img src={src} alt={f.name} className="h-full w-full object-cover" /> : <ImageIcon className="h-6 w-6 text-blueprint-soft" aria-hidden />}
+                            </div>
+                            <p className="px-2 pt-2 text-xs truncate">{f.name}</p>
+                            <div className="flex justify-between px-2 pb-2 pt-1 text-xs">
+                              <button type="button" className="underline underline-offset-2" disabled={uploading}
+                                onClick={() => { replacing.current = f.path; fileInput.current?.click(); }}>Replace</button>
+                              <button type="button" className="inline-flex items-center gap-1" aria-label={`Remove ${f.name}`} disabled={uploading}
+                                onClick={() => removeFile.mutate(f.path)}><X className="h-3 w-3" /> Remove</button>
+                            </div>
+                          </li>
+                        );
+                      })}
+                      {pending.map((p) => (
+                        <li key={p.id} className="border border-blueprint-line">
+                          <div className="aspect-square bg-blueprint-paper flex items-center justify-center"><Loader2 className="h-5 w-5 animate-spin text-blueprint-soft" aria-hidden /></div>
+                          <p className="px-2 pt-2 text-xs truncate">{p.name}</p>
+                          <div className="mx-2 mb-2 mt-1 h-1 bg-blueprint-letter" role="progressbar" aria-label={`Uploading ${p.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p.fraction * 100)}>
+                            <div className="h-1 bg-blueprint-ink transition-all" style={{ width: `${Math.round(p.fraction * 100)}%` }} />
+                          </div>
                         </li>
                       ))}
                     </ul>
                   )}
-                  <Button type="button" variant="outline" disabled={uploading || data.files.length >= MAX_FILES}
-                    className="rounded-none border-blueprint-ink bg-transparent text-blueprint-ink w-full h-12" onClick={() => fileInput.current?.click()}>
-                    {uploading ? <><Loader2 className="h-4 w-4 animate-spin mr-2" /> Uploading</> : "Add pictures or files"}
+                  <Button type="button" variant="outline" disabled={uploading || full}
+                    className="mt-5 rounded-none border-blueprint-ink bg-transparent text-blueprint-ink w-full h-12"
+                    onClick={() => { replacing.current = null; fileInput.current?.click(); }}>
+                    {uploading ? "Uploading" : "Upload images"}
                   </Button>
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pr-links" className={label}>Links to anything you would like printed</Label>
-                  <Textarea id="pr-links" rows={3} value={links} onChange={(e) => setLinks(e.target.value)} className={field} />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="pr-notes" className={label}>Anything else you would like us to know</Label>
-                  <Textarea id="pr-notes" rows={4} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} className={field} />
-                </div>
-                {problem && <p role="alert" className="text-sm text-red-800">{problem}</p>}
-                {message && <p role="status" className="text-sm">{message}</p>}
-                <Button type="submit" disabled={save.isPending || uploading} className="rounded-none h-12 w-full bg-blueprint-ink text-blueprint-paper hover:bg-blueprint-ink/90">
-                  {save.isPending ? "Saving" : "Save"}
+                  <p className={`${note} mt-2 text-center`}>{data.files.length} of {data.max_images} · JPEG, PNG or HEIC</p>
+
+                  {data.max_links > 0 && (
+                    <div className="mt-8">
+                      <h3 className="text-sm uppercase tracking-[0.18em] text-blueprint-soft">Direct image link (optional)</h3>
+                      <p className={`${note} mt-2`}>Uploading an image directly is preferred.</p>
+                      <div className="mt-3 space-y-2">
+                        {links.map((value, i) => (
+                          <Input key={i} type="url" inputMode="url" aria-label={`Direct image link ${i + 1}`} placeholder="https://…/image.jpg" value={value} maxLength={600}
+                            onChange={(e) => { setProblem(null); setLinks((l) => l.map((x, j) => (j === i ? e.target.value : x))); }} className={`${field} h-11`} />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </section>
+
+                <section className="border-t border-blueprint-letter pt-10">
+                  <h2 className={heading}>Words that mean something to you</h2>
+                  <label htmlFor="gf-words" className={`${question} block`}>Are there any specific quotes, affirmations, mantras, prayers, scripture, meaningful dates or words you would like us to print?</label>
+                  <Textarea id="gf-words" rows={5} maxLength={4000} value={words} onChange={(e) => setWords(e.target.value)} className={`${field} mt-4`} />
+                </section>
+
+                <section className="border-t border-blueprint-letter pt-10">
+                  <h2 className={heading}>Something specific</h2>
+                  <label htmlFor="gf-specific" className={`${question} block`}>Is there anything else you would like us to prepare specifically for you?</label>
+                  <Textarea id="gf-specific" rows={4} maxLength={4000} value={specific} onChange={(e) => setSpecific(e.target.value)} className={`${field} mt-4`} />
+                </section>
+
+                <section className="border-t border-blueprint-letter pt-8">
+                  <label className="flex items-start gap-3 text-base">
+                    <Checkbox checked={noMaterials} onCheckedChange={(v) => setNoMaterials(v === true)} className="mt-1 rounded-none border-blueprint-ink data-[state=checked]:bg-blueprint-ink data-[state=checked]:text-blueprint-white" />
+                    I do not need any personalized materials.
+                  </label>
+                </section>
+
+                {problem && <p role="alert" className="text-sm text-destructive">{problem}</p>}
+                <Button type="submit" disabled={save.isPending || uploading} className="rounded-none h-14 w-full bg-blueprint-ink text-blueprint-white hover:bg-blueprint-ink/90 uppercase tracking-[0.2em] text-xs">
+                  {save.isPending ? "Sending" : "Submit"}
                 </Button>
               </form>
             )}
