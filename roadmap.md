@@ -413,3 +413,11 @@
 - [ ] Owner to publish so the card is live for guests
 - [ ] Email and text to the 14 reserved places are ready but not sent; waiting on the owner saying "send it". 9 places have an account (see the card); the other 5 reach the form only by the link in the message
 - [ ] Not tried: the non-member dashboard past the "add a phone number" step for an account with no phone (the temporary test guest had none)
+
+## Unsubscribe repair and owner Blueprint place (December 17)
+- [x] Record Amal Ali's marketing opt-out without deleting her records
+- [x] Build site unsubscribe page and sentence-style reply handling; 18 tests plus desktop/phone stand-in checks. Invalid signed requests refused live.
+- [ ] Real signed club-address opt-out/resubscribe and old-link redirect check; needs site publication first. No test email sent.
+- [ ] Publish site before activating old-link redirects (await owner permission); then set legacyBrowserRedirect=true in email-unsubscribe, deploy it plus marketing senders importing marketingEmail, verify old links.
+- [x] Last 30 days have no tracked unsubscribe URLs; these records cannot identify everyone who tried the broken link. No inferred opt-outs.
+- [ ] Add owner's no-charge Blueprint reservation and verify her intake access; awaiting choice of storm@stormwellnessclub.com or stormfitnessllc@gmail.com (no existing Blueprint tickets for either).

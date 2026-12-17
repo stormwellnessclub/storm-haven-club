@@ -179,6 +179,7 @@ const EventClientPortal = lazyPage(() => import("./pages/EventClientPortal"));
 const AdminPrivateEvents = lazyPage(() => import("./pages/admin/PrivateEvents"));
 
 const EventPage = lazyPage(() => import("./pages/EventPage"));
+const EmailUnsubscribe = lazyPage(() => import("./pages/EmailUnsubscribe"));
 const EventPrintRequests = lazyPage(() => import("./pages/EventPrintRequests"));
 const TextLink = lazyPage(() => import("./pages/TextLink"));
 const EventsIndex = lazyPage(() => import("./pages/EventsIndex"));
@@ -585,6 +586,7 @@ export const AppRoutes = () => (
       <Route path="/admin/event-votes/:slug" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/events/the-2027-blueprint" element={<EventPage />} />
       <Route path="/go/:code" element={<TextLink />} />
+      <Route path="/unsubscribe" element={<EmailUnsubscribe />} />
       <Route path="/events/print-requests/:token" element={<EventPrintRequests />} />
       <Route path="/events/the-2027-blueprint/preparation-preview" element={<EventPrintRequests preview />} />
       <Route path="/events/:slug" element={<EventPage />} />
