@@ -136,11 +136,11 @@ export function EventGuestFormsPanel({ event }: { event: PrepEvent }) {
   };
 
   const exportList = () => {
-    const rows = [["Guest", "Type", "Email", "Phone", "Reserved", "Form", "Favorite colors", "Images", "Words to print", "Something specific", "Direct image links", "Submitted", "Last updated", "Printing status", "Changed after printing"]];
+    const rows = [["Guest", "Type", "Email", "Phone", "Reserved", "Form", "Favorite colors", "Horoscope", "Images", "Words to print", "Something specific", "Direct image links", "Submitted", "Last updated", "Printing status", "Changed after printing"]];
     for (const f of forms) {
       const t = f.event_tickets; const a = f.answers ?? {};
       rows.push([guestName(t), t.ticket_type === "member" ? "Member" : "Non-member", t.attendee_email || t.buyer_email || "", t.attendee_phone || t.buyer_phone || "", when(t.created_at),
-        completionLabel(completionOf(f)), a.color_no_preference ? "No preference" : a.favorite_colors || "", ((f.files ?? []) as FileRow[]).map((x) => x.name).join("; "),
+        completionLabel(completionOf(f)), a.color_no_preference ? "No preference" : a.favorite_colors || "", a.horoscope || "", ((f.files ?? []) as FileRow[]).map((x) => x.name).join("; "),
         a.words || "", a.something_specific || "", (a.links ?? []).join(" "), when(f.submitted_at), when(f.guest_updated_at), printStatusLabel(f.print_status), changedAfterPrinting(f) ? "Yes" : ""]);
     }
     saveBlob(new Blob(["\ufeff" + toCsv(rows)], { type: "text/csv;charset=utf-8" }), `${event.title.replace(/[^A-Za-z0-9]+/g, "-")}-guest-preparation.csv`);
@@ -153,6 +153,7 @@ export function EventGuestFormsPanel({ event }: { event: PrepEvent }) {
         <p>${t.ticket_type === "member" ? "Member" : "Non-member"} · ${esc(t.attendee_phone || t.buyer_phone || "")} · ${esc(t.attendee_email || t.buyer_email || "")}</p>
         ${!f.submitted_at ? "<p><i>Form not completed yet</i></p>" : a.no_materials ? "<p><i>Does not need personalized materials</i></p>" : ""}
         <p><b>Favorite colors:</b> ${esc(a.color_no_preference ? "No preference" : a.favorite_colors || "—")}</p>
+        <p><b>Horoscope:</b> ${esc(a.horoscope || "—")}</p>
         <p><b>Images:</b> ${((f.files ?? []) as FileRow[]).map((x) => esc(x.name)).join(", ") || "—"}</p>
         <p><b>Direct image links:</b> ${(a.links ?? []).map(esc).join("<br>") || "—"}</p>
         <p style="white-space:pre-wrap"><b>Words to print:</b> ${esc(a.words || "—")}</p>
@@ -253,6 +254,7 @@ export function EventGuestFormsPanel({ event }: { event: PrepEvent }) {
                         <TableCell colSpan={5} className="text-sm space-y-3 bg-muted/30">
                           {c === "no_materials" && <p className="italic">Does not need personalized materials.</p>}
                           <p><span className="text-muted-foreground">Favorite colors:</span> {a.color_no_preference ? "No preference" : a.favorite_colors || "—"}</p>
+                          <p><span className="text-muted-foreground">Horoscope:</span> {a.horoscope || "—"}</p>
                           <div>
                             <div className="flex items-center gap-3 flex-wrap">
                               <span className="text-muted-foreground">Images to prepare:</span> {files.length === 0 && "—"}

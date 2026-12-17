@@ -7,6 +7,7 @@ import {
   fileBlockReason, isClosed, isDirectImageLink, isLinkExpired, ownsPath, printCopyBlockReason, safeFileName,
   type IntakeFile,
 } from "./rules.ts";
+import { HOROSCOPE_SIGNS } from "./rules.ts";
 
 const BUCKET = "event-intake-uploads";
 const PREVIEW_SECONDS = 3600;
@@ -17,6 +18,7 @@ const Token = z.string().regex(/^[a-f0-9]{48}$/);
 const Answers = z.object({
   favorite_colors: z.string().trim().max(300).default(""),
   color_no_preference: z.boolean().default(false),
+  horoscope: z.enum(["", ...HOROSCOPE_SIGNS]).default(""),
   words: z.string().trim().max(4000).default(""),
   something_specific: z.string().trim().max(4000).default(""),
   links: z.array(z.string().trim().max(600).refine(isDirectImageLink, "Please use a direct link to a JPEG or PNG image, or upload the image instead.")).max(10).default([]),

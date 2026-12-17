@@ -31,3 +31,6 @@ export function changedAfterPrinting(f: PrepForm): boolean {
 
 const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
 export const toCsv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n");
+
+/** The twelve signs offered in the guest form's horoscope question (same list the server accepts). */
+export const HOROSCOPE_SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;

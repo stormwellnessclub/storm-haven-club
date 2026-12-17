@@ -9,12 +9,13 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { heicToJpeg, imageType, isHeicFile, uploadWithProgress } from "@/lib/eventIntakeUpload";
+import { HOROSCOPE_SIGNS } from "@/lib/eventGuestPrep";
 import logo from "@/assets/storm-logo-dark-trim.png.asset.json";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 const ACCEPT = "image/jpeg,image/png,image/heic,image/heif,.jpg,.jpeg,.png,.heic,.heif";
 
-type Answers = { favorite_colors?: string; color_no_preference?: boolean; words?: string; something_specific?: string; links?: string[]; no_materials?: boolean };
+type Answers = { favorite_colors?: string; color_no_preference?: boolean; horoscope?: string; words?: string; something_specific?: string; links?: string[]; no_materials?: boolean };
 type FormFile = { path: string; name: string; preview_url: string | null };
 type FormView = {
   first_name: string; event_title: string; starts_at: string; closes_at: string | null; closed: boolean;
@@ -46,6 +47,7 @@ export default function EventPrintRequests() {
 
   const [colors, setColors] = useState("");
   const [noPreference, setNoPreference] = useState(false);
+  const [horoscope, setHoroscope] = useState("");
   const [words, setWords] = useState("");
   const [specific, setSpecific] = useState("");
   const [links, setLinks] = useState<string[]>([]);
@@ -63,6 +65,7 @@ export default function EventPrintRequests() {
     loadedFor.current = token;
     setColors(data.answers.favorite_colors ?? "");
     setNoPreference(!!data.answers.color_no_preference);
+    setHoroscope(data.answers.horoscope ?? "");
     setWords(data.answers.words ?? "");
     setSpecific(data.answers.something_specific ?? "");
     setLinks(Array.from({ length: data.max_links }, (_, i) => data.answers.links?.[i] ?? ""));
@@ -75,7 +78,7 @@ export default function EventPrintRequests() {
     mutationFn: () => call({
       action: "save", token,
       answers: {
-        favorite_colors: noPreference ? "" : colors, color_no_preference: noPreference, words, something_specific: specific,
+        favorite_colors: noPreference ? "" : colors, color_no_preference: noPreference, horoscope, words, something_specific: specific,
         links: links.map((l) => l.trim()).filter(Boolean).map((l) => (/^https?:\/\//i.test(l) ? l : `https://${l}`)),
         no_materials: noMaterials,
       },
@@ -193,6 +196,15 @@ export default function EventPrintRequests() {
                     <Checkbox checked={noPreference} onCheckedChange={(v) => setNoPreference(v === true)} className="rounded-none border-blueprint-ink data-[state=checked]:bg-blueprint-ink data-[state=checked]:text-blueprint-white" />
                     No preference
                   </label>
+                </section>
+
+                <section className="border-t border-blueprint-letter pt-10">
+                  <h2 className={heading}>Your horoscope</h2>
+                  <label htmlFor="gf-horoscope" className={`${question} block`}>What is your horoscope sign?</label>
+                  <select id="gf-horoscope" value={horoscope} onChange={(e) => setHoroscope(e.target.value)} className={`${field} mt-4 h-12 w-full border px-3 text-base`}>
+                    <option value="">Select your sign</option>
+                    {HOROSCOPE_SIGNS.map((sign) => <option key={sign} value={sign}>{sign}</option>)}
+                  </select>
                 </section>
 
                 <section className="border-t border-blueprint-letter pt-10">

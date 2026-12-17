@@ -61,3 +61,6 @@ export function ownsPath(formId: string, path: string, printCopy = false): boole
   if (!path.startsWith(prefix) || path.includes("..")) return false;
   return !path.slice(prefix.length).includes("/");
 }
+
+/** The twelve signs a guest can pick for the horoscope question. */
+export const HOROSCOPE_SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;
