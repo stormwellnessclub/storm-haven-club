@@ -35,6 +35,7 @@ export const AUDIENCES: Record<string, string> = {
   hss_roster: "Higher Self Society roster",
   hss_no_rsvp: "Higher Self Society: no RSVP yet (Dec 3)",
   hss_rsvp_yes: "Higher Self Society: RSVP'd yes (Dec 3)",
+  all_accounts_and_contacts: "Members, non-member accounts and transferred contacts",
   active_members: "Active and frozen members",
   active_only: "Active members only (no frozen)",
   non_members: "Non-members with an account",
@@ -67,7 +68,10 @@ async function loadAudience(sb: any, key: string): Promise<Person[]> {
   const members = await pageAll(sb, "members", "id, user_id, first_name, last_name, email, phone, status", (q) => q.in("status", ["active", "frozen"]));
   const memberByEmail = new Map(members.map((m: any) => [norm(m.email), m]));
 
-  if (key === "seasonal_engaged_this_year") {
+  if (key === "all_accounts_and_contacts") {
+    for (const audience of ["active_members", "non_members", "email_list_non_members"])
+      for (const p of await loadAudience(sb, audience)) add(p);
+  } else if (key === "seasonal_engaged_this_year") {
     // Members plus recently active non-member accounts; never the imported list (high bounce rate).
     for (const p of await loadAudience(sb, "active_members")) add(p);
     for (const p of await loadAudience(sb, "seasonal_recent_non_members")) add(p);
@@ -305,7 +309,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
       // Short links only once the published site can open them (go-ready.txt ships with the /go page).
       const goReady = await fetch("https://stormwellnessclub.com/go-ready.txt", { signal: AbortSignal.timeout(5000) })
         .then(async (r) => r.ok && (await r.text()).trim() === "ok").catch(() => false);
-      const clubUrl = goReady ? clubLinkIn(text) : null;
+      const clubUrl = clubLinkIn(text);
       for (const p of people) {
         const ph = digits(p.phone);
         if (ph.length !== 10 || seen.has(ph)) { stats.sms.skipped++; continue; }
@@ -326,7 +330,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
             const { data: link } = await sb.from("campaign_sms_links")
               .upsert({ campaign_id: c.id, phone: ph, user_id: p.user_id, email: p.email, url: clubUrl }, { onConflict: "campaign_id,phone" })
               .select("code").single();
-            if (link?.code) personal = withPersonalLink(text, clubUrl, link.code);
+            if (link?.code) personal = withPersonalLink(text, clubUrl, link.code, goReady ? undefined : `${url}/functions/v1/campaign-track`);
           } catch (e) { console.error("[campaign-studio] text link", (e as Error).message); }
         }
         const r = await sendSms(url, key, ph, p.user_id, `mkt-${c.id}:${ph}`, personal, c.sms_image_url);

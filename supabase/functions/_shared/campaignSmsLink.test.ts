@@ -9,6 +9,11 @@ describe("campaign text links", () => {
     expect(withPersonalLink(text, url!, "0123456789ab")).toBe(
       "Storm Wellness Club: The 2027 Blueprint. Reserve: https://stormwellnessclub.com/go/0123456789ab Reply STOP to opt out.");
   });
+  it("tracks through the live redirect when the short-link page is not published", () => {
+    const endpoint = "https://backend.example/functions/v1/campaign-track";
+    expect(withPersonalLink(text, clubLinkIn(text)!, "0123456789ab", endpoint)).toBe(
+      "Storm Wellness Club: The 2027 Blueprint. Reserve: https://backend.example/functions/v1/campaign-track?t=sr&k=0123456789ab Reply STOP to opt out.");
+  });
   it("leaves texts with no club link, two links or a bad code as written", () => {
     expect(clubLinkIn("Hello there")).toBeNull();
     expect(clubLinkIn("https://stormwellnessclub.com/a and https://stormwellnessclub.com/b")).toBeNull();

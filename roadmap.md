@@ -381,3 +381,8 @@
 - [ ] Not tried: a real follow-up reaching a person, preview/test with real wording (none exists yet), and the timer firing after 2 hours
 - [ ] Personal training and Aella Sculpt online purchases charge the saved card at once, so they have no unfinished state to follow up; shop, Gut Reset and Mother's Day checkouts are not yet connected; Mother's Day and application "send reminder" buttons for staff are unchanged
 - [ ] People with unfinished checkouts from before today are not in the new list and are not emailed unless the owner asks
+
+## Approved Blueprint picture text (December 16 evening)
+- [x] Start the owner-approved burgundy flyer and exact wording to all three consent-checked lists together, excluding paid reservations and duplicate phones (Campaign Studio 9827d09d-6397-4d35-bd6a-7a7d5de5aa59); first real deliveries verified.
+- [ ] Final delivery totals await the paced Campaign Studio send and carrier confirmations; do not resend handled numbers.
+- [x] Keep link taps tracked even before the public short-link page is published; live redirect and six tests pass; guest-form messages and unfinished-checkout reminders remain off.

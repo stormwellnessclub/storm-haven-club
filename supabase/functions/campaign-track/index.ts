@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const u = new URL(req.url);
   // A tap on a campaign text's short link: record it and tell the page where to go.
-  if (u.searchParams.get("t") === "s") {
+  if (["s", "sr"].includes(u.searchParams.get("t") ?? "")) {
     let url = "https://stormwellnessclub.com/";
     try {
       const code = u.searchParams.get("k") ?? "";
@@ -22,6 +22,7 @@ Deno.serve(async (req) => {
         if (typeof data === "string" && isSiteUrl(data)) url = data;
       }
     } catch (e) { console.error("[campaign-track sms]", (e as Error).message); }
+    if (u.searchParams.get("t") === "sr") return new Response(null, { status: 302, headers: { ...CORS, Location: url, "Cache-Control": "no-store" } });
     return new Response(JSON.stringify({ url }), { headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store" } });
   }
   const isClick = u.searchParams.get("t") === "c";

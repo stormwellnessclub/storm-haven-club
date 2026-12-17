@@ -13,8 +13,9 @@ export function clubLinkIn(text: string): string | null {
 export const shortLink = (code: string) => `${SITE}/go/${code}`;
 
 /** Swap the club link for the person's short link; anything else in the text is untouched. */
-export function withPersonalLink(text: string, url: string, code: string): string {
-  return /^[a-f0-9]{12}$/.test(code) ? text.replace(url, shortLink(code)) : text;
+export function withPersonalLink(text: string, url: string, code: string, redirectEndpoint?: string): string {
+  const target = redirectEndpoint ? `${redirectEndpoint}?t=sr&k=${code}` : shortLink(code);
+  return /^[a-f0-9]{12}$/.test(code) ? text.replace(url, target) : text;
 }
 
 /** People to remind about an event: clicked or tapped a link to it, or started reserving, and hold no paid place. */
