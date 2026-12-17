@@ -425,6 +425,7 @@
 ## Blueprint final invitation and deadlines (December 17)
 - [x] Set guest forms to close at 10 AM December 18 Michigan time and verify access; owner private form is editable without submitting any answers.
 - [x] Enforce midnight December 17 reservation cutoff for new checkout and payment confirmation in the app without changing existing paid reservations; tests and running-app checks pass.
-- [ ] Send approved final email and text to the three consent-checked lists, excluding reserved guests; verify tracking and recorded send outcomes.
+- [x] Start the approved final email/text campaign for the three consent-checked lists, excluding reserved guests; existing tracking preserved, first 43 email acceptances verified, zero failures at that check.
+- [ ] Final email/text totals await Campaign Studio rounds and carrier delivery; do not resend handled recipients.
 
-- [ ] Publish approved midnight reservation buttons and verify the live page (owner approved December 17).
+- [ ] Publication requested for approved midnight reservation buttons (owner approved December 17); first live check still served the prior event-page code, so final deployed-version verification awaits rollout.
