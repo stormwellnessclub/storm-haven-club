@@ -34,3 +34,22 @@ export const toCsv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(","
 
 /** The twelve signs offered in the guest form's horoscope question (same list the server accepts). */
 export const HOROSCOPE_SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;
+
+export type MyEventForm = { access_token: string; event_title: string; starts_at: string; closes_at: string | null; submitted_at: string | null };
+export type DashboardEventForm = { access_token: string; event_title: string; starts_at: string; completed: boolean };
+
+/**
+ * Guest forms shown on a reserved guest's dashboard: one line per event (a person holding
+ * several places opens one form with a tab per guest), only until the event starts.
+ */
+export function dashboardEventForms(forms: MyEventForm[], now: Date = new Date()): DashboardEventForm[] {
+  const byEvent = new Map<string, DashboardEventForm>();
+  for (const f of forms) {
+    if (new Date(f.starts_at).getTime() <= now.getTime()) continue;
+    const key = `${f.event_title}|${f.starts_at}`;
+    const cur = byEvent.get(key);
+    if (cur) cur.completed = cur.completed && !!f.submitted_at;
+    else byEvent.set(key, { access_token: f.access_token, event_title: f.event_title, starts_at: f.starts_at, completed: !!f.submitted_at });
+  }
+  return [...byEvent.values()];
+}

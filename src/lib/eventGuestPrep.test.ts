@@ -20,3 +20,28 @@ describe("guest preparation list", () => {
     expect(toCsv([["a,b", 'say "hi"']])).toBe('"a,b","say ""hi"""');
   });
 });
+
+import { dashboardEventForms } from "./eventGuestPrep";
+
+describe("guest form on the dashboard", () => {
+  const now = new Date("2026-12-17T05:00:00Z");
+  const row = (o: Partial<{ access_token: string; submitted_at: string | null; starts_at: string }>) => ({
+    access_token: "a", event_title: "The 2027 Blueprint", starts_at: "2026-12-18T22:30:00Z", closes_at: "2026-12-18T01:00:00Z", submitted_at: null, ...o,
+  });
+  it("shows a reserved guest's form before the event, not completed until submitted", () => {
+    expect(dashboardEventForms([row({})], now)).toEqual([{ access_token: "a", event_title: "The 2027 Blueprint", starts_at: "2026-12-18T22:30:00Z", completed: false }]);
+    expect(dashboardEventForms([row({ submitted_at: "2026-12-17T01:00:00Z" })], now)[0].completed).toBe(true);
+  });
+  it("goes away once the event has started", () => {
+    expect(dashboardEventForms([row({})], new Date("2026-12-18T22:30:00Z"))).toEqual([]);
+  });
+  it("shows nothing for a person with no reservation", () => {
+    expect(dashboardEventForms([], now)).toEqual([]);
+  });
+  it("shows one line for two places at the same event, completed only when both are", () => {
+    const out = dashboardEventForms([row({ submitted_at: "2026-12-17T01:00:00Z" }), row({ access_token: "b" })], now);
+    expect(out).toHaveLength(1);
+    expect(out[0].access_token).toBe("a");
+    expect(out[0].completed).toBe(false);
+  });
+});

@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
+import { useMyEventIntakeForms } from "@/hooks/useMyEventIntakeForms";
 import { format, parseISO } from "date-fns";
 import { FileText } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -16,15 +15,8 @@ export function MyFormsCard() {
   const { data: forms = [], isLoading } = useMyIntakeForms();
   const [open, setOpen] = useState<MyIntakeEntry | null>(null);
   const today = format(new Date(), "yyyy-MM-dd");
-  // Event guest forms for this person's own reservations (only once the owner has approved the form).
-  const { data: eventForms = [] } = useQuery({
-    queryKey: ["my-event-intake-forms"],
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("my_event_intake_forms");
-      if (error) throw error;
-      return data ?? [];
-    },
-  });
+  // Event guest forms for this person's own reservations (once the event's form is open to guests).
+  const { data: eventForms = [] } = useMyEventIntakeForms();
 
   return (
     <Card>

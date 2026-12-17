@@ -405,3 +405,11 @@
 - [x] Check the public preview with no private guest records or uploads fetched; favorite colors and horoscope visible, all fields disabled. Desktop and phone checks plus two saved tests pass.
 - [x] Prepare two unsent Campaign Studio drafts with the approved wording, tracked links, opt-outs and text consent; active members only plus non-member accounts, excluding paid reservations (who keep their private forms).
 - [ ] Send after owner publishes the new preview page; no invitation may point to an unpublished page. Unfinished-checkout follow-ups remain off awaiting approved reminder wording.
+
+## Blueprint guest form on reserved guests' dashboards (December 17, just after midnight)
+- [x] Card on the member and non-member dashboards for anyone with a paid place: event name, date, Not completed / Completed, button "Personalize My Vision Board"; goes away once the event starts
+- [x] Seeing the form in the account is its own switch (Guest Preparation settings), separate from sending messages; switched on for The 2027 Blueprint
+- [x] Checked as a stand-in reserved guest (removed afterwards): card on the member dashboard opens the form and turns Completed after submitting; card appears on the non-member dashboard; a person with no reservation sees no card. 4 rule tests added
+- [ ] Owner to publish so the card is live for guests
+- [ ] Email and text to the 14 reserved places are ready but not sent; waiting on the owner saying "send it". 9 places have an account (see the card); the other 5 reach the form only by the link in the message
+- [ ] Not tried: the non-member dashboard past the "add a phone number" step for an account with no phone (the temporary test guest had none)

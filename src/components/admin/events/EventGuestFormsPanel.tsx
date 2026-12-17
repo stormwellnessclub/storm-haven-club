@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { changedAfterPrinting, completionLabel, completionOf, PRINT_STATUSES, printStatusLabel, toCsv } from "@/lib/eventGuestPrep";
@@ -20,7 +21,7 @@ const BUCKET = "event-intake-uploads";
 type FileRow = { path: string; name: string; type?: string; print_path?: string | null };
 type PrepEvent = {
   id: string; title: string; capacity: number | null; intake_closes_at: string | null;
-  intake_max_images?: number | null; intake_max_links?: number | null; intake_outreach_approved?: boolean | null;
+  intake_max_images?: number | null; intake_max_links?: number | null; intake_outreach_approved?: boolean | null; intake_portal_open?: boolean | null;
 };
 
 const esc = (v: unknown) => String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -324,6 +325,14 @@ function PrepSettings({ event }: { event: PrepEvent }) {
     onSuccess: () => { toast.success("Saved"); qc.invalidateQueries(); },
     onError: () => toast.error("Could not save. Managers and admins can change these."),
   });
+  const portal = useMutation({
+    mutationFn: async (open: boolean) => {
+      const { error } = await supabase.rpc("staff_set_event_intake_portal_open", { _event_id: event.id, _open: open });
+      if (error) throw error;
+    },
+    onSuccess: () => { toast.success("Saved"); qc.invalidateQueries(); },
+    onError: () => toast.error("Could not save. Managers and admins can change these."),
+  });
   return (
     <form className="flex flex-wrap items-end gap-3 border p-3" onSubmit={(e) => { e.preventDefault(); save.mutate(); }}>
       <div className="space-y-1"><Label htmlFor="prep-deadline">Preparation deadline (Michigan time)</Label>
@@ -333,6 +342,10 @@ function PrepSettings({ event }: { event: PrepEvent }) {
       <div className="space-y-1"><Label htmlFor="prep-links">Image links per guest</Label>
         <Input id="prep-links" type="number" min={0} max={10} required value={links} onChange={(e) => setLinks(e.target.value)} className="w-28" /></div>
       <Button type="submit" size="sm" disabled={save.isPending}>Save</Button>
+      <div className="flex items-center gap-2 basis-full">
+        <Switch id="prep-portal" checked={!!event.intake_portal_open} disabled={portal.isPending} onCheckedChange={(v) => portal.mutate(v)} />
+        <Label htmlFor="prep-portal">Reserved guests see this form in their account (separate from sending messages)</Label>
+      </div>
     </form>
   );
 }

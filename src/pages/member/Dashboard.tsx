@@ -36,6 +36,7 @@ import { PTSessionRequestCard } from "@/components/portal/PTSessionRequestCard";
 import { UpcomingSpaAppointmentsCard } from "@/components/portal/UpcomingSpaAppointmentsCard";
 import { MySpaCreditCard } from "@/components/portal/MySpaCreditCard";
 import { EventAnnouncementBanner } from "@/components/events/EventAnnouncementBanner";
+import { MyEventFormsCard } from "@/components/events/MyEventFormsCard";
 import { UpcomingRitualsSection } from "@/components/events/UpcomingRitualsSection";
 
 import {
@@ -177,6 +178,7 @@ export default function MemberDashboard() {
     <MemberLayout title="Dashboard">
       <div className="space-y-8">
         {/* Upcoming Event Announcement */}
+        <MyEventFormsCard />
         <EventAnnouncementBanner />
         <HolidayHoursBanner />
         <BlackFridayPortalCard />

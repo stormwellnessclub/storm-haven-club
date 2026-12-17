@@ -4392,6 +4392,7 @@ export type Database = {
           intake_max_images: number
           intake_max_links: number
           intake_outreach_approved: boolean
+          intake_portal_open: boolean
           is_included: boolean
           is_ritual: boolean
           member_price_cents: number
@@ -4443,6 +4444,7 @@ export type Database = {
           intake_max_images?: number
           intake_max_links?: number
           intake_outreach_approved?: boolean
+          intake_portal_open?: boolean
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -4493,6 +4495,7 @@ export type Database = {
           intake_max_images?: number
           intake_max_links?: number
           intake_outreach_approved?: boolean
+          intake_portal_open?: boolean
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -22338,6 +22341,10 @@ export type Database = {
           p_ready_at?: string
         }
         Returns: string
+      }
+      staff_set_event_intake_portal_open: {
+        Args: { _event_id: string; _open: boolean }
+        Returns: undefined
       }
       staff_set_event_intake_print_status: {
         Args: { _form_id: string; _status: string }
