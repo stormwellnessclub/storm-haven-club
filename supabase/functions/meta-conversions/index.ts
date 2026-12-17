@@ -5,6 +5,7 @@
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { z } from "npm:zod@3";
+import { buildMetaUserData } from "./userData.ts";
 
 const PIXEL_ID = "1655394859325871";
 const GATEWAY = `https://connector-gateway.lovable.dev/meta_ads/v21.0/${PIXEL_ID}/events`;
@@ -19,17 +20,6 @@ const Body = z.object({
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-async function sha256(v: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(v));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-function normPhone(p: string | null | undefined): string | null {
-  const digits = (p ?? "").replace(/\D/g, "");
-  if (digits.length === 10) return `1${digits}`;
-  return digits.length >= 11 ? digits : null;
-}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -85,17 +75,14 @@ Deno.serve(async (req) => {
     // Meta rejects events older than 7 days.
     if (Date.now() / 1000 - eventTime > 6 * 86400) return json({ skipped: "too old" });
 
-    const { data: prof } = await admin.from("profiles").select("phone").eq("user_id", user.id).maybeSingle();
-    const userDataOut: Record<string, unknown> = { external_id: [await sha256(user.id)] };
-    if (user.email) userDataOut.em = [await sha256(user.email.trim().toLowerCase())];
-    const ph = normPhone(prof?.phone);
-    if (ph) userDataOut.ph = [await sha256(ph)];
-    if (fbp) userDataOut.fbp = fbp;
-    if (fbc) userDataOut.fbc = fbc;
-    const ua = req.headers.get("user-agent");
-    if (ua) userDataOut.client_user_agent = ua;
-    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-    if (ip) userDataOut.client_ip_address = ip;
+    const userDataOut = await buildMetaUserData({
+      userId: user.id,
+      email: user.email,
+      fbp,
+      fbc,
+      userAgent: req.headers.get("user-agent"),
+      ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim(),
+    });
 
     const lovableKey = Deno.env.get("LOVABLE_API_KEY");
     const metaKey = Deno.env.get("META_ADS_API_KEY");

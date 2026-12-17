@@ -57,19 +57,22 @@ export function trackClassPassPurchased(pass: {
 
 // Spa and café, same rules: value in dollars, deduped by appointment or
 // payment id, no personal data. GA4 "purchase" dedupes on transaction_id.
+// A treatment's name or category never goes to Meta or Google: names such as
+// prenatal or lymphatic can count as health information, which Meta forbids.
+
+const SPA_AD_NAME = "Spa treatment";
 
 export function trackSpaBooked(appt: { id: string; serviceName?: string | null; category?: string | null; value?: number | string | null }): void {
   const value = Number(appt.value);
-  const name = appt.serviceName || "Spa treatment";
   const priced = Number.isFinite(value) && value > 0;
   trackMetaEvent(
     "Schedule",
-    { content_name: name, content_category: "Spa", ...(priced ? { value, currency: "USD" } : {}) },
+    { content_name: SPA_AD_NAME, content_category: "Spa", ...(priced ? { value, currency: "USD" } : {}) },
     `spa-booking-${appt.id}`,
   );
-  trackGoogleEvent("spa_booked", { service_name: name, ...(appt.category ? { service_category: appt.category } : {}) });
+  trackGoogleEvent("spa_booked", {});
   if (priced) {
-    trackGoogleEvent("purchase", { value, currency: "USD", transaction_id: `spa-${appt.id}`, item_category: "Spa", item_name: name });
+    trackGoogleEvent("purchase", { value, currency: "USD", transaction_id: `spa-${appt.id}`, item_category: "Spa", item_name: SPA_AD_NAME });
   }
 }
 
