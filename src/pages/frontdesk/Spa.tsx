@@ -4,6 +4,7 @@ import AdminAppointments from "@/pages/admin/Appointments";
 import { useSearchParams } from "react-router-dom";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { SpaRequestsTab } from "@/components/admin/spa/SpaRequestsTab";
+import { SpaHoldsAtRisk } from "@/components/admin/spa/SpaHoldsAtRisk";
 import { useNewSpaRequestCount } from "@/hooks/useSpaServiceRequests";
 
 /**
@@ -18,6 +19,7 @@ export default function FrontDeskSpaPage() {
   return (
     <FrontDeskShell>
       <BareAdminLayoutProvider>
+        <div className="p-4 pb-0"><SpaHoldsAtRisk /></div>
         <Tabs value={tab} onValueChange={(value) => {
           const next = new URLSearchParams(params);
           next.set("tab", value);

@@ -98,6 +98,16 @@ const TEMPLATES: Record<string, (v: Record<string, unknown>) => string> = {
       `Storm Wellness Club: {{service}} confirmed for {{date}} at {{time}} with {{provider}}.`,
       v,
     ),
+  "spa-hold-setup": (v) =>
+    tmpl(
+      `Storm Wellness Club: Your {{service}} is {{when}}. Please {{steps}} here so we can hold your appointment: {{link}}. Without it we are unable to hold the time. Reply STOP to opt out.`,
+      v,
+    ),
+  "spa-hold-alert": (v) =>
+    tmpl(
+      `Storm Wellness Club: {{client}} has {{service}} {{when}} and still needs: {{missing}}. The time is still being held.`,
+      v,
+    ),
   "appointment-reminder-24h": (v) =>
     tmpl(
       `Storm Wellness Club: Reminder — {{service}} tomorrow at {{time}} with {{provider}}.`,

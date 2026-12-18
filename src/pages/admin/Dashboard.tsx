@@ -44,6 +44,7 @@ import { BillingHealthWidget } from "@/components/admin/BillingHealthWidget";
 import { CardSyncFailuresWidget } from "@/components/admin/CardSyncFailuresWidget";
 import { SupportAlertCard } from "@/components/admin/SupportAlertCard";
 import { SpaRequestAlert } from "@/components/admin/SpaRequestAlert";
+import { SpaHoldsAtRisk } from "@/components/admin/spa/SpaHoldsAtRisk";
 import { CafeAlertCard } from "@/components/admin/CafeAlertCard";
 import { CafeLowReviewsCard } from "@/components/admin/CafeLowReviewsCard";
 import { AdminWidgetBoundary } from "@/components/admin/AdminWidgetBoundary";
@@ -374,6 +375,9 @@ export default function Dashboard() {
       <div className="space-y-6">
         <AdminWidgetBoundary title="Spa appointment requests">
           <SpaRequestAlert to="/admin/spa-management?tab=requests" />
+        </AdminWidgetBoundary>
+        <AdminWidgetBoundary title="Spa holds at risk">
+          <SpaHoldsAtRisk showSettings={showAdminOnly} />
         </AdminWidgetBoundary>
         {showAdminOnly && (
           <AdminWidgetBoundary>

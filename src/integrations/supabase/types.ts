@@ -14920,6 +14920,7 @@ export type Database = {
           service_id: string
           service_name: string
           service_price: number
+          setup_nudges: NonNullable<Json>
           staff_id: string | null
           staff_notes: string | null
           status: string
@@ -14968,6 +14969,7 @@ export type Database = {
           service_id: string
           service_name: string
           service_price: number
+          setup_nudges?: NonNullable<Json>
           staff_id?: string | null
           staff_notes?: string | null
           status?: string
@@ -15015,6 +15017,7 @@ export type Database = {
           service_id?: string
           service_name?: string
           service_price?: number
+          setup_nudges?: NonNullable<Json>
           staff_id?: string | null
           staff_notes?: string | null
           status?: string
@@ -16540,6 +16543,34 @@ export type Database = {
           requires_intake_form?: boolean | null
           service_key?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      spa_setup_settings: {
+        Row: {
+          alert_user_ids: string[]
+          auto_client_messages: boolean
+          id: boolean
+          owner_alerts: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alert_user_ids?: string[]
+          auto_client_messages?: boolean
+          id?: boolean
+          owner_alerts?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          alert_user_ids?: string[]
+          auto_client_messages?: boolean
+          id?: boolean
+          owner_alerts?: boolean
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -19499,6 +19530,10 @@ export type Database = {
           pass_ids: string[]
         }[]
       }
+      claim_my_spa_guest_appointments: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       claim_spa_appointment_link: {
         Args: { _appointment_id: string }
         Returns: boolean
@@ -22308,6 +22343,30 @@ export type Database = {
           screening_level: string
         }[]
       }
+      spa_setup_status: {
+        Args: { p_appointment_ids?: string[] }
+        Returns: {
+          appointment_date: string
+          appointment_id: string
+          appointment_time: string
+          client_name: string
+          email: string
+          first_name: string
+          has_account: boolean
+          intake_kind: string
+          is_member: boolean
+          needs_card: boolean
+          needs_intake: boolean
+          needs_waiver: boolean
+          phone: string
+          provider: string
+          service_category: string
+          service_name: string
+          setup_nudges: Json
+          status: string
+          user_id: string
+        }[]
+      }
       staff_apply_spa_gift_card: {
         Args: { p_apply?: boolean; p_appointment_id: string; p_code: string }
         Returns: Json
@@ -22350,6 +22409,10 @@ export type Database = {
         Args: { _form_id: string; _status: string }
         Returns: undefined
       }
+      staff_set_spa_setup_messages: {
+        Args: { _auto: boolean }
+        Returns: undefined
+      }
       staff_society_roster: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -22366,6 +22429,40 @@ export type Database = {
           waiver_agreement_id: string
           waiver_name: string
           waiver_signed_at: string
+        }[]
+      }
+      staff_spa_holds_at_risk: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          appointment_date: string
+          appointment_id: string
+          appointment_time: string
+          client_name: string
+          email: string
+          first_name: string
+          has_account: boolean
+          intake_kind: string
+          is_member: boolean
+          needs_card: boolean
+          needs_intake: boolean
+          needs_waiver: boolean
+          phone: string
+          provider: string
+          service_category: string
+          service_name: string
+          setup_nudges: Json
+          status: string
+          user_id: string
+        }[]
+      }
+      staff_spa_request_existing_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          appointment_date: string
+          appointment_id: string
+          appointment_time: string
+          request_id: string
+          service_name: string
         }[]
       }
       staff_update_event_intake_settings: {

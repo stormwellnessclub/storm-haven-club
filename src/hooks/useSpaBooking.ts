@@ -569,6 +569,8 @@ export function useMySpaAppointments() {
       if (!user) return [];
 
       try {
+        // Pick up appointments staff booked under this person's confirmed email before listing them.
+        try { await (supabase.rpc as any)("claim_my_spa_guest_appointments"); } catch { /* listing still works */ }
         const { data: memberData } = await supabase
           .from("members")
           .select("id")

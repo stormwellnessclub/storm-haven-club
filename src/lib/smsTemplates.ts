@@ -157,6 +157,20 @@ export const SMS_TEMPLATES: SmsTemplate[] = [
     audience: "both",
   },
   {
+    key: "spa-hold-setup",
+    label: "Spa set-up needed to hold appointment",
+    category: "Spa",
+    body: "Storm Wellness Club: Your {{service}} is {{when}}. Please {{steps}} here so we can hold your appointment: {{link}}. Without it we are unable to hold the time. Reply STOP to opt out.",
+    triggers: "Staff Resend on Holds at risk; automatically 48 and 24 hours before when automatic set-up reminders are on. Names only the steps still missing.",
+  },
+  {
+    key: "spa-hold-alert",
+    label: "Owner alert — spa appointment still incomplete",
+    category: "Spa",
+    body: "Storm Wellness Club: {{client}} has {{service}} {{when}} and still needs: {{missing}}. The time is still being held.",
+    triggers: "Sent to the owner 24 hours before a spa appointment that is still missing set-up steps.",
+  },
+  {
     key: "appointment-reminder-24h",
     label: "Spa appointment reminder — 24 hours",
     category: "Spa",

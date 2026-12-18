@@ -72,6 +72,24 @@ export async function setSpaRequestStatus(id: string, status: string, appointmen
   if (error) throw error;
 }
 
+export interface SpaRequestExistingBooking { appointment_id: string; service_name: string; appointment_date: string; appointment_time: string }
+
+/** New requests from someone who already has an upcoming appointment (matched by email or phone in the database). */
+export function useSpaRequestExistingBookings() {
+  return useQuery({
+    queryKey: ["spa-request-existing-bookings"],
+    queryFn: async () => {
+      const { data, error } = await (supabase.rpc as any)("staff_spa_request_existing_bookings");
+      if (error) throw error;
+      const out: Record<string, SpaRequestExistingBooking> = {};
+      for (const r of (data ?? []) as any[]) out[r.request_id] = r;
+      return out;
+    },
+    staleTime: 0,
+    refetchInterval: 60000,
+  });
+}
+
 /** Setup progress for booked requests: account linked, waiver signed, intake done. */
 export function useBookedRequestSetup(appointmentIds: string[]) {
   return useQuery({
