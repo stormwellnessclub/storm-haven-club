@@ -16,7 +16,7 @@ import { seasonalWeekDrafts, SEASONAL_WEEK_PREFIX } from "../_shared/seasonalCam
 import { latestInterest, normalizeCampaignEmail, purchasedAfterInterest, recentlyActive } from "../_shared/seasonalCampaignAudience.ts";
 
 import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts";
-import { excludedEventSlug, withoutPaidEventPeople } from "../_shared/eventCampaignAudience.ts";
+import { excludedEventSlug, includesActiveMemberTexts, withActiveMemberTexts, withoutPaidEventPeople } from "../_shared/eventCampaignAudience.ts";
 import { clubLinkIn, interestedEmails, withPersonalLink } from "../_shared/campaignSmsLink.ts";
 
 const corsHeaders = {
@@ -304,6 +304,10 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
       }
     }
     if (c.send_sms && c.sms_body && !more) {
+      const textPeople = includesActiveMemberTexts(c.event_tag)
+        ? withActiveMemberTexts(people, await loadAudience(sb, "active_only"))
+        : people;
+      stats.sms.audience = textPeople.length;
       // Numbers this campaign already handled (sent, failed, or blocked for no consent) are not tried again.
       const handled = new Map<string, string>();
       for (const r of await pageAll(sb, "sms_messages", "idempotency_key, status", (q) => q.like("idempotency_key", `mkt-${c.id}:%`)))
@@ -314,7 +318,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
       const goReady = await fetch("https://stormwellnessclub.com/go-ready.txt", { signal: AbortSignal.timeout(5000) })
         .then(async (r) => r.ok && (await r.text()).trim() === "ok").catch(() => false);
       const clubUrl = clubLinkIn(text);
-      for (const p of people) {
+      for (const p of textPeople) {
         const ph = digits(p.phone);
         if (ph.length !== 10 || seen.has(ph)) { stats.sms.skipped++; continue; }
         seen.add(ph);

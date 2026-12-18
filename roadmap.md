@@ -429,3 +429,7 @@
 - [ ] Final email/text totals await Campaign Studio rounds and carrier delivery; do not resend handled recipients.
 
 - [ ] Publication requested for approved midnight reservation buttons (owner approved December 17); first live check still served the prior event-page code, so final deployed-version verification awaits rollout.
+
+## Blueprint last-call active-member texts (December 17 evening)
+- [x] Include already-reserved active members and prioritize active-member texts in the ongoing final campaign, without repeating handled phones or changing email exclusions. Deployed and enabled on the existing campaign; three audience-rule tests pass.
+- [ ] Verify live sending and consent-safe counts; final totals remain subject to campaign rounds and carrier confirmation.
