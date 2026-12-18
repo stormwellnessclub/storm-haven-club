@@ -1821,6 +1821,13 @@
       "when": 1797562846270,
       "tag": "0259_spa_setup_holds",
       "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1797566597044,
+      "tag": "0260_spa_nudge_log_append",
+      "breakpoints": true
     }
   ]
 }

@@ -2,13 +2,12 @@
 // naming only what is still needed. Automatic sends live in send-spa-reminders.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { z } from "https://esm.sh/zod@3.23.8";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireTrustedCaller } from "../_shared/requireTrustedCaller.ts";
 import { sendSetupNudge } from "../_shared/spaSetup.ts";
 
 const headers = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-internal-task-token, x-internal-token, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
+  ...corsHeaders,
   "Content-Type": "application/json",
 };
 const Body = z.object({ appointment_id: z.string().uuid() });

@@ -41,9 +41,8 @@ export async function loadSetupSettings(admin: any): Promise<SetupSettings> {
 }
 
 async function appendLog(admin: any, appointmentId: string, entry: NudgeLogEntry) {
-  const { data } = await admin.from("spa_appointments").select("setup_nudges").eq("id", appointmentId).maybeSingle();
-  const prev = Array.isArray(data?.setup_nudges) ? data.setup_nudges : [];
-  await admin.from("spa_appointments").update({ setup_nudges: [...prev, entry] }).eq("id", appointmentId);
+  const { error } = await admin.rpc("append_spa_setup_nudge", { _appointment_id: appointmentId, _entry: entry });
+  if (error) throw error;
 }
 
 function isUpcoming(s: SetupStatus, now: Date): boolean {

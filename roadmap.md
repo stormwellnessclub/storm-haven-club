@@ -433,3 +433,10 @@
 ## Blueprint last-call active-member texts (December 17 evening)
 - [x] Include already-reserved active members and prioritize active-member texts in the ongoing final campaign, without repeating handled phones or changing email exclusions. Deployed and enabled on the existing campaign; three audience-rule tests pass.
 - [x] Verify the campaign remains sending and the active-member override is saved; latest checked active-member counts: 91 accepted, 8 blocked for consent, 14 failed/undelivered, 10 not yet handled. Final totals await campaign rounds and carrier confirmation; do not resend handled phones.
+
+## Spa set-up holds (December 17 evening)
+- [x] Attach Zarri-anne's booking to her account and verify card + waiver already complete; intake missing
+- [x] Send approved intake text/email and verify text delivered and email accepted
+- [ ] Finish shared reminder status, safe send logs and repeat-request handling
+- [ ] Verify Holds at risk on admin and front desk, and guest intake access
+- [ ] Deploy and check revised reminders; automatic extra client messages stay off pending wording activation

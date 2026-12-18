@@ -19130,6 +19130,10 @@ export type Database = {
         }
         Returns: Json
       }
+      append_spa_setup_nudge: {
+        Args: { _appointment_id: string; _entry: Json }
+        Returns: undefined
+      }
       apply_billing_link_repairs: {
         Args: Record<PropertyKey, never>
         Returns: Json
