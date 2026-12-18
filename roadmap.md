@@ -432,4 +432,4 @@
 
 ## Blueprint last-call active-member texts (December 17 evening)
 - [x] Include already-reserved active members and prioritize active-member texts in the ongoing final campaign, without repeating handled phones or changing email exclusions. Deployed and enabled on the existing campaign; three audience-rule tests pass.
-- [ ] Verify live sending and consent-safe counts; final totals remain subject to campaign rounds and carrier confirmation.
+- [x] Verify the campaign remains sending and the active-member override is saved; latest checked active-member counts: 91 accepted, 8 blocked for consent, 14 failed/undelivered, 10 not yet handled. Final totals await campaign rounds and carrier confirmation; do not resend handled phones.
