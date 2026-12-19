@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import type { SpaService } from "@/hooks/useSpaManagement";
-import { orderedSpaMenu, spaMenuMode } from "@/lib/spaMenu";
+import { orderedSpaMenu, spaMenuMode, spaSeasonalClosure } from "@/lib/spaMenu";
 import { groupTreatments } from "@/lib/spaVariants";
 import { AELLA_SCULPT } from "@/lib/aellaSculpt";
 import { lengthChoice, lengthLabel } from "./TreatmentRow";
@@ -38,7 +38,7 @@ export function SpaTimeFinder({ services, chapters, onBook, onRequest }: {
   const [variantId, setVariantId] = useState<string | null>(null);
 
   const groups = useMemo(
-    () => (cat ? groupTreatments(orderedSpaMenu(services, cat)).filter((g) => spaMenuMode(g.variants[0]) !== "soon") : []),
+    () => (cat ? groupTreatments(orderedSpaMenu(services, cat)).filter((g) => spaMenuMode(g.variants[0]) !== "soon" && !spaSeasonalClosure(g.variants[0])) : []),
     [services, cat],
   );
   const group = groups.find((g) => g.key === groupKey) ?? null;

@@ -1,3 +1,8 @@
+/** Customer-facing seasonal closure; staff records and availability stay unchanged. */
+export function spaSeasonalClosure(service: { id?: string } | null | undefined): string | null {
+  return service?.id === "6ad8d0c5-5615-4cc2-b091-970339738500" ? "Closed for the season." : null;
+}
+
 interface MenuService { category: string; name: string; display_order: number; }
 
 export function spaMenuMode(service: Pick<MenuService, "category" | "name">): "book" | "request" | "soon" {

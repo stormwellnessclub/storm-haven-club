@@ -1,3 +1,4 @@
+import { spaSeasonalClosure } from "@/lib/spaMenu";
 import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { memberPriceLabel } from "@/lib/spaPackages";
 import { sessionMinutesText } from "@/lib/spaDuration";
@@ -324,6 +325,20 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
         appointmentId={intakeAppointmentId}
         memberId={intakeMemberId}
       />
+    );
+  }
+
+  const closure = spaSeasonalClosure(service);
+  if (closure) {
+    return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{service.name}</DialogTitle>
+            <DialogDescription>{closure}</DialogDescription>
+          </DialogHeader>
+        </DialogContent>
+      </Dialog>
     );
   }
 

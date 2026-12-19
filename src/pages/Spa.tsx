@@ -5,7 +5,7 @@ import { SEOHead } from "@/components/SEOHead";
 import { Button } from "@/components/ui/button";
 import { SpaEditorial } from "@/components/spa-preview/SpaEditorial";
 import { useHashScroll } from "@/hooks/useHashScroll";
-import { spaMenuMode } from "@/lib/spaMenu";
+import { spaSeasonalClosure, spaMenuMode } from "@/lib/spaMenu";
 import { SPA_GOOD_TO_KNOW_TIERS, chapterForCategory } from "@/lib/spaPage";
 import { ShieldCheck, CreditCard, ExternalLink } from "lucide-react";
 import { RedeemVoucherDialog } from "@/components/spa/RedeemVoucherDialog";
@@ -169,6 +169,7 @@ export default function Spa() {
     if (!memberProfile && !nonMemberProfile) return; // wait for waiver/card info
     const svc = spaServices.find((s) => s.id === bookFromUrl);
     if (!svc) return;
+    if (spaSeasonalClosure(svc)) return;
     resumedBookRef.current = true;
     const next = new URLSearchParams(searchParams);
     next.delete("book");
@@ -201,6 +202,7 @@ export default function Spa() {
 
   // Handle "Book Now" for Massage category
   const handleMassageBooking = (service: SpaService) => {
+    if (spaSeasonalClosure(service)) return;
     // Show open times first; the booking window asks for the waiver and a
     // card on file only after a time is picked.
     window.__lovableEvents?.track?.("project.spa_book_click", { category: service.category ?? "unknown" });
@@ -246,6 +248,7 @@ export default function Spa() {
 
   // Handle "Request" for non-Massage/non-Recovery categories
   const handleRequestService = (service: SpaService) => {
+    if (spaSeasonalClosure(service)) return;
     setRequestService(service);
     setRequestName(user?.user_metadata?.first_name
       ? `${user.user_metadata.first_name} ${user.user_metadata.last_name || ""}`.trim()
@@ -315,6 +318,7 @@ export default function Spa() {
 
   // One entry point for the page's Book buttons: request-only treatments open the request form.
   const handleBook = (service: SpaService) => {
+    if (spaSeasonalClosure(service)) return;
     if (spaMenuMode(service) === "request") return handleRequestService(service);
     if (service.category === "Recovery") {
       window.__lovableEvents?.track?.("project.spa_book_click", { category: service.category });

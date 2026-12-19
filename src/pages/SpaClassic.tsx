@@ -51,7 +51,7 @@ import { BodyWrapCard } from "@/components/spa/BodyWrapCard";
 import { compactBodyWrapMenu, bodyWrapVariants } from "@/lib/bodyWraps";
 import { MassageCard } from "@/components/spa/MassageCard";
 import { compactMassageMenu, massageVariants } from "@/lib/massages";
-import { orderedSpaMenu, spaMenuMode } from "@/lib/spaMenu";
+import { orderedSpaMenu, spaMenuMode, spaSeasonalClosure } from "@/lib/spaMenu";
 import { GuestSpaFollowUp } from "@/components/spa/GuestSpaFollowUp";
 import { readGuestCheckoutAccess } from "@/lib/spaGuestCheckout";
 
@@ -170,6 +170,7 @@ export default function SpaClassic() {
     if (!memberProfile && !nonMemberProfile) return; // wait for waiver/card info
     const svc = spaServices.find((s) => s.id === bookFromUrl);
     if (!svc) return;
+    if (spaSeasonalClosure(svc)) return;
     resumedBookRef.current = true;
     const next = new URLSearchParams(searchParams);
     next.delete("book");
@@ -204,6 +205,7 @@ export default function SpaClassic() {
 
   // Handle "Book Now" for Massage category
   const handleMassageBooking = (service: SpaService) => {
+    if (spaSeasonalClosure(service)) return;
     // Show open times first; the booking window asks for the waiver and a
     // card on file only after a time is picked.
     window.__lovableEvents?.track?.("project.spa_book_click", { category: service.category ?? "unknown" });
@@ -249,6 +251,7 @@ export default function SpaClassic() {
 
   // Handle "Request" for non-Massage/non-Recovery categories
   const handleRequestService = (service: SpaService) => {
+    if (spaSeasonalClosure(service)) return;
     setRequestService(service);
     setRequestName(user?.user_metadata?.first_name
       ? `${user.user_metadata.first_name} ${user.user_metadata.last_name || ""}`.trim()
@@ -318,6 +321,8 @@ export default function SpaClassic() {
 
   // Render button per service category
   const renderServiceButton = (service: SpaService) => {
+    const closure = spaSeasonalClosure(service);
+    if (closure) return <span className="text-xs text-muted-foreground">{closure}</span>;
     if (service.category === "Body Wraps") {
       return (
         <Button variant="outline" size="sm" onClick={() => handleMassageBooking(service)}>

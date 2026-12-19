@@ -458,3 +458,8 @@
 - [x] Validated and deployed the existing staff-only cancelled-schedule continuation action; eleven tests passed, and a live authorized attempt refused Nadeen’s missing-card case before creating any prices or schedule.
 - [ ] Nadeen’s approved January–April 6 restart waits for a saved card: Stripe has no saved card on her linked customer and the old card is detached. No replacement schedule exists; corrected club amounts are saved and autopay remains cancelled. This is the remaining part of the reconciliation/autopay task above.
 - [ ] Susu’s membership cancellation remains a separate pending action; her dues subscription is currently active, annual-fee subscription already cancelled. Do not cancel her training subscription when ending dues.
+
+
+## Outdoor sauna seasonal closure (December 19)
+- [x] Keep the outdoor sauna listed with “Closed for the season.” and remove customer booking actions, time-finder selection and saved-link booking access.
+- [x] Verified main/classic menus and signed-out saved links in the running app; outdoor sauna is absent from the time finder and another Recovery booking opens normally. Four focused tests pass and build checks pass; signed-in saved-link behavior was not exercised. No live records or messages changed.
