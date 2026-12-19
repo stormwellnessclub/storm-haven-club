@@ -101,7 +101,9 @@ export function MemberLayout({ children, title }: MemberLayoutProps) {
         items.push({
           id: "initiation_fee",
           priority: 3,
-          content: `Your annual initiation fee renews in ${daysUntilInitiation} day${daysUntilInitiation === 1 ? "" : "s"}.`,
+          content: daysUntilInitiation === 0
+            ? "Your Annual Club Fee is charged today. Your membership continues as usual."
+            : `Your Annual Club Fee is charged in ${daysUntilInitiation} day${daysUntilInitiation === 1 ? "" : "s"}. Your membership continues as usual.`,
         });
       }
     }

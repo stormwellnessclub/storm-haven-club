@@ -6,6 +6,8 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { likeLiteral, publicConfirmationDecision } from "../_shared/applicationCustomer.ts";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { withMarketingFooter, marketingHeaders, isSuppressed } from "../_shared/marketingEmail.ts";
+import { renewalReminderCopy, cardExpiringCopy } from "../_shared/renewalEmailCopy.ts";
+import { formatLongDate } from "../_shared/renewalReminders.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -3172,26 +3174,11 @@ ${data.plainNote ? '' : `
       case 'renewal_annual_fee_14day':
       case 'renewal_annual_fee_3day': {
         const firstName = data.first_name || data.name || 'Member';
-        const amountStr = data.amount ? `$${Number(data.amount).toFixed(2)}` : 'your scheduled amount';
-        const chargeDate = data.charge_date || 'your next billing date';
-        const cardBrand = data.card_brand || 'card on file';
-        const last4 = data.card_last4 ? ` ending in ${data.card_last4}` : '';
         const updateUrl = `${BASE_URL}/member/payment-methods`;
-
-        let body = '';
-        if (type === 'renewal_monthly_dues_3day') {
-          subject = 'Your upcoming Storm monthly dues';
-          body = `This is a courtesy reminder that your Storm monthly dues of ${amountStr} are scheduled to be charged on <strong>${chargeDate}</strong> to your ${cardBrand}${last4}. No action is needed if everything looks correct &mdash; we simply wish to keep you informed.`;
-        } else if (type === 'renewal_annual_dues_14day') {
-          subject = 'Your Storm annual dues renew in 14 days';
-          body = `As a courtesy, we are writing to let you know that your Storm annual dues of ${amountStr} are scheduled to renew on <strong>${chargeDate}</strong>, billed to your ${cardBrand}${last4}. Should you wish to review or update the payment method on file, you may do so at any time.`;
-        } else if (type === 'renewal_annual_fee_14day') {
-          subject = 'Your Storm annual fee renews in 14 days';
-          body = `This is a courtesy notice that your Storm annual fee of ${amountStr} &mdash; the yearly facility fee billed separately from your dues &mdash; is scheduled to renew on <strong>${chargeDate}</strong> to your ${cardBrand}${last4}.`;
-        } else {
-          subject = 'Reminder: Storm annual fee charges in 3 days';
-          body = `A brief reminder that your Storm annual fee of ${amountStr} will post to your ${cardBrand}${last4} on <strong>${chargeDate}</strong>. If you wish to update the payment method on file, please do so before that date.`;
-        }
+        // Wording lives in _shared/renewalEmailCopy.ts (tested; never says "renews").
+        const copy = renewalReminderCopy(type, data);
+        subject = copy.subject;
+        const body = copy.body;
 
         html = `
           <div style="${emailStyles.container}">
@@ -3384,24 +3371,21 @@ ${data.plainNote ? '' : `
         const last4 = data.card_last4 || '••••';
         const expMonth = String(data.exp_month ?? '').padStart(2, '0');
         const expYear = String(data.exp_year ?? '').slice(-2);
-        const nextBillingDate = data.next_billing_date || 'your next billing date';
+        // Card expiry is easy to misread as the membership ending: the wording
+        // (_shared/renewalEmailCopy.ts) says plainly that only the card is affected.
+        const nextBillingDate = formatLongDate(data.next_billing_date) || 'your next billing date';
         const nextAmount = data.next_amount != null ? `$${Number(data.next_amount).toFixed(2)}` : null;
-        const daysOut = Number(data.days_out ?? 60);
         const portalUrl = `${BASE_URL}/member/payment-methods`;
-        const urgencyNote = daysOut <= 7
-          ? `Your card expires within the next week. Please update immediately to prevent a failed charge.`
-          : daysOut <= 30
-            ? `Your card expires within the next 30 days.`
-            : `Your card expires within the next two months.`;
+        const cardCopy = cardExpiringCopy(data);
 
-        subject = `Your card on file expires soon — update to avoid interruption`;
+        subject = cardCopy.subject;
         html = `
           <div style="${emailStyles.container}">
             ${getEmailHeader()}
             <div style="${emailStyles.content}">
               <h2 style="${emailStyles.heading}">Hi ${firstName},</h2>
               <p style="font-size: 16px; line-height: 1.8; color: #1C170F; margin-bottom: 20px;">
-                The credit card we have on file for your Storm Wellness Club membership is expiring soon. ${urgencyNote}
+                ${cardCopy.intro} ${cardCopy.urgency}
               </p>
               <div style="${emailStyles.warningBox}">
                 <p style="margin:4px 0; font-family:Georgia,serif; color:#1C170F;"><strong>Card:</strong> ${cardBrand} ending in ${last4}</p>
@@ -3409,14 +3393,11 @@ ${data.plainNote ? '' : `
                 ${nextAmount ? `<p style="margin:4px 0; font-family:Georgia,serif; color:#1C170F;"><strong>Next charge:</strong> ${nextBillingDate} — ${nextAmount}</p>` : `<p style="margin:4px 0; font-family:Georgia,serif; color:#1C170F;"><strong>Next charge:</strong> ${nextBillingDate}</p>`}
               </div>
               <p style="font-size: 16px; line-height: 1.8; color: #1C170F; margin-top: 20px;">
-                To avoid a failed payment and any interruption to your membership benefits — including class bookings, recovery services, and club access — please update your payment method before your next billing date.
+                If your bank has already sent you a replacement card, adding it in your portal takes less than a minute.
               </p>
               <div style="text-align: center; margin: 30px 0;">
                 <a href="${portalUrl}" style="${emailStyles.button}">Update Payment Method</a>
               </div>
-              <p style="font-size: 15px; line-height: 1.7; color: #1C170F; margin-top: 20px;">
-                If your card has already been replaced, updating now takes less than a minute and prevents late fees or service holds.
-              </p>
               <p style="font-size: 15px; line-height: 1.7; color: #1C170F; margin-top: 20px;">
                 Questions? Reply to this email or contact us at <a href="mailto:admin@stormwellnessclub.com" style="${emailStyles.link}">admin@stormwellnessclub.com</a>.
               </p>

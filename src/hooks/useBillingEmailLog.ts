@@ -10,6 +10,10 @@ export const BILLING_EMAIL_TYPES = [
   "application_card_declined",
   "card_expiring",
   "admin_payment_failed_alert",
+  "renewal_monthly_dues_3day",
+  "renewal_annual_dues_14day",
+  "renewal_annual_fee_14day",
+  "renewal_annual_fee_3day",
 ] as const;
 
 export type BillingEmailType = (typeof BILLING_EMAIL_TYPES)[number];

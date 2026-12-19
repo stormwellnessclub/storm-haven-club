@@ -3128,7 +3128,7 @@ serve(async (req) => {
                         to: fullMemberData.email,
                         data: {
                           name: memberName,
-                          description: `Initiation Fee — ${tierDisplay}`,
+                          description: `Annual Club Fee — ${tierDisplay}`,
                           amount: (invoice.amount_paid / 100).toFixed(2),
                           paymentDate: paymentDateStr,
                           nextBillingDate: nextBillingDate,

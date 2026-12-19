@@ -7,6 +7,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireTrustedCaller } from "../_shared/requireTrustedCaller.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
+import { pickCardTouchpoint } from "../_shared/renewalReminders.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,12 +21,9 @@ const TWILIO_ACCOUNT_SID = Deno.env.get("TWILIO_ACCOUNT_SID");
 const TWILIO_AUTH_TOKEN = Deno.env.get("TWILIO_AUTH_TOKEN");
 const TWILIO_FROM_NUMBER = Deno.env.get("TWILIO_FROM_NUMBER");
 
-// Touchpoint windows (days until expiration end-of-month, in America/Detroit)
-const TOUCHPOINTS: Array<{ days: number; email: boolean; sms: boolean }> = [
-  { days: 60, email: true, sms: false },
-  { days: 30, email: true, sms: true },
-  { days: 7, email: true, sms: true },
-];
+// Touchpoint windows (60d email, 30d email + SMS, 7d email + SMS) live in
+// _shared/renewalReminders.ts with tests. The old list here ran 60, 30, 7 and
+// always matched 60 first, so the 30- and 7-day notices were never sent.
 
 function todayChicago(): Date {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -136,8 +134,8 @@ Deno.serve(async (req) => {
           continue;
         }
 
-        // Find the strictest touchpoint we're at or past (e.g. days=10 → 30d window).
-        const touchpoint = TOUCHPOINTS.find((t) => days <= t.days);
+        // The nearest touchpoint reached (e.g. days=10 → 30d window).
+        const touchpoint = pickCardTouchpoint(days);
         if (!touchpoint) {
           results.push({ member: member.id, days, skipped: "no_touchpoint" });
           continue;
