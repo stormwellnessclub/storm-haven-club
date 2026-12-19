@@ -1849,6 +1849,13 @@
       "when": 1797663979128,
       "tag": "0263_explicit_spa_source_privileges",
       "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1797700168791,
+      "tag": "0264_spa_guest_claim_allowed_by_guard",
+      "breakpoints": true
     }
   ]
 }
