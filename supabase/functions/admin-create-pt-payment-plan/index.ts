@@ -7,6 +7,7 @@ import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { requireStaff } from "../_shared/requireStaff.ts";
 import { addOneMonth } from "./dates.ts";
+import { replaceCancelledSchedule, replacementSchema } from "./replaceCancelledSchedule.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -28,6 +29,16 @@ Deno.serve(async (req) => {
 
   try {
     const body = await req.json();
+    if (body?.action === "replace_cancelled_schedule") {
+      const parsed = replacementSchema.safeParse(body);
+      if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid replacement schedule", fields: parsed.error.flatten().fieldErrors }), {
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+      const result = await replaceCancelledSchedule(parsed.data);
+      return new Response(JSON.stringify(result), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const {
       userId,
       packId,

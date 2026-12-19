@@ -44,3 +44,14 @@ Susu’s training autopay is active and would need its remaining schedule update
 Nada Alma and Nahla Hassan’s club memberships are now cancelled, matching their two already-cancelled subscriptions each. Separate staff action logs were saved and read back. No refunds or messages were sent, and their histories and balances were preserved. Their staff screens were not checked visually.
 
 Susu’s membership cancellation has not been performed. Her dues subscription remains active; her annual-fee subscription is already cancelled. Ending her membership must be handled separately and must not stop her training payments. Nadeen’s club membership is already cancelled.
+
+## Update after owner approval — December 19, 12:00 UTC
+
+The earlier sections preserve the proposal and findings as they stood before approval.
+
+- Susu’s live Stripe schedule now keeps her paid period unchanged, then bills $614.29 training plus $18.66 processing fee on January–April 11, 2027. Its end date is May 11, stopping before a May payment. Read back both phases and expanded price amounts; no new invoice appeared.
+- Both original club packages now record the $4,000 total, three paid training installments totalling $1,542.84 and four remaining installments totalling $2,457.16. November/December invoices are matched to their own paid months; missing payment-history receipts have been added without duplicates. Both have three $529.95 historical card receipts ($1,589.85 actually collected), with fees kept separate from package principal.
+- Susu still has 51 sessions remaining and Nadeen 43; both keep all 80 original sessions and zero sessions on hold. Existing notes, payments, attendance and complete before-change snapshots remain preserved.
+- Nadeen’s restart could not proceed: Stripe lists no saved card for her linked customer, and her former training card is detached. No replacement schedule was created. Her approved January–April 6 amounts are saved, but autopay remains cancelled until a card is saved. No client message, refund or immediate charge was made.
+- The existing staff-only training function now has a validated continuation action for cancelled schedules, requiring a future start, exact remaining balance and an owned saved card; eleven date/amount/card tests passed. The live authorized call correctly refused the missing-card case. Positive replacement creation is not exercised because her card is missing.
+- Susu’s membership cancellation remains a separate, unperformed action.
