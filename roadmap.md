@@ -463,3 +463,7 @@
 ## Outdoor sauna seasonal closure (December 19)
 - [x] Keep the outdoor sauna listed with “Closed for the season.” and remove customer booking actions, time-finder selection and saved-link booking access.
 - [x] Verified main/classic menus and signed-out saved links in the running app; outdoor sauna is absent from the time finder and another Recovery booking opens normally. Four focused tests pass and build checks pass; signed-in saved-link behavior was not exercised. No live records or messages changed.
+
+## Remove tour-before-finalization wording
+- [x] Remove matching promises from the application, FAQ and membership search-engine copy; check email templates without sending messages.
+- [x] Verify application and FAQ wording in the running preview, membership search-engine FAQ, and build results; public website changes wait for publishing.

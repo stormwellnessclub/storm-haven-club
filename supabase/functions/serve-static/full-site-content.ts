@@ -395,7 +395,7 @@ export const FULL_SITE_CONTENT_HTML = `<!DOCTYPE html>
 <h3>Membership and Access</h3>
 <dl>
 <dt>How does the membership application process work?</dt>
-<dd>Our membership process begins with a brief application. After submission, our team reviews and contacts you within 48 hours to schedule a personalized tour. During your tour, we discuss membership options and find the perfect plan for your lifestyle.</dd>
+<dd>Our membership process begins with a brief application. After submission, our team reviews and contacts you within 48 hours.</dd>
 <dt>Can I visit before applying?</dt>
 <dd>Yes! Day passes are available for $60 with full access to facilities, group classes, spa amenities, and café.</dd>
 </dl>

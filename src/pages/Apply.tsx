@@ -995,7 +995,7 @@ export default function Apply() {
               Membership is by application.
             </h1>
             <p className="text-primary-foreground/80 text-lg leading-relaxed mb-6">
-              We review every application personally and respond within 24–48 hours. If your application is approved, we'll invite you for a private walkthrough of Storm Wellness Club — so you can experience everything before your membership begins.
+              We review every application personally and respond within 24–48 hours.
             </p>
             <Link to="/memberships">
               <Button variant="gold" size="lg">
@@ -1121,7 +1121,7 @@ export default function Apply() {
             <div ref={(el) => sectionRefs.current["membership"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Membership Plan</h2>
               <p className="text-sm text-muted-foreground mb-2">
-                Select the tier that aligns with your wellness goals. You'll have the opportunity to discuss your choice during your private walkthrough — nothing is finalized until you've been approved and you visit the club.
+                Select the tier that aligns with your wellness goals.
               </p>
               <p className="text-xs mb-4 sm:mb-6">
                 <Link to="/memberships" className="text-muted-foreground hover:text-accent transition-colors underline underline-offset-2">
@@ -1287,7 +1287,7 @@ export default function Apply() {
               <div>
                 <Label className="mb-3 block">Would you like to become a founding member? *</Label>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Founding members pay their membership annually in advance. If approved, you'll complete this during your walkthrough. This status grants you a special founding member card, exclusive branded apparel, a premium gym bag, and priority access to all private events.
+                  Founding members pay their membership annually in advance. This status grants you a special founding member card, exclusive branded apparel, a premium gym bag, and priority access to all private events.
                 </p>
                 <div className="flex gap-4">
                   <div className="flex items-center gap-2">
@@ -1333,9 +1333,6 @@ export default function Apply() {
                          </tbody>
                       </table>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-3">
-                      If approved, payment details will be finalized during your private walkthrough.
-                    </p>
                   </div>
                 )}
               </div>

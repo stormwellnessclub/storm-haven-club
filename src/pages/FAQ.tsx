@@ -17,7 +17,7 @@ const faqCategories = [
       {
         question: "How does the membership application process work?",
         answer:
-          "Our membership process begins with a brief application to help us understand your wellness goals. After submission, our team will review your application and contact you within 48 hours to schedule a personalized tour of our facility. During your tour, we'll discuss membership options and find the perfect plan for your lifestyle.",
+          "Our membership process begins with a brief application to help us understand your wellness goals. After submission, our team will review your application and contact you within 48 hours.",
       },
       {
         question: "Can I visit the center before applying for membership?",
