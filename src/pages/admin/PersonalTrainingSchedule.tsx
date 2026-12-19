@@ -186,7 +186,7 @@ export default function PersonalTrainingSchedule() {
             <p className="text-sm text-muted-foreground">Book Personal Training sessions and auto-deduct from packs.</p>
           </div>
           <div className="flex gap-2 flex-wrap">
-            <Button variant="outline" asChild><Link to="/admin/personal-training/trainers">Trainers</Link></Button>
+            <Button variant="outline" asChild><Link to="/admin/personal-training/trainers">Edit trainer hours</Link></Button>
             <Button variant="outline" asChild><Link to="/admin/personal-training/passes">Customers & Packs</Link></Button>
             <Button onClick={() => { setBookPreset({}); setBookOpen(true); }}>
               <Plus className="h-4 w-4 mr-2" /> Book Session

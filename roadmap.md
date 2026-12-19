@@ -467,3 +467,7 @@
 ## Remove tour-before-finalization wording
 - [x] Remove matching promises from the application, FAQ and membership search-engine copy; check email templates without sending messages.
 - [x] Verify application and FAQ wording in the running preview, membership search-engine FAQ, and build results; public website changes wait for publishing.
+
+## Edit existing personal training hours
+- [x] Add edit/save/cancel to existing weekly hours and date exceptions; preserve row identity and existing appointments.
+- [x] Verify weekly-hour and full-day-exception saves, cancel and failure handling with simulated staff schedules on desktop/phone; preview build OK. No live client schedules changed.
