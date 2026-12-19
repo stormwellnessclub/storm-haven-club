@@ -447,3 +447,10 @@
 - [x] Connect guest, signed-in, package and explicitly linked request booking paths; keep customer screens unchanged.
 - [x] Preserve campaign source through tracked email/text redirects and verify consent changes.
 - [x] Verify classification, all associations and administrator-only access with isolated database tests; admin/unknown/non-admin/public display checked in the running app with practice responses, and live source privileges verified. No client messages or charges.
+
+## December 19 membership corrections and PT repricing
+- [x] Reverified both complete Stripe subscription lists; corrected Nada Alma and Nahla Hassan’s club records and saved separate action logs. Read-back confirms both cancelled; no messages or refunds, history and balances preserved.
+- [x] Reconciled Susu Berry and Nadeen Aoun’s initial payments and November/December invoices against their actual Stripe invoice payments and captured charges, with no refunds or disputes. Each has $1,542.84 training principal paid and $2,457.16 remaining on the owner-confirmed $4,000 total; historical processing fees stay separate.
+- [x] Prepared exact proposal: four $614.29 principal payments plus $18.66 processing fee each ($632.95 card total), January–April 11 for Susu and January–April 6 for Nadeen, Michigan dates. No training records, charges or autopays changed.
+- [ ] Apply training payment reconciliation and revised autopays only after owner approves the exact schedule; Nadeen requires a replacement because her training subscription is cancelled. Review: .lovable/reviews/susu-nadeen-next-payment-review.md.
+- [ ] Susu’s membership cancellation remains a separate pending action; her dues subscription is currently active, annual-fee subscription already cancelled. Do not cancel her training subscription when ending dues.
