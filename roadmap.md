@@ -1,5 +1,8 @@
 # Booking conversion roadmap
 
+## Jenna phone-update confirmation (December 19)
+- [ ] Send the approved one-time text and email. Both were refused before sending because the requester-matched app account has no staff role; waiting for the owner to sign into the preview with her staff-enabled admin account. Do not grant roles, impersonate another staff account or bypass consent.
+
 ## December Google Search test (class bookings)
 - [x] Google Ads goals "Class booking" and "Class pass purchase" created; site reports them after a booking/pass purchase.
 - [x] Regional cookie banner (owner choice) gates Google Ads and Meta in strict-privacy regions; Cookie settings link in footer; privacy policy updated.
