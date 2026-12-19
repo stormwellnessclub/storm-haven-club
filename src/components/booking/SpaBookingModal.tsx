@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { memberPriceLabel } from "@/lib/spaPackages";
 import { sessionMinutesText } from "@/lib/spaDuration";
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -345,7 +346,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
     processingRef.current = true; setIsProcessing(true); setGuestCodeError('');
     try {
       const access = newGuestCheckoutAccess(); rememberGuestCheckout(access);
-      const {data,error} = await supabase.functions.invoke('spa-guest-checkout',{body:{action:'create',...access,...contact.data,serviceId:service.id,date:format(selectedDate,'yyyy-MM-dd'),time:selectedTime,hours,notes:memberNotes,couponCode:details.code.trim()}});
+      const {data,error} = await supabase.functions.invoke('spa-guest-checkout',{body:{action:'create',bookingSourceCaptureId:await bookingSourceCaptureId(),...access,...contact.data,serviceId:service.id,date:format(selectedDate,'yyyy-MM-dd'),time:selectedTime,hours,notes:memberNotes,couponCode:details.code.trim()}});
       // Refusals arrive as non-2xx responses; read the club's actual reason instead of a generic message.
       let reply = data as { error?: string; field?: string; clientSecret?: string; amountCents?: number; mode?: string; coveredCents?: number; couponKind?: string | null } | null;
       if (error && !reply) reply = await readFunctionError(error);

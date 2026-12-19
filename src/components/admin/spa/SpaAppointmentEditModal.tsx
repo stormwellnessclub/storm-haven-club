@@ -1,3 +1,4 @@
+import { BookingSourceDetails } from "./BookingSourceDetails";
 import { MothersDayArrivalNote } from "@/components/admin/spa/MothersDayArrivalNote";
 import { SpaPaymentBadge } from "./SpaPaymentBadge";
 import { useState, useMemo, useCallback, useEffect } from "react";
@@ -312,6 +313,7 @@ export function SpaAppointmentEditModal({ appointment, open, onOpenChange }: Pro
           <DialogTitle>Edit Appointment</DialogTitle>
         </DialogHeader>
         <MothersDayArrivalNote appointment={appointment as any} />
+        <BookingSourceDetails appointmentId={appointment.id} />
 
         <div className="space-y-4">
           <div className="flex items-center justify-between">

@@ -14890,6 +14890,7 @@ export type Database = {
           amount_paid: number | null
           appointment_date: string
           appointment_time: string
+          booking_source_capture_id: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           checked_in_at: string | null
@@ -14939,6 +14940,7 @@ export type Database = {
           amount_paid?: number | null
           appointment_date: string
           appointment_time: string
+          booking_source_capture_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           checked_in_at?: string | null
@@ -14987,6 +14989,7 @@ export type Database = {
           amount_paid?: number | null
           appointment_date?: string
           appointment_time?: string
+          booking_source_capture_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           checked_in_at?: string | null
@@ -15189,6 +15192,61 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "spa_body_wrap_intakes_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spa_booking_source_captures: {
+        Row: {
+          created_at: string
+          first_source: NonNullable<Json>
+          id: string
+          latest_source: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          first_source: NonNullable<Json>
+          id: string
+          latest_source: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          first_source?: NonNullable<Json>
+          id?: string
+          latest_source?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      spa_booking_sources: {
+        Row: {
+          appointment_id: string
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          recorded_at?: string
+        }
+        Update: {
+          appointment_id?: string
+          first_source?: NonNullable<Json>
+          latest_source?: NonNullable<Json>
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_booking_sources_appointment_id_fkey"
             columns: ["appointment_id"]
             isOneToOne: true
             referencedRelation: "spa_appointments"
@@ -15492,6 +15550,7 @@ export type Database = {
           appointment_id: string | null
           appointment_time: string
           availability_id: string
+          booking_source_capture_id: string | null
           cleanup_minutes: number
           coupon_code: string | null
           coupon_kind: string | null
@@ -15532,6 +15591,7 @@ export type Database = {
           appointment_id?: string | null
           appointment_time: string
           availability_id: string
+          booking_source_capture_id?: string | null
           cleanup_minutes: number
           coupon_code?: string | null
           coupon_kind?: string | null
@@ -15571,6 +15631,7 @@ export type Database = {
           appointment_id?: string | null
           appointment_time?: string
           availability_id?: string
+          booking_source_capture_id?: string | null
           cleanup_minutes?: number
           coupon_code?: string | null
           coupon_kind?: string | null
@@ -15807,6 +15868,33 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: false
             referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spa_request_booking_sources: {
+        Row: {
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          request_id: string
+        }
+        Update: {
+          first_source?: NonNullable<Json>
+          latest_source?: NonNullable<Json>
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_request_booking_sources_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "spa_service_requests"
             referencedColumns: ["id"]
           },
         ]
@@ -16409,6 +16497,7 @@ export type Database = {
           alt_date: string | null
           alt_time: string | null
           appointment_id: string | null
+          booking_source_capture_id: string | null
           created_at: string
           email: string
           handled_at: string | null
@@ -16432,6 +16521,7 @@ export type Database = {
           alt_date?: string | null
           alt_time?: string | null
           appointment_id?: string | null
+          booking_source_capture_id?: string | null
           created_at?: string
           email: string
           handled_at?: string | null
@@ -16454,6 +16544,7 @@ export type Database = {
           alt_date?: string | null
           alt_time?: string | null
           appointment_id?: string | null
+          booking_source_capture_id?: string | null
           created_at?: string
           email?: string
           handled_at?: string | null
@@ -19449,6 +19540,10 @@ export type Database = {
         Args: { _credit_id: string }
         Returns: Json
       }
+      capture_spa_booking_source: {
+        Args: { p_id: string; p_source: Json }
+        Returns: boolean
+      }
       changed_columns: { Args: { p_new: Json; p_old: Json }; Returns: string[] }
       check_and_award_achievements: {
         Args: { _member_id: string }
@@ -22331,6 +22426,10 @@ export type Database = {
         Returns: Json
       }
       sms_phone_is_blocked: { Args: { _phone: string }; Returns: boolean }
+      spa_copy_booking_source: {
+        Args: { p_appointment: string; p_capture: string }
+        Returns: undefined
+      }
       spa_sculpt_form_status: {
         Args: { p_appointment_ids: string[] }
         Returns: {
@@ -22371,6 +22470,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      spa_source_normalize: { Args: { p_source: Json }; Returns: Json }
       staff_apply_spa_gift_card: {
         Args: { p_apply?: boolean; p_appointment_id: string; p_code: string }
         Returns: Json

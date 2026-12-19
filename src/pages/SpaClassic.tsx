@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { sessionMinutesText } from "@/lib/spaDuration";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/Layout";
@@ -283,6 +284,7 @@ export default function SpaClassic() {
     setIsSubmittingRequest(true);
     try {
       const { error } = await supabase.from("spa_service_requests").insert({
+        booking_source_capture_id: await bookingSourceCaptureId(),
         name: requestName.trim(),
         email: requestEmail.trim(),
         phone: requestPhone.trim() || null,

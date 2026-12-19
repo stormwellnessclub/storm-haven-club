@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SPA_PATHS } from "@/lib/spaRoutes";
 import { Link } from "react-router-dom";
@@ -183,6 +184,7 @@ export function SculptBooking() {
     try {
       const { data, error } = await supabase.functions.invoke("aella-sculpt-checkout", {
         body: {
+          bookingSourceCaptureId: await bookingSourceCaptureId(),
           zoneId, visitType: visit, date, time, notes: notes.trim() || null,
           clientPackageId: option?.kind === "series" ? option.id : null,
           packageId: option?.kind === "buy" ? option.id : null,
@@ -452,6 +454,7 @@ function RequestStep({ zone }: { zone: { id: string; name: string } }) {
     }
     setSending(true);
     const { error } = await supabase.from("spa_service_requests").insert({
+        booking_source_capture_id: await bookingSourceCaptureId(),
       name: name.trim(), email: email.trim(), phone: phone.trim(),
       service_name: `${AELLA_SCULPT.name} · ${zone.name}`, service_category: "Aella Body Lab",
       treatment_zone_id: zone.id, requested_date: day || null, requested_time: when.trim() || null,

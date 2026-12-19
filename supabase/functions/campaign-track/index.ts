@@ -1,3 +1,4 @@
+import { campaignSourceUrl } from "../_shared/campaignSourceUrl.ts";
 // Public: records a Campaign Studio email open (1x1 image) or click (then redirects to the club page).
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { isSiteUrl, signTrack, unb64u } from "../_shared/campaignTracking.ts";
@@ -19,7 +20,11 @@ Deno.serve(async (req) => {
       if (/^[a-f0-9]{12}$/.test(code)) {
         const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
         const { data } = await sb.rpc("record_campaign_sms_tap", { p_code: code });
-        if (typeof data === "string" && isSiteUrl(data)) url = data;
+        if (typeof data === "string" && isSiteUrl(data)) {
+          url = data;
+          const { data: link } = await sb.from("campaign_sms_links").select("campaign_id").eq("code", code).maybeSingle();
+          if (link?.campaign_id) url = campaignSourceUrl(url, "sms", link.campaign_id);
+        }
       }
     } catch (e) { console.error("[campaign-track sms]", (e as Error).message); }
     if (u.searchParams.get("t") === "sr") return new Response(null, { status: 302, headers: { ...CORS, Location: url, "Cache-Control": "no-store" } });
@@ -34,6 +39,7 @@ Deno.serve(async (req) => {
     if (UUID.test(c) && email.includes("@") && email.length < 255 && s && s === (await signTrack(c, email))) {
       const sb = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
       await sb.rpc("record_marketing_email_event", { p_campaign_id: c, p_email: email, p_event: isClick ? "clicked" : "opened", p_url: isClick ? target.slice(0, 300) : null });
+      if (isClick) target = campaignSourceUrl(target, "email", c);
       // A click proves the email was opened, even when images are blocked.
       if (isClick) await sb.rpc("record_marketing_email_event", { p_campaign_id: c, p_email: email, p_event: "opened" });
     }

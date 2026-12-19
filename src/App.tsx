@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { CookieBanner } from "@/components/consent/CookieBanner";
 import { StationNotificationProvider } from "@/components/admin/StationNotificationProvider";
 import { HelmetProvider } from "react-helmet-async";
+import { SpaBookingSourceObserver } from "@/components/booking/SpaBookingSourceObserver";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -668,6 +669,7 @@ const App = () => (
           <BrowserRouter>
             <SessionMonitor />
             <ScrollToTop />
+            <SpaBookingSourceObserver />
             <StationNotificationProvider>
             <Suspense fallback={<PageLoadingFallback />}>
             <AppRoutes />

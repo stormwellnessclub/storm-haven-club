@@ -21,3 +21,5 @@
 
 - Special-hours dates are shared by the member notice and public footer through `specialHours.ts`; expiry uses Detroit calendar days and refresh after hydration. Why: pre-rendered pages must not freeze expired holidays.
 - `blueprintImagery` supplies the dedicated event page, Events feature and sharing preview without changing the live event row. Why: a visual update must preserve booking data and agree across public displays.
+
+- Spa booking attribution lives in protected source tables, never customer-readable appointment JSON; explicitly revoke inherited table/function grants before granting admin reads or service-only association. Why: default grants otherwise expose internal helpers.

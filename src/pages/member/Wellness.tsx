@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -119,6 +120,7 @@ export default function MemberWellness() {
      setOzoneSubmitting(true);
      try {
        const { error } = await supabase.from("spa_service_requests").insert({
+        booking_source_capture_id: await bookingSourceCaptureId(),
          name: ozoneName.trim(),
          email: ozoneEmail.trim(),
          phone: ozonePhone.trim(),

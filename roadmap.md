@@ -440,3 +440,10 @@
 - [ ] Finish shared reminder status, safe send logs and repeat-request handling
 - [ ] Verify Holds at risk on admin and front desk, and guest intake access
 - [ ] Deploy and check revised reminders; automatic extra client messages stay off pending wording activation
+
+
+## Admin-only spa booking sources (December 19)
+- [x] Add protected source capture and admin-only appointment attribution; preserve existing records and roles.
+- [x] Connect guest, signed-in, package and explicitly linked request booking paths; keep customer screens unchanged.
+- [x] Preserve campaign source through tracked email/text redirects and verify consent changes.
+- [x] Verify classification, all associations and administrator-only access with isolated database tests; admin/unknown/non-admin/public display checked in the running app with practice responses, and live source privileges verified. No client messages or charges.

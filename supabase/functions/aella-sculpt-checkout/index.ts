@@ -126,6 +126,11 @@ Deno.serve(async (req) => {
       // A purchased series stays on the account; the client just picks another time.
       return reply({ success: !!purchase, booked: false, purchase, code: booked?.code ?? null, error: msg });
     }
+    // Only attach to the appointment this authenticated call actually created.
+    if (typeof b.bookingSourceCaptureId === "string" && uuid.test(b.bookingSourceCaptureId) && booked.appointment?.user_id === user.id) {
+      const { error } = await admin.rpc("spa_copy_booking_source", { p_appointment: booked.appointment.id, p_capture: b.bookingSourceCaptureId });
+      if (error) console.error("[aella-sculpt-checkout] booking source not saved");
+    }
     return reply({ success: true, booked: true, purchase, appointment: booked.appointment });
   } catch (e) {
     console.error("[aella-sculpt-checkout]", e instanceof Error ? e.message : e);
