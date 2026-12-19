@@ -6,6 +6,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { clearAuthStorage } from "./authStorage";
+import { noteSignOutReason } from "./signOutLog";
 
 // Known JWT error patterns that indicate corrupted/invalid tokens
 const JWT_ERROR_PATTERNS = [
@@ -74,8 +75,22 @@ export function isJwtError(error: unknown): boolean {
 }
 
 /**
- * Handle JWT errors by clearing storage and signing out
- * Returns true if the error was handled, false otherwise
+ * Decide whether a failed renewal means the sign-in is really over.
+ * Only a clear answer from the sign-in service counts (the saved sign-in was
+ * refused); a dropped connection, a timeout or a server hiccup never does.
+ */
+export function shouldDropSignIn(refreshError: unknown): boolean {
+  if (!refreshError || typeof refreshError !== "object") return false;
+  const err = refreshError as { status?: unknown; name?: unknown };
+  if (err.name === "AuthRetryableFetchError") return false;
+  if (err.name === "AuthSessionMissingError") return true;
+  return err.status === 400 || err.status === 401 || err.status === 403;
+}
+
+/**
+ * Handle a sign-in token error. Renew the sign-in first; the saved sign-in is
+ * erased only when the sign-in service itself refuses to renew it.
+ * Returns true if the error was a token error, false otherwise.
  */
 export async function handleJwtError(
   error: unknown,
@@ -87,32 +102,52 @@ export async function handleJwtError(
     return false;
   }
 
-  console.warn("[JWT Error Handler] Detected JWT error, clearing session:", error);
+  let refreshError: unknown = null;
+  try {
+    const res = await supabase.auth.refreshSession();
+    refreshError = res.error;
+    if (!res.error && res.data?.session) {
+      console.info("[JWT Error Handler] Sign-in renewed after token error");
+      return true;
+    }
+  } catch (e) {
+    refreshError = e;
+  }
 
-  // Clear all auth storage first
+  if (!shouldDropSignIn(refreshError)) {
+    console.warn("[JWT Error Handler] Could not renew right now; keeping the sign-in:", refreshError);
+    return true;
+  }
+
+  console.warn("[JWT Error Handler] Sign-in refused by the server, clearing session:", error);
+  noteSignOutReason(`Sign-in could not be renewed: ${describeError(refreshError) || describeError(error)}`);
+
   clearAuthStorage();
 
-  // Force sign out from Supabase
   try {
     await supabase.auth.signOut({ scope: "local" });
   } catch (signOutError) {
-    // Ignore sign out errors - storage is already cleared
     console.warn("[JWT Error Handler] Sign out error (ignored):", signOutError);
   }
 
   if (!silent) {
-    console.info("[JWT Error Handler] Session cleared due to corrupted JWT");
+    console.info("[JWT Error Handler] Session cleared after a refused renewal");
   }
 
-  // Redirect to auth page if requested
   if (redirect && typeof window !== "undefined") {
-    // Use setTimeout to allow any pending operations to complete
     setTimeout(() => {
       window.location.href = "/auth";
     }, 100);
   }
 
   return true;
+}
+
+function describeError(error: unknown): string {
+  if (!error) return "";
+  if (typeof error === "string") return error;
+  const message = (error as { message?: unknown }).message;
+  return typeof message === "string" ? message : "";
 }
 
 /**

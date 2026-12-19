@@ -17851,6 +17851,37 @@ export type Database = {
           },
         ]
       }
+      unexpected_signout_log: {
+        Row: {
+          created_at: string
+          happened_at: string
+          id: string
+          reason: string
+          route: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          happened_at: string
+          id?: string
+          reason: string
+          route?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          happened_at?: string
+          id?: string
+          reason?: string
+          route?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_class_achievements: {
         Row: {
           achievement_kind: string

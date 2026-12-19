@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
 import { SEOHead } from "@/components/SEOHead";
+import { markDeliberateSignOut } from "@/lib/signOutLog";
 
 const GOLD = "#a17e3a";
 const TAN = "#c9a86a";
@@ -191,6 +192,7 @@ export default function MothersDayPackRedeem() {
                     </p>
                     <Button
                       onClick={async () => {
+                        markDeliberateSignOut();
                         await supabase.auth.signOut({ scope: "local" });
                         navigate(`/auth?redirect=${encodeURIComponent(returnPath)}&prefill_email=${encodeURIComponent(emailParam)}`);
                       }}

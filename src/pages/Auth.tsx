@@ -18,6 +18,7 @@ import { getDefaultAdminPage } from "@/lib/permissions";
 import { Shield, AlertCircle } from "lucide-react";
 import { NoIndex } from "@/components/seo/NoIndex";
 import { isFrontDeskScopedTab } from "@/lib/tabAuthScope";
+import { noteSignOutReason } from "@/lib/signOutLog";
 
 const emailSchema = z.string().email("Please enter a valid email address");
 const passwordSchema = z.string().min(6, "Password must be at least 6 characters");
@@ -423,6 +424,7 @@ export default function Auth() {
             <Button
               variant={isJwtFailure ? "default" : "outline"}
               onClick={async () => {
+                noteSignOutReason("Reset session button pressed");
                 clearAuthStorage();
                 try { await supabase.auth.signOut({ scope: "local" }); } catch { /* ignore */ }
                 window.location.replace("/auth");
@@ -459,6 +461,7 @@ export default function Auth() {
               <Button
                 variant="outline"
                 onClick={async () => {
+                  noteSignOutReason("Reset session button pressed");
                   clearAuthStorage();
                   try { await supabase.auth.signOut({ scope: "local" }); } catch { /* ignore */ }
                   window.location.replace("/auth");
@@ -679,6 +682,7 @@ export default function Auth() {
             <button
               type="button"
               onClick={async () => {
+                noteSignOutReason("Reset session button pressed");
                 clearAuthStorage();
                 await supabase.auth.signOut({ scope: "local" });
                 window.location.reload();

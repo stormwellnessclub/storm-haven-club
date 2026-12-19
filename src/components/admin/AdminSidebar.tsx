@@ -72,6 +72,8 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import stormLogo from "@/assets/storm-logo-gold.png";
 import { useAuth } from "@/contexts/AuthContext";
+import { SignOutOtherBrowsers } from "@/components/auth/SignOutOtherBrowsers";
+import { MonitorX } from "lucide-react";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { useUnresolvedFailedCount } from "@/hooks/useUnresolvedFailedCount";
 import { useNewPrivateEventRequestCount } from "@/hooks/usePrivateEvents";
@@ -469,6 +471,14 @@ export function AdminSidebar() {
                 <span>Back to Website</span>
               </NavLink>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SignOutOtherBrowsers>
+              <SidebarMenuButton tooltip="Sign out of all other browsers">
+                <MonitorX className="h-4 w-4" />
+                <span>Sign out of all other browsers</span>
+              </SidebarMenuButton>
+            </SignOutOtherBrowsers>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton 

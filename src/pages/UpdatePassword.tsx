@@ -8,6 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Loader2, Eye, EyeOff, CheckCircle, AlertCircle } from "lucide-react";
 import logo from "@/assets/storm-logo.png";
 import { NoIndex } from "@/components/seo/NoIndex";
+import { markDeliberateSignOut } from "@/lib/signOutLog";
 
 export default function UpdatePassword() {
   const [password, setPassword] = useState("");
@@ -122,6 +123,7 @@ export default function UpdatePassword() {
         });
         
         // Sign out and redirect to login
+        markDeliberateSignOut();
         await supabase.auth.signOut({ scope: "local" });
         navigate("/auth");
       }
