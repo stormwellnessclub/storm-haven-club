@@ -32,7 +32,7 @@ export function GuestSpaFollowUp({access,onDone}: {access:GuestCheckoutAccess;on
       // Reserve also resumes a card-authentication return, without a second payment.
       await call('reserve');
       const data=await call('read');setBooking(data.appointment);
-      if(data.appointment?.id) trackSpaBooked({id:data.appointment.id,serviceName:data.appointment.service_name,category:data.appointment.service_category,value:data.appointment.service_price ?? (data.amountCents ? data.amountCents/100 : null)});
+      if(data.appointment?.id) trackSpaBooked({id:data.appointment.id,serviceName:data.appointment.service_name,category:data.appointment.service_category,value:data.appointment.service_price ?? (data.amountCents ? data.amountCents/100 : null),guestToken:access.token});
       setContact(data.contact);setName(data.contact.name);setIntakeDone(data.intakeDone);setWaiverDone(data.waiverDone);
     }catch(e){setError(e instanceof Error?e.message:'Unable to load your booking.');}finally{setBusy(false);}
   }

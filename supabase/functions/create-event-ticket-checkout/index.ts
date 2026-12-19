@@ -3,6 +3,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts";
 import { trustedOrigin } from "../_shared/security.ts";
 import { eventSeatDescription, eventSeatSummary, eventSeatTypes } from "../_shared/eventTicketPricing.ts";
 
@@ -29,6 +30,8 @@ interface Body {
   embedded?: boolean;
   is_gift?: boolean;
   attendees?: AttendeeInput[];
+  /** Buyer attends and brings others: one entry per extra seat (quantity - 1). */
+  guests?: AttendeeInput[];
 }
 
 
@@ -60,10 +63,11 @@ serve(async (req) => {
     // Fetch event
     const { data: event, error: evErr } = await supabase
       .from("events")
-      .select("id, slug, title, status, capacity, members_only, member_price_cents, non_member_price_cents, member_stripe_price_id, non_member_stripe_price_id")
+      .select("id, slug, title, status, signup_closes_at, capacity, members_only, member_price_cents, non_member_price_cents, member_stripe_price_id, non_member_stripe_price_id")
       .eq("slug", body.slug)
       .maybeSingle();
     if (evErr || !event) throw new Error("Event not found");
+    if (eventReservationsClosed(event.signup_closes_at)) throw new Error("Reservations are not currently open.");
     if (event.status !== "on_sale") throw new Error("This event is not currently on sale");
     if (event.members_only) {
       throw new Error("This experience is reserved for Storm members and is not sold through checkout");
@@ -188,6 +192,19 @@ serve(async (req) => {
         };
       });
     }
+    // Buyer attends and brings guests: seat 1 stays the buyer's own, the rest are named guests.
+    let guests: AttendeeInput[] | null = null;
+    if (!attendees && Array.isArray(body.guests) && body.guests.length > 0) {
+      if (body.guests.length !== qty - 1) throw new Error("Guest list must match quantity");
+      guests = body.guests.map((a, i) => {
+        const fn = (a.first_name || "").trim();
+        const ln = (a.last_name || "").trim();
+        if (!fn || !ln) throw new Error(`Guest ${i + 1}: first and last name are required`);
+        const em = (a.email || "").trim().toLowerCase();
+        if (em && !emailRe.test(em)) throw new Error(`Guest ${i + 1}: invalid email`);
+        return { first_name: fn, last_name: ln, email: em || null, phone: (a.phone || "").trim() || null };
+      });
+    }
     const isGift = !!body.is_gift || !!attendees;
 
     // Member price covers only the member's own seat; seats for others pay non-member price.
@@ -204,7 +221,8 @@ serve(async (req) => {
 
     // Insert pending ticket rows
     const rows = Array.from({ length: qty }).map((_, i) => {
-      const a = attendees?.[i];
+      const a = attendees?.[i] ?? (guests && i > 0 ? guests[i - 1] : undefined);
+      const seatIsGift = isGift || (!!guests && i > 0);
       return {
         event_id: event.id,
         user_id: userId,
@@ -216,8 +234,8 @@ serve(async (req) => {
         attendee_last_name: a ? a.last_name : null,
         attendee_email: a ? a.email : null,
         attendee_phone: a ? a.phone : null,
-        is_gift: isGift,
-        gifted_by_user_id: isGift ? userId : null,
+        is_gift: seatIsGift,
+        gifted_by_user_id: seatIsGift ? userId : null,
         ticket_type: seatTypes[i],
         amount_cents: seatCents(seatTypes[i]),
         status: "pending",

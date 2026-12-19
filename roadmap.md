@@ -1,5 +1,8 @@
 # Booking conversion roadmap
 
+## Jenna phone-update confirmation (December 19)
+- [ ] Send the approved one-time text and email. Both were refused before sending because the requester-matched app account has no staff role; waiting for the owner to sign into the preview with her staff-enabled admin account. Do not grant roles, impersonate another staff account or bypass consent.
+
 ## December Google Search test (class bookings)
 - [x] Google Ads goals "Class booking" and "Class pass purchase" created; site reports them after a booking/pass purchase.
 - [x] Regional cookie banner (owner choice) gates Google Ads and Meta in strict-privacy regions; Cookie settings link in footer; privacy policy updated.
@@ -312,3 +315,170 @@
 - [ ] Make the approved short vertical reel from original supplied quote and creative-table images, keeping approved event wording.
 - [ ] Confirm the soundtrack and provide the checked video and editable project.
 - [ ] Add more editorial page imagery without changing wording; awaiting confirmation of additional images.
+
+## Blueprint story (approved plan, Dec 15)
+- [x] Shared look template; vision-board mock-up and "feeling" flyer shown to owner first (awaiting her OK before the rest).
+- [x] Remaining chapter flyers (feed and story sizes) made after owner OK.
+- [ ] Reels: stopped by the owner on Dec 15 ("Stop the reels"); two unreviewed renders kept in Files under blueprint-story/work/reels. Resume only if she asks.
+- [x] Four-chapter story on the event page, wording and reservations untouched; phone and desktop check.
+- [x] Flyers and page screenshots saved to Files in the "Blueprint story" collection; nothing sent or scheduled.
+- [x] Dec 15: page notes/captions and chapter labels removed; vision board opens the page; newer images in swipe rows (in preview, awaiting publish).
+- [ ] Owner to decide: remove "Chapter" labels and "Visual inspiration" from flyers and the two reels.
+- [x] Dec 15: phone shows one image per spot (no sideways scroll); Events page top uses the vision board instead of the lobby while Blueprint is featured.
+
+## Blueprint reserve-early campaign (approved Dec 15)
+- [x] Confirm plus button and guest fields on the published site without purchasing.
+- [x] Prepare unchanged vision board as a small JPEG for email and MMS.
+- [x] Test/deploy optional paid-attendee exclusions; save two approved campaigns and start both channels (dac97c92-79ae-4fbe-8661-8a881a54d378 / accd684f-62f7-4a30-8663-53b7c7054494).
+- [ ] Automatic Campaign Studio rounds are sending 126 members / 810 non-member accounts before consent/suppression. Final totals await completion of email rounds then paced MMS; no manual re-send.
+
+## Visible front desk payment failures
+- [x] Add shared ten-second top-center failure notice and persistent inline reason to register, café, spa, shared Charge / Record Payment and 3D Secure charge screens without changing payments.
+- [x] Verify simulated declines, duration, dismissal and narrow/desktop layouts in register, café, spa and Charge / Record Payment; all payment and order requests intercepted, no real charges or records.
+- [x] Final checks passed: three focused tests, including 3D Secure failure staying open without retrying; build OK.
+
+## Zarrianne customized facial (December 15)
+- [x] Book December 18, 4:30 PM, 60-minute Customized Facial with Teresa at the listed $165, unpaid; preserve and link original request, record owner-confirmed phone agreement to texts.
+- [x] Confirmation email logged sent and text confirmed delivered; both include correct treatment, provider, date/time and account/card/facial-intake steps. No intake answers or signatures entered, and no card charged.
+
+## Blueprint founder letter email (December 16)
+- [x] Prepare and check the complete unchanged letter with two pictures; separate “her spark is back” image excluded. Live Campaign Studio preview matches local rendering; bold/italic/signature, phone/desktop, images and reservation link checked; two unscheduled drafts saved.
+- [ ] Owner decides whether to replace the small “her spark is back” image inside the original collage; no collage edits or messages yet.
+- [x] Read current email audiences with suppression, paid-reservation exclusions and lowercase cross-audience deduplication: 123 member and 768 non-member eligible addresses.
+- [ ] Schedule for December 16 at 10 AM Detroit only after owner approves the finished preview; texts await her separate letter.
+
+- [x] Wide 16:9 (1920x1080) copy of the founder-letter email preview saved to Files
+- [ ] Founder letter email: send the owner's own version (Blueprint_Editorial_V2) to members, non-member accounts and the transferred list; waits on her go-ahead on the plan and preview
+
+- [ ] Founder letter (Storm's own design): three unsent drafts ready (members, non-member accounts, transferred list); sends only after she approves the preview
+
+## Remaining security items (Dec 15 2026)
+- [x] Application card step no longer attaches to existing payment records or reveals blocked emails; blocked emails cannot be approved
+- [x] Application confirmation email answers the same for everyone and sends once
+- [x] Aella Sculpt member price for active members only
+- [x] Low café reviews flagged on the admin dashboard (Hide from menu / Leave it up)
+- [x] Café reviews publishing and presale extra addresses marked as intended
+- [ ] Not tried with a real application: saving a card on the live application form after this change (it would create a real payment record)
+
+## Blueprint guest list and print-request form (December 16)
+- [x] Private per-guest form (favorite color, horoscope, files/links to print, anything else) with no sign-in; checked on a phone-sized screen with stand-in saving (no real guest form touched)
+- [x] Staff event page (events portal): guest count, who filled in the form, answers, files, print view, copy form link
+- [ ] Not tried with a real guest link: uploading a real file end to end (would write to a real guest's form)
+- [ ] Form cut-off set to Thu Dec 17 8 PM pending owner's choice
+- [ ] After wording is approved: send form link by email + text to paid guests, and automatically to new reservations
+- [ ] Message to reserved guests must say: lots of stickers, a printing station and various things on hand; the form is for anything specific and unique to them to have ready. Send only after owner approves wording
+
+## Blueprint click tracking and reminders (December 16)
+- [x] Record who taps links in campaign texts (email clicks already recorded); starts with texts sent after the next publish; checked with a stand-in tap, no real text sent
+- [x] Reminder list in Campaign Studio: people who clicked a Blueprint email or text, or started reserving and did not pay, and have not reserved (32 people, 16 with a phone, Dec 16)
+- [ ] Send reminders only after owner approves the wording
+- [ ] Guest form message to the 12 reserved guests still waits on owner's answer; form cut-off stays Thu Dec 17 8 PM unless she changes it
+- [x] Real preview of the guest form email saved to Files and shown to owner
+
+## Unfinished checkout outreach, one system (December 16)
+- [x] One follow-up system for event reservations, spa bookings, class passes and Seasonal Edit classes, membership application attempts and online gift cards; first follow-up at 2 hours, second 24 hours after the first, never more than two; replaces the event-only reminder and the old class pass reminders (three emails, every-15-minute check retired)
+- [x] Campaign Studio → Unfinished checkouts: list, follow-up history, opens/clicks, completed after follow-up, recovered revenue, skipped reasons; Wording tab to edit, preview, test to own address, switch on/off, custom wording per event or treatment
+- [x] Rules tested (11 tests); staff screen checked at computer and phone size with one stand-in line that was removed
+- [ ] Every category is off: waiting on the owner's approved wording (subject, note, button for first and second follow-up), event reservations first
+- [ ] Owner to say whether texts should be part of this (built as email only, as her brief describes)
+- [ ] Not tried: a real follow-up reaching a person, preview/test with real wording (none exists yet), and the timer firing after 2 hours
+- [ ] Personal training and Aella Sculpt online purchases charge the saved card at once, so they have no unfinished state to follow up; shop, Gut Reset and Mother's Day checkouts are not yet connected; Mother's Day and application "send reminder" buttons for staff are unchanged
+- [ ] People with unfinished checkouts from before today are not in the new list and are not emailed unless the owner asks
+
+## Approved Blueprint picture text (December 16 evening)
+- [x] Start the owner-approved burgundy flyer and exact wording to all three consent-checked lists together, excluding paid reservations and duplicate phones (Campaign Studio 9827d09d-6397-4d35-bd6a-7a7d5de5aa59); first real deliveries verified.
+- [ ] Final delivery totals await the paced Campaign Studio send and carrier confirmations; do not resend handled numbers.
+- [x] Keep link taps tracked even before the public short-link page is published; live redirect and six tests pass; guest-form messages and unfinished-checkout reminders remain off.
+
+## Blueprint guest personalization form, owner's brief (December 16 night)
+- [x] Form rebuilt to the brief: logo, white and beige look, exact introduction, five optional questions, "nothing needed" answer, exact confirmation; horoscope question dropped (not in the brief)
+- [x] Images: JPEG, PNG, HEIC (JPEG print copy made, original kept), previews, progress, remove and replace; five images and two direct image links per guest, adjustable per event
+- [x] Staff "Guest Preparation" on the event page: answers, image previews and downloads (one, or all for a guest), export, print summary, filters, printing status, "changed after printing", deadline and limits, send and resend buttons
+- [x] Form appears under Forms in the guest's own profile once approved; a person who reserved several places gets one message and sees each guest's form
+- [x] Tried start to finish with three stand-in reservations on a hidden stand-in event (removed afterwards): uploads incl. HEIC, edits, link check, statuses, downloads, and one guest unable to reach another's form or photos
+- [x] Previews saved to Files (blueprint-guest-form/previews): desktop form, phone form, confirmation, staff section, profile row, email, text
+- [ ] Waiting on the owner's approval of the previews; then switch messages on for the event and send to the reserved guests (email + text), and new reservations receive it automatically
+- [ ] Site must be published before sending, so the link opens the new form
+- [ ] Not tried: a real email and text leaving (no test send made), an upload from a real iPhone, and the staff profile page showing a guest's form (it shows on the event page and in the guest's own profile)
+- [ ] Reminders to guests who have not responded are a button, not automatic; ask the owner whether she wants one automatic reminder before the deadline
+
+
+## Blueprint preparation invitation to active members and non-members (December 16 late evening)
+- [x] Owner choices: view-only full form for unreserved people, one Reserve your place button, same email as reserved guests, email and text.
+- [x] Check the public preview with no private guest records or uploads fetched; favorite colors and horoscope visible, all fields disabled. Desktop and phone checks plus two saved tests pass.
+- [x] Prepare two unsent Campaign Studio drafts with the approved wording, tracked links, opt-outs and text consent; active members only plus non-member accounts, excluding paid reservations (who keep their private forms).
+- [ ] Send after owner publishes the new preview page; no invitation may point to an unpublished page. Unfinished-checkout follow-ups remain off awaiting approved reminder wording.
+
+## Blueprint guest form on reserved guests' dashboards (December 17, just after midnight)
+- [x] Card on the member and non-member dashboards for anyone with a paid place: event name, date, Not completed / Completed, button "Personalize My Vision Board"; goes away once the event starts
+- [x] Seeing the form in the account is its own switch (Guest Preparation settings), separate from sending messages; switched on for The 2027 Blueprint
+- [x] Checked as a stand-in reserved guest (removed afterwards): card on the member dashboard opens the form and turns Completed after submitting; card appears on the non-member dashboard; a person with no reservation sees no card. 4 rule tests added
+- [ ] Owner to publish so the card is live for guests
+- [ ] Email and text to the 14 reserved places are ready but not sent; waiting on the owner saying "send it". 9 places have an account (see the card); the other 5 reach the form only by the link in the message
+- [ ] Not tried: the non-member dashboard past the "add a phone number" step for an account with no phone (the temporary test guest had none)
+
+## Unsubscribe repair and owner Blueprint place (December 17)
+- [x] Record Amal Ali's marketing opt-out without deleting her records
+- [x] Build site unsubscribe page and sentence-style reply handling; 18 tests plus desktop/phone stand-in checks. Invalid signed requests refused live.
+- [ ] Real signed-token opt-out/resubscribe click on live site not run (secret lives only on the server; no test email was sent); invalid-token rejection, live redirect, and 18 unit/stand-in browser checks passed.
+- [x] Site published (cb321faf); legacyBrowserRedirect=true deployed on email-unsubscribe along with active marketing senders; live legacy link verified to redirect to https://stormwellnessclub.com/unsubscribe (no raw code).
+- [x] Last 30 days have no tracked unsubscribe URLs; these records cannot identify everyone who tried the broken link. No inferred opt-outs.
+- [x] Added owner's no-charge Blueprint place for storm@stormwellnessclub.com (ticket 1e0e1063-1516-4024-b561-c6133d87e286, $0, paid) and verified the dashboard card and private form open cleanly without submitting.
+
+## Blueprint final invitation and deadlines (December 17)
+- [x] Set guest forms to close at 10 AM December 18 Michigan time and verify access; owner private form is editable without submitting any answers.
+- [x] Enforce midnight December 17 reservation cutoff for new checkout and payment confirmation in the app without changing existing paid reservations; tests and running-app checks pass.
+- [x] Start the approved final email/text campaign for the three consent-checked lists, excluding reserved guests; existing tracking preserved, first 43 email acceptances verified, zero failures at that check.
+- [ ] Final email/text totals await Campaign Studio rounds and carrier delivery; do not resend handled recipients.
+
+- [ ] Publication requested for approved midnight reservation buttons (owner approved December 17); first live check still served the prior event-page code, so final deployed-version verification awaits rollout.
+
+## Blueprint last-call active-member texts (December 17 evening)
+- [x] Include already-reserved active members and prioritize active-member texts in the ongoing final campaign, without repeating handled phones or changing email exclusions. Deployed and enabled on the existing campaign; three audience-rule tests pass.
+- [x] Verify the campaign remains sending and the active-member override is saved; latest checked active-member counts: 91 accepted, 8 blocked for consent, 14 failed/undelivered, 10 not yet handled. Final totals await campaign rounds and carrier confirmation; do not resend handled phones.
+
+## Spa set-up holds (December 17 evening)
+- [x] Attach Zarri-anne's booking to her account and verify card + waiver already complete; intake missing
+- [x] Send approved intake text/email and verify text delivered and email accepted
+- [ ] Finish shared reminder status, safe send logs and repeat-request handling
+- [ ] Verify Holds at risk on admin and front desk, and guest intake access
+- [ ] Deploy and check revised reminders; automatic extra client messages stay off pending wording activation
+
+
+## Admin-only spa booking sources (December 19)
+- [x] Add protected source capture and admin-only appointment attribution; preserve existing records and roles.
+- [x] Connect guest, signed-in, package and explicitly linked request booking paths; keep customer screens unchanged.
+- [x] Preserve campaign source through tracked email/text redirects and verify consent changes.
+- [x] Verify classification, all associations and administrator-only access with isolated database tests; admin/unknown/non-admin/public display checked in the running app with practice responses, and live source privileges verified. No client messages or charges.
+
+## December 19 membership corrections and PT repricing
+- [x] Reverified both complete Stripe subscription lists; corrected Nada Alma and Nahla Hassan’s club records and saved separate action logs. Read-back confirms both cancelled; no messages or refunds, history and balances preserved.
+- [x] Reconciled Susu Berry and Nadeen Aoun’s initial payments and November/December invoices against their actual Stripe invoice payments and captured charges, with no refunds or disputes. Each has $1,542.84 training principal paid and $2,457.16 remaining on the owner-confirmed $4,000 total; historical processing fees stay separate.
+- [x] Prepared exact proposal: four $614.29 principal payments plus $18.66 processing fee each ($632.95 card total), January–April 11 for Susu and January–April 6 for Nadeen, Michigan dates. No training records, charges or autopays changed.
+- [ ] Apply training payment reconciliation and revised autopays only after owner approves the exact schedule; Nadeen requires a replacement because her training subscription is cancelled. Review: .lovable/reviews/susu-nadeen-next-payment-review.md.
+- [x] Owner approved both schedules December 19 at 12:00 UTC. Corrected both original training packages and November/December payment records; each has $1,542.84 training paid, $2,457.16 remaining and three distinct historical card receipts. Full before-change snapshots preserved in staff logs; sessions unchanged.
+- [x] Susu’s Stripe schedule now bills four $632.95 card payments January–April 11, 2027, stopping before May billing; expanded Stripe phases and unchanged invoice list verified, with no immediate collection or client messages.
+- [x] Validated and deployed the existing staff-only cancelled-schedule continuation action; eleven tests passed, and a live authorized attempt refused Nadeen’s missing-card case before creating any prices or schedule.
+- [ ] Nadeen’s approved January–April 6 restart waits for a saved card: Stripe has no saved card on her linked customer and the old card is detached. No replacement schedule exists; corrected club amounts are saved and autopay remains cancelled. This is the remaining part of the reconciliation/autopay task above.
+- [ ] Susu’s membership cancellation remains a separate pending action; her dues subscription is currently active, annual-fee subscription already cancelled. Do not cancel her training subscription when ending dues.
+
+
+## Outdoor sauna seasonal closure (December 19)
+- [x] Keep the outdoor sauna listed with “Closed for the season.” and remove customer booking actions, time-finder selection and saved-link booking access.
+- [x] Verified main/classic menus and signed-out saved links in the running app; outdoor sauna is absent from the time finder and another Recovery booking opens normally. Four focused tests pass and build checks pass; signed-in saved-link behavior was not exercised. No live records or messages changed.
+
+## Remove tour-before-finalization wording
+- [x] Remove matching promises from the application, FAQ and membership search-engine copy; check email templates without sending messages.
+- [x] Verify application and FAQ wording in the running preview, membership search-engine FAQ, and build results; public website changes wait for publishing.
+
+## Edit existing personal training hours
+- [x] Add edit/save/cancel to existing weekly hours and date exceptions; preserve row identity and existing appointments.
+- [x] Verify weekly-hour and full-day-exception saves, cancel and failure handling with simulated staff schedules on desktop/phone; preview build OK. No live client schedules changed.
+
+
+## Membership application presentation (December 19)
+- [x] Remove personal-review and response-time promises from the application and received email; highlight optional Member Referral near the top.
+- [x] Show every recorded answer and acknowledgment in Application Details, distinguishing historical missing values and consent evidence.
+- [x] Verify full/legacy/long-answer staff views, public desktop/phone presentation and unsent email; preserve live records and existing staff actions.
+
+- Verified four answer-display tests and public desktop/phone, full/long/legacy simulated staff applications, FAQ and membership search-engine copy. Email template and submission acknowledgment inspected without sending; live staff account and real application submission not exercised. No client records or messages changed. Email/static functions deployed; website controls wait for publishing.

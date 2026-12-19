@@ -143,7 +143,7 @@ Deno.serve(async req => {
         coupon=result;
       }
       const amount=amountDueCents(baseCents,coupon?.coveredCents ?? 0);
-      const {error:insertError}=await admin.from('spa_guest_checkouts').upsert({id:p.id,user_id:userId,access_hash:accessHash,service_id:s.id,availability_id:a.id,appointment_date:p.date,appointment_time:p.time,duration_minutes:duration,cleanup_minutes:cleanup,staff_id:a.therapist_id,room_id:a.room_id,guest_name:p.name,guest_email:email,guest_phone:p.phone,sms_opt_in:p.smsOptIn,notes:p.notes,service_price:price,member_price:memberPrice,amount_cents:amount,coupon_kind:coupon?.kind ?? null,coupon_code:coupon?.code ?? null,covered_cents:coupon?.coveredCents ?? 0});
+      const {error:insertError}=await admin.from('spa_guest_checkouts').upsert({id:p.id,booking_source_capture_id:p.bookingSourceCaptureId ?? null,user_id:userId,access_hash:accessHash,service_id:s.id,availability_id:a.id,appointment_date:p.date,appointment_time:p.time,duration_minutes:duration,cleanup_minutes:cleanup,staff_id:a.therapist_id,room_id:a.room_id,guest_name:p.name,guest_email:email,guest_phone:p.phone,sms_opt_in:p.smsOptIn,notes:p.notes,service_price:price,member_price:memberPrice,amount_cents:amount,coupon_kind:coupon?.kind ?? null,coupon_code:coupon?.code ?? null,covered_cents:coupon?.coveredCents ?? 0});
       if (insertError) throw insertError;
       // One unpaid payment per guest: cancel this same caller's earlier unfinished attempts so Stripe isn't left with "Incomplete" piles.
       // Only attempts from the same signed-in account (or, for guests, the same private checkout token) are touched:

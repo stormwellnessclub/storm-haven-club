@@ -11,6 +11,7 @@ import { EventEditorDialog } from "@/components/eventsportal/EventEditorDialog";
 import { AddEventAttendeeDialog } from "@/components/eventsportal/AddEventAttendeeDialog";
 import { useEventsPortalManager } from "@/components/eventsportal/ProtectedEventsPortalRoute";
 import { EventRequestsPanel } from "@/components/admin/events/EventRequestsPanel";
+import { EventGuestFormsPanel } from "@/components/admin/events/EventGuestFormsPanel";
 import { HarvestMoonEmailControls } from "@/components/eventsportal/HarvestMoonEmailControls";
 import { HarvestMoonReminderControls } from "@/components/eventsportal/HarvestMoonReminderControls";
 import { useStaffEvent } from "@/hooks/useEventsPortal";
@@ -269,6 +270,8 @@ export default function EventsPortalEventDetail() {
           )}
         </CardContent>
       </Card>
+
+      <EventGuestFormsPanel event={event as any} />
 
       {isManager && event.slug === "under-the-harvest-moon" && <HarvestMoonEmailControls />}
       {isManager && event.slug === "under-the-harvest-moon" && <HarvestMoonReminderControls />}

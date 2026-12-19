@@ -3,6 +3,7 @@ import { spaArrivalNote } from "../_shared/spaArrival.ts";
 import { intakeCopy, preparationHtml } from "../_shared/spaPreparationEmail.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { likeLiteral, publicConfirmationDecision } from "../_shared/applicationCustomer.ts";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { withMarketingFooter, marketingHeaders, isSuppressed } from "../_shared/marketingEmail.ts";
 
@@ -41,7 +42,7 @@ async function isKnownClubContact(admin: ReturnType<typeof createClient>, email:
   return results.some(Boolean);
 }
 
-async function authorizeRequest(req: Request, type: string, to?: string, preview = false): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+async function authorizeRequest(req: Request, type: string, to?: string, preview = false): Promise<{ ok: true; publicCaller?: boolean; quiet?: boolean } | { ok: false; status: number; error: string }> {
   const authHeader = req.headers.get('Authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
 
@@ -63,16 +64,14 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
     if (!email) return { ok: false, status: 400, error: 'Recipient required' };
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data: apps } = await admin
-      .from('membership_applications')
-      .select('id')
-      .ilike('email', email)
-      .gte('created_at', since)
-      .limit(1);
-    if (!apps || apps.length === 0) {
-      return { ok: false, status: 403, error: 'Unauthorized' };
-    }
-    return { ok: true };
+    const [{ data: apps }, { data: sent }] = await Promise.all([
+      admin.from('membership_applications').select('id').ilike('email', likeLiteral(email)).gte('created_at', since).limit(1),
+      admin.from('email_audit_log').select('id').eq('email_type', type).ilike('recipient_email', likeLiteral(email)).gte('created_at', since).limit(1),
+    ]);
+    // Same answer whether or not this address applied, and one confirmation per application:
+    // the caller can neither learn who applied nor make the email send again.
+    const decision = publicConfirmationDecision(!!apps?.length, !!sent?.length);
+    return { ok: true, publicCaller: true, quiet: preview || decision === 'quiet' };
   }
 
   // All other email types require a STAFF JWT. A plain authenticated member
@@ -125,7 +124,7 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved';
+  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert';
   to: string;
   data: Record<string, any>;
 }
@@ -215,6 +214,11 @@ serve(async (req) => {
       );
     }
 
+    const publicOk = { success: true };
+    if (authz.publicCaller && authz.quiet) {
+      return new Response(JSON.stringify(publicOk), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
+    }
+
     // One approval letter per application: skip repeats within 10 minutes (double taps, two staff).
     if (type === 'approval_letter_personalized' && !preview && to) {
       try {
@@ -265,10 +269,7 @@ serve(async (req) => {
             <div style="${emailStyles.content}">
               <h2 style="${emailStyles.heading}">Hi ${data.firstName || data.name},</h2>
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                Thank you for applying to Storm Wellness Club. We personally review every application — yours is in our hands now.
-              </p>
-              <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                You'll hear from us within 24–48 hours.
+                Thank you for applying to Storm Wellness Club.
               </p>
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 In the meantime, feel free to explore what awaits you:
@@ -3550,6 +3551,54 @@ ${data.plainNote ? '' : `
         break;
       }
 
+      case 'spa_setup_reminder': {
+        // Owner-approved wording; names only the steps still missing (computed in _shared/spaSetupCopy.ts).
+        const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        subject = String(data.subject || 'Please complete your set-up to hold your appointment');
+        html = `
+          <div style="${emailStyles.container}">
+            ${getEmailHeader()}
+            <div style="${emailStyles.content}">
+              <p>Hi ${esc(data.firstName) || 'there'},</p>
+              <p>Your <strong>${esc(data.service)}</strong> is ${esc(data.when)}${data.provider ? ` with ${esc(data.provider)}` : ''}.</p>
+              <p>Please ${esc(data.steps)} so we can hold your appointment. Without it we are unable to hold the time.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${esc(data.url)}" style="${emailStyles.button}">${esc(data.buttonLabel)}</a>
+              </div>
+              <p style="margin: 30px 0 5px 0; color: #1C170F;">— The Storm Wellness Club Team</p>
+            </div>
+            ${getEmailFooter()}
+          </div>
+        `;
+        break;
+      }
+
+      case 'spa_hold_alert': {
+        // Staff-facing alert to the owner: an appointment is close and still incomplete.
+        const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const lastMsg = data.lastMessage
+          ? new Date(data.lastMessage).toLocaleString('en-US', { timeZone: 'America/Detroit', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+          : null;
+        subject = `Spa hold at risk — ${data.client}, ${data.service} ${data.when}`;
+        html = `
+          <div style="${emailStyles.container}">
+            ${getEmailHeader()}
+            <div style="${emailStyles.content}">
+              <h2 style="${emailStyles.heading}">Spa hold at risk</h2>
+              <p><strong>${esc(data.client)}</strong> has <strong>${esc(data.service)}</strong> ${esc(data.when)}.</p>
+              <p>Still needed: <strong>${esc(data.missing)}</strong></p>
+              <p>${lastMsg ? `Last set-up reminder to the client: ${esc(lastMsg)}.` : 'No set-up reminder has been sent to the client from the Holds at risk list.'}</p>
+              <p>The time is still being held. Nothing is cancelled automatically.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${esc(data.url)}" style="${emailStyles.button}">Open Spa Appointments</a>
+              </div>
+            </div>
+            ${getEmailFooter()}
+          </div>
+        `;
+        break;
+      }
+
       case 'spa_appointment_cancellation': {
         subject = `Spa appointment cancelled — ${data.service}`;
         html = `
@@ -3894,7 +3943,7 @@ ${data.plainNote ? '' : `
     }
 
     return new Response(
-      JSON.stringify({ success: true, data: emailResponse }),
+      JSON.stringify(authz.publicCaller ? publicOk : { success: true, data: emailResponse }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );
   } catch (error: unknown) {

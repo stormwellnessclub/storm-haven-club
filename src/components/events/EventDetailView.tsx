@@ -35,6 +35,7 @@ export interface EventDetailRecord {
   starts_at: string;
   venue?: string | null;
   status?: string | null;
+  signup_closes_at?: string | null;
   image_url?: string | null;
   members_only?: boolean | null;
   allow_guest_requests?: boolean | null;

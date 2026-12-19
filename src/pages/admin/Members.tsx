@@ -638,7 +638,7 @@ export default function Members() {
 
         successCount++;
       } catch (error) {
-        console.error(`Failed to send email to ${member.email}:`, error);
+        console.error("Failed to send email to a member:", error);
         failCount++;
       }
     }
@@ -703,7 +703,7 @@ export default function Members() {
         if (error) throw error;
         successCount++;
       } catch (error) {
-        console.error(`Failed to send waiver reminder to ${member.email}:`, error);
+        console.error("Failed to send waiver reminder to a member:", error);
         failCount++;
       }
     }

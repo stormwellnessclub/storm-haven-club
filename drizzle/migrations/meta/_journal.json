@@ -1741,8 +1741,134 @@
     {
       "idx": 248,
       "version": "7",
-      "when": 1797342324928,
-      "tag": "0248_payroll_pay_rules",
+      "when": 1797346833274,
+      "tag": "0248_member_link_requires_emailed_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797346913597,
+      "tag": "0249_member_link_codes_server_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797386570108,
+      "tag": "0250_campaign_owner_supplied_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1797388640210,
+      "tag": "0251_security_owner_checks_reports_waitlist_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797395134709,
+      "tag": "0252_cafe_review_owner_flag_and_blocked_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797397428641,
+      "tag": "0253_event_guest_print_request_forms",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797398052554,
+      "tag": "0254_campaign_text_link_taps",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1797404464727,
+      "tag": "0255_event_unfinished_reservation_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1797455325988,
+      "tag": "0256_checkout_outreach",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797478268439,
+      "tag": "0257_event_guest_preparation",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797484660233,
+      "tag": "0258_event_intake_portal_open",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1797562846270,
+      "tag": "0259_spa_setup_holds",
+      "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1797566597044,
+      "tag": "0260_spa_nudge_log_append",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1797663582911,
+      "tag": "0261_admin_only_spa_booking_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1797663705962,
+      "tag": "0262_spa_booking_source_consent_and_request_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1797663979128,
+      "tag": "0263_explicit_spa_source_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1797700168791,
+      "tag": "0264_spa_guest_claim_allowed_by_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1797714278729,
+      "tag": "0265_unexpected_signout_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1797714338729,
+      "tag": "0266_payroll_pay_rules",
       "breakpoints": true
     }
   ]

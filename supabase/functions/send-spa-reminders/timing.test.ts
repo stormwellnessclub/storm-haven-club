@@ -26,3 +26,7 @@ describe("spa reminders use Detroit appointment time", () => {
     expect(isReminderDue("2026-11-01", "11:00:00", reminderBounds(new Date("2026-10-31T16:00:00Z"), "24h"))).toBe(true);
   });
 });
+test("48-hour set-up reminder uses the existing quarter-hour window", () => {
+  expect(isReminderDue("2026-12-18", "16:30:00", reminderBounds(new Date("2026-12-16T21:30:00Z"), "48h"))).toBe(true);
+  expect(isReminderDue("2026-12-18", "16:30:00", reminderBounds(new Date("2026-12-17T21:30:00Z"), "48h"))).toBe(false);
+});

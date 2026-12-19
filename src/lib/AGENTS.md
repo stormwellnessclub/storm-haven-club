@@ -24,3 +24,7 @@
 
 - Special-hours dates are shared by the member notice and public footer through `specialHours.ts`; expiry uses Detroit calendar days and refresh after hydration. Why: pre-rendered pages must not freeze expired holidays.
 - `blueprintImagery` supplies the dedicated event page, Events feature and sharing preview without changing the live event row. Why: a visual update must preserve booking data and agree across public displays.
+
+- Spa booking attribution lives in protected source tables, never customer-readable appointment JSON; explicitly revoke inherited table/function grants before granting admin reads or service-only association. Why: default grants otherwise expose internal helpers.
+
+- Front desk/kiosk windows keep their sign-in in lasting browser storage under the `fdscope::` prefix (`tabAuthScope.ts`), separate from the admin sign-in; a token error renews the sign-in first and clears it only when `shouldDropSignIn` says the server refused it; unexpected sign-outs are noted via `signOutLog.ts` into `unexpected_signout_log`. Why: per-tab storage made every reopened front desk window sign in again.

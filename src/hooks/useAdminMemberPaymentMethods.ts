@@ -39,8 +39,6 @@ export function useAdminMemberPaymentMethods(memberId: string | undefined) {
         },
       });
 
-      console.log("[useAdminMemberPaymentMethods] Response:", data, "Error:", error);
-
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
 

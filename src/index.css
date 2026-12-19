@@ -25,6 +25,7 @@
     --blueprint-soft: 24 19% 36%;
     --blueprint-line: 32 21% 75%;
     --blueprint-letter: 36 31% 88%;
+    --blueprint-white: 0 0% 100%;
     --foreground: 38 30% 8%; /* Smoked Umber */
 
     --card: 48 16% 86%; /* Limestone Haze - slightly lighter */

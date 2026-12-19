@@ -3,6 +3,7 @@ import { RefreshCw, LogIn, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clearAuthStorage } from "@/lib/authStorage";
 import { supabase } from "@/integrations/supabase/client";
+import { noteSignOutReason } from "@/lib/signOutLog";
 
 interface SessionRepairProps {
   onRetry: () => void;
@@ -15,8 +16,9 @@ export function SessionRepair({ onRetry }: SessionRepairProps) {
   const handleResetSession = async () => {
     setIsResetting(true);
     try {
+      noteSignOutReason("Reset session button pressed");
       clearAuthStorage();
-      await supabase.auth.signOut();
+      await supabase.auth.signOut({ scope: "local" });
     } catch {
       // Ignore errors during cleanup
     }

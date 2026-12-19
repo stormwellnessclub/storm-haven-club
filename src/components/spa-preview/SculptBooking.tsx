@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SPA_PATHS } from "@/lib/spaRoutes";
 import { Link } from "react-router-dom";
@@ -5,11 +6,12 @@ import { addDays, format, parse } from "date-fns";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
+import { trackSpaRequested } from "@/lib/classAdEvents";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { AELLA_SCULPT } from "@/lib/aellaSculpt";
 import { useSpaTreatmentPackages } from "@/hooks/useSpaTreatmentPackages";
-import { expiryLabel, formatDollars, packageLabel, packagePriceFor, splitPackages } from "@/lib/spaPackages";
+import { expiryLabel, formatDollars, memberPricingTier, packageLabel, packagePriceFor, splitPackages } from "@/lib/spaPackages";
 import { useSpaTreatmentZones } from "@/hooks/useSpaTreatmentZones";
 import { activeZones, canPickTimes, chooseZone, zoneTakesRequests, ZONE_PROMPT, ZONE_PROMPT_NOTE } from "@/lib/spaZones";
 import { useSpaServices, useSpaServiceAvailability } from "@/hooks/useSpaManagement";
@@ -124,7 +126,7 @@ export function SculptBooking() {
   const chosenBuy = option?.kind === "buy" ? buyOptions.find((o) => o.id === option.id) ?? null : null;
   const chosenSeries = option?.kind === "series" ? usable.find((s) => s.pkg.id === option.id) ?? null : null;
   const visitType = AELLA_SCULPT.visitTypes.find((v) => v.id === visit);
-  const tier = membership ? (membership.membership_type ?? "") : null;
+  const tier = memberPricingTier(membership);
   const priceOf = (o: { price_cents: number; member_price_cents: number | null }) => packagePriceFor(o, tier);
   const baseCents = chosenBuy ? priceOf(chosenBuy) : 0;
   const feeCents = calculateProcessingFee(baseCents);
@@ -182,6 +184,7 @@ export function SculptBooking() {
     try {
       const { data, error } = await supabase.functions.invoke("aella-sculpt-checkout", {
         body: {
+          bookingSourceCaptureId: await bookingSourceCaptureId(),
           zoneId, visitType: visit, date, time, notes: notes.trim() || null,
           clientPackageId: option?.kind === "series" ? option.id : null,
           packageId: option?.kind === "buy" ? option.id : null,
@@ -451,6 +454,7 @@ function RequestStep({ zone }: { zone: { id: string; name: string } }) {
     }
     setSending(true);
     const { error } = await supabase.from("spa_service_requests").insert({
+        booking_source_capture_id: await bookingSourceCaptureId(),
       name: name.trim(), email: email.trim(), phone: phone.trim(),
       service_name: `${AELLA_SCULPT.name} · ${zone.name}`, service_category: "Aella Body Lab",
       treatment_zone_id: zone.id, requested_date: day || null, requested_time: when.trim() || null,
@@ -458,6 +462,7 @@ function RequestStep({ zone }: { zone: { id: string; name: string } }) {
     });
     setSending(false);
     if (error) { toast.error("We couldn't send your request. Please try again or call the club."); return; }
+    trackSpaRequested();
     setSent(true);
   };
 

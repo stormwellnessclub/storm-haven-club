@@ -60,7 +60,8 @@ export default {
           ink: 'hsl(var(--blueprint-ink))',
           soft: 'hsl(var(--blueprint-soft))',
           line: 'hsl(var(--blueprint-line))',
-          letter: 'hsl(var(--blueprint-letter))'
+          letter: 'hsl(var(--blueprint-letter))',
+          white: 'hsl(var(--blueprint-white))'
         },
   			border: 'hsl(var(--border))',
   			trainer: {

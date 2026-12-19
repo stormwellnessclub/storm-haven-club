@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { trackSpaBooked } from "@/lib/classAdEvents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SPA_PATHS } from "@/lib/spaRoutes";
@@ -382,6 +383,7 @@ export function useSpaBookAppointment() {
       try {
         const { data, error } = await (supabase.from as any)("spa_appointments")
           .insert({
+            booking_source_capture_id: await bookingSourceCaptureId(),
             user_id: user.id,
             member_id: memberData?.id || null,
             service_id: params.serviceId,
@@ -569,6 +571,8 @@ export function useMySpaAppointments() {
       if (!user) return [];
 
       try {
+        // Pick up appointments staff booked under this person's confirmed email before listing them.
+        try { await (supabase.rpc as any)("claim_my_spa_guest_appointments"); } catch { /* listing still works */ }
         const { data: memberData } = await supabase
           .from("members")
           .select("id")

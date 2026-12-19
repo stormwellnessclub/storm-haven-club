@@ -44,7 +44,9 @@ import { BillingHealthWidget } from "@/components/admin/BillingHealthWidget";
 import { CardSyncFailuresWidget } from "@/components/admin/CardSyncFailuresWidget";
 import { SupportAlertCard } from "@/components/admin/SupportAlertCard";
 import { SpaRequestAlert } from "@/components/admin/SpaRequestAlert";
+import { SpaHoldsAtRisk } from "@/components/admin/spa/SpaHoldsAtRisk";
 import { CafeAlertCard } from "@/components/admin/CafeAlertCard";
+import { CafeLowReviewsCard } from "@/components/admin/CafeLowReviewsCard";
 import { AdminWidgetBoundary } from "@/components/admin/AdminWidgetBoundary";
 import { SocietySignupsWidget } from "@/components/admin/SocietySignupsWidget";
 import { toast } from "@/hooks/use-toast";
@@ -374,6 +376,9 @@ export default function Dashboard() {
         <AdminWidgetBoundary title="Spa appointment requests">
           <SpaRequestAlert to="/admin/spa-management?tab=requests" />
         </AdminWidgetBoundary>
+        <AdminWidgetBoundary title="Spa holds at risk">
+          <SpaHoldsAtRisk showSettings={showAdminOnly} />
+        </AdminWidgetBoundary>
         {showAdminOnly && (
           <AdminWidgetBoundary>
             <SocietySignupsWidget />
@@ -417,6 +422,13 @@ export default function Dashboard() {
         <AdminWidgetBoundary title="Cafe orders">
           <CafeAlertCard />
         </AdminWidgetBoundary>
+
+        {/* Low café reviews (Admin only) */}
+        {showAdminOnly && (
+          <AdminWidgetBoundary title="Cafe reviews">
+            <CafeLowReviewsCard />
+          </AdminWidgetBoundary>
+        )}
 
         {/* Date and Quick Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

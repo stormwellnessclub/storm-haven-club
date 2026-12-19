@@ -1,4 +1,4 @@
-export type ReminderWindow = "24h" | "2h";
+export type ReminderWindow = "48h" | "24h" | "2h";
 const MINUTE = 60_000;
 const DETROIT = "America/Detroit";
 
@@ -13,8 +13,8 @@ function detroitWallClockMs(instant: Date): number {
 }
 
 export function reminderBounds(now: Date, window: ReminderWindow) {
-  const bufferMs = (window === "24h" ? 15 : 5) * MINUTE;
-  const leadMs = (window === "24h" ? 24 : 2) * 60 * MINUTE;
+  const bufferMs = (window === "2h" ? 5 : 15) * MINUTE;
+  const leadMs = (window === "48h" ? 48 : window === "24h" ? 24 : 2) * 60 * MINUTE;
   const target = now.getTime() + leadMs;
   const dates = [...new Set([
     new Date(detroitWallClockMs(new Date(target - bufferMs))).toISOString().slice(0, 10),

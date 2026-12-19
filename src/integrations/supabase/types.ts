@@ -1436,6 +1436,7 @@ export type Database = {
           menu_item_id: string
           moderation_status: string
           order_id: string | null
+          owner_flag_cleared_at: string | null
           photo_path: string | null
           rating: number
           reviewer_display_name: string
@@ -1453,6 +1454,7 @@ export type Database = {
           menu_item_id: string
           moderation_status?: string
           order_id?: string | null
+          owner_flag_cleared_at?: string | null
           photo_path?: string | null
           rating: number
           reviewer_display_name: string
@@ -1469,6 +1471,7 @@ export type Database = {
           menu_item_id?: string
           moderation_status?: string
           order_id?: string | null
+          owner_flag_cleared_at?: string | null
           photo_path?: string | null
           rating?: number
           reviewer_display_name?: string
@@ -1571,6 +1574,54 @@ export type Database = {
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_sms_links: {
+        Row: {
+          campaign_id: string
+          clicks: number
+          code: string
+          created_at: string
+          email: string | null
+          first_clicked_at: string | null
+          last_clicked_at: string | null
+          phone: string
+          url: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campaign_id: string
+          clicks?: number
+          code?: string
+          created_at?: string
+          email?: string | null
+          first_clicked_at?: string | null
+          last_clicked_at?: string | null
+          phone: string
+          url: string
+          user_id?: string | null
+        }
+        Update: {
+          campaign_id?: string
+          clicks?: number
+          code?: string
+          created_at?: string
+          email?: string | null
+          first_clicked_at?: string | null
+          last_clicked_at?: string | null
+          phone?: string
+          url?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_sms_links_campaign_id_fkey"
+            columns: ["campaign_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
             referencedColumns: ["id"]
           },
         ]
@@ -1866,6 +1917,185 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      checkout_outreach_journeys: {
+        Row: {
+          attempts: number
+          category: string
+          completed_after_outreach: boolean
+          completed_at: string | null
+          created_at: string
+          email: string
+          first_name: string | null
+          id: string
+          item_id: string | null
+          item_key: string
+          item_kind: string | null
+          item_name: string | null
+          last_attempt_at: string
+          payment_intent_id: string | null
+          source_id: string | null
+          source_table: string
+          started_at: string
+          state: string
+          suppress_reason: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          category: string
+          completed_after_outreach?: boolean
+          completed_at?: string | null
+          created_at?: string
+          email: string
+          first_name?: string | null
+          id?: string
+          item_id?: string | null
+          item_key: string
+          item_kind?: string | null
+          item_name?: string | null
+          last_attempt_at?: string
+          payment_intent_id?: string | null
+          source_id?: string | null
+          source_table: string
+          started_at?: string
+          state?: string
+          suppress_reason?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          category?: string
+          completed_after_outreach?: boolean
+          completed_at?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string | null
+          id?: string
+          item_id?: string | null
+          item_key?: string
+          item_kind?: string | null
+          item_name?: string | null
+          last_attempt_at?: string
+          payment_intent_id?: string | null
+          source_id?: string | null
+          source_table?: string
+          started_at?: string
+          state?: string
+          suppress_reason?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      checkout_outreach_sends: {
+        Row: {
+          created_at: string
+          due_at: string
+          id: string
+          journey_id: string
+          processed_at: string | null
+          provider_message_id: string | null
+          sent_at: string | null
+          skip_reason: string | null
+          status: string
+          step: number
+          subject: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_at: string
+          id?: string
+          journey_id: string
+          processed_at?: string | null
+          provider_message_id?: string | null
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          step: number
+          subject?: string | null
+        }
+        Update: {
+          created_at?: string
+          due_at?: string
+          id?: string
+          journey_id?: string
+          processed_at?: string | null
+          provider_message_id?: string | null
+          sent_at?: string | null
+          skip_reason?: string | null
+          status?: string
+          step?: number
+          subject?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkout_outreach_sends_journey_id_fkey"
+            columns: ["journey_id"]
+            isOneToOne: false
+            referencedRelation: "checkout_outreach_journeys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      checkout_outreach_templates: {
+        Row: {
+          category: string
+          created_at: string
+          enabled: boolean
+          id: string
+          image_url: string | null
+          label: string | null
+          override_id: string | null
+          override_kind: string | null
+          step1_body: string
+          step1_button: string
+          step1_subject: string
+          step2_body: string
+          step2_button: string
+          step2_subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          category: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          image_url?: string | null
+          label?: string | null
+          override_id?: string | null
+          override_kind?: string | null
+          step1_body?: string
+          step1_button?: string
+          step1_subject?: string
+          step2_body?: string
+          step2_button?: string
+          step2_subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          image_url?: string | null
+          label?: string | null
+          override_id?: string | null
+          override_kind?: string | null
+          step1_body?: string
+          step1_button?: string
+          step1_subject?: string
+          step2_body?: string
+          step2_button?: string
+          step2_subject?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
       }
       class_bookings: {
         Row: {
@@ -3027,6 +3257,89 @@ export type Database = {
           },
         ]
       }
+      event_checkout_reminder_settings: {
+        Row: {
+          delay_minutes: number
+          enabled: boolean
+          id: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          delay_minutes?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          delay_minutes?: number
+          enabled?: boolean
+          id?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      event_checkout_reminders: {
+        Row: {
+          created_at: string
+          due_at: string
+          email: string
+          email_sent_at: string | null
+          event_id: string
+          id: string
+          processed_at: string | null
+          skip_reason: string | null
+          sms_sent_at: string | null
+          started_at: string
+          status: string
+          ticket_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          due_at: string
+          email: string
+          email_sent_at?: string | null
+          event_id: string
+          id?: string
+          processed_at?: string | null
+          skip_reason?: string | null
+          sms_sent_at?: string | null
+          started_at?: string
+          status?: string
+          ticket_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          due_at?: string
+          email?: string
+          email_sent_at?: string | null
+          event_id?: string
+          id?: string
+          processed_at?: string | null
+          skip_reason?: string | null
+          sms_sent_at?: string | null
+          started_at?: string
+          status?: string
+          ticket_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_checkout_reminders_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_checkout_reminders_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: false
+            referencedRelation: "event_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_documents: {
         Row: {
           accepted_at: string | null
@@ -3621,6 +3934,79 @@ export type Database = {
           },
         ]
       }
+      event_intake_forms: {
+        Row: {
+          access_token: string
+          answers: NonNullable<Json>
+          created_at: string
+          event_id: string
+          files: NonNullable<Json>
+          first_opened_at: string | null
+          guest_updated_at: string | null
+          id: string
+          link_sent_at: string | null
+          outreach_log: NonNullable<Json>
+          print_status: string
+          print_status_at: string | null
+          reminder_sent_at: string | null
+          submitted_at: string | null
+          ticket_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          access_token?: string
+          answers?: NonNullable<Json>
+          created_at?: string
+          event_id: string
+          files?: NonNullable<Json>
+          first_opened_at?: string | null
+          guest_updated_at?: string | null
+          id?: string
+          link_sent_at?: string | null
+          outreach_log?: NonNullable<Json>
+          print_status?: string
+          print_status_at?: string | null
+          reminder_sent_at?: string | null
+          submitted_at?: string | null
+          ticket_id: string
+          updated_at?: string
+        }
+        Update: {
+          access_token?: string
+          answers?: NonNullable<Json>
+          created_at?: string
+          event_id?: string
+          files?: NonNullable<Json>
+          first_opened_at?: string | null
+          guest_updated_at?: string | null
+          id?: string
+          link_sent_at?: string | null
+          outreach_log?: NonNullable<Json>
+          print_status?: string
+          print_status_at?: string | null
+          reminder_sent_at?: string | null
+          submitted_at?: string | null
+          ticket_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_intake_forms_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_intake_forms_ticket_id_fkey"
+            columns: ["ticket_id"]
+            isOneToOne: true
+            referencedRelation: "event_tickets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       event_invoices: {
         Row: {
           amount_cents: number
@@ -4002,6 +4388,11 @@ export type Database = {
           id: string
           image_alt: string | null
           image_url: string | null
+          intake_closes_at: string | null
+          intake_max_images: number
+          intake_max_links: number
+          intake_outreach_approved: boolean
+          intake_portal_open: boolean
           is_included: boolean
           is_ritual: boolean
           member_price_cents: number
@@ -4049,6 +4440,11 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
+          intake_closes_at?: string | null
+          intake_max_images?: number
+          intake_max_links?: number
+          intake_outreach_approved?: boolean
+          intake_portal_open?: boolean
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -4095,6 +4491,11 @@ export type Database = {
           id?: string
           image_alt?: string | null
           image_url?: string | null
+          intake_closes_at?: string | null
+          intake_max_images?: number
+          intake_max_links?: number
+          intake_outreach_approved?: boolean
+          intake_portal_open?: boolean
           is_included?: boolean
           is_ritual?: boolean
           member_price_cents?: number
@@ -5999,6 +6400,7 @@ export type Database = {
           blocks: NonNullable<Json>
           created_at: string
           created_by: string | null
+          custom_html: string | null
           event_tag: string
           id: string
           last_error: string | null
@@ -6021,6 +6423,7 @@ export type Database = {
           blocks?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
+          custom_html?: string | null
           event_tag?: string
           id?: string
           last_error?: string | null
@@ -6042,6 +6445,7 @@ export type Database = {
           blocks?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
+          custom_html?: string | null
           event_tag?: string
           id?: string
           last_error?: string | null
@@ -6877,6 +7281,62 @@ export type Database = {
           },
           {
             foreignKeyName: "member_health_scores_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      member_link_codes: {
+        Row: {
+          attempts: number
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          member_id: string
+          used_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          member_id: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          member_id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "member_link_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_check_in_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_link_codes_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_limited_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "member_link_codes_member_id_fkey"
             columns: ["member_id"]
             isOneToOne: false
             referencedRelation: "members"
@@ -14436,6 +14896,7 @@ export type Database = {
           amount_paid: number | null
           appointment_date: string
           appointment_time: string
+          booking_source_capture_id: string | null
           cancellation_reason: string | null
           cancelled_at: string | null
           checked_in_at: string | null
@@ -14466,6 +14927,7 @@ export type Database = {
           service_id: string
           service_name: string
           service_price: number
+          setup_nudges: NonNullable<Json>
           staff_id: string | null
           staff_notes: string | null
           status: string
@@ -14484,6 +14946,7 @@ export type Database = {
           amount_paid?: number | null
           appointment_date: string
           appointment_time: string
+          booking_source_capture_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           checked_in_at?: string | null
@@ -14514,6 +14977,7 @@ export type Database = {
           service_id: string
           service_name: string
           service_price: number
+          setup_nudges?: NonNullable<Json>
           staff_id?: string | null
           staff_notes?: string | null
           status?: string
@@ -14531,6 +14995,7 @@ export type Database = {
           amount_paid?: number | null
           appointment_date?: string
           appointment_time?: string
+          booking_source_capture_id?: string | null
           cancellation_reason?: string | null
           cancelled_at?: string | null
           checked_in_at?: string | null
@@ -14561,6 +15026,7 @@ export type Database = {
           service_id?: string
           service_name?: string
           service_price?: number
+          setup_nudges?: NonNullable<Json>
           staff_id?: string | null
           staff_notes?: string | null
           status?: string
@@ -14732,6 +15198,61 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "spa_body_wrap_intakes_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: true
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spa_booking_source_captures: {
+        Row: {
+          created_at: string
+          first_source: NonNullable<Json>
+          id: string
+          latest_source: NonNullable<Json>
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          first_source: NonNullable<Json>
+          id: string
+          latest_source: NonNullable<Json>
+          user_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          first_source?: NonNullable<Json>
+          id?: string
+          latest_source?: NonNullable<Json>
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      spa_booking_sources: {
+        Row: {
+          appointment_id: string
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          recorded_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id: string
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          recorded_at?: string
+        }
+        Update: {
+          appointment_id?: string
+          first_source?: NonNullable<Json>
+          latest_source?: NonNullable<Json>
+          recorded_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_booking_sources_appointment_id_fkey"
             columns: ["appointment_id"]
             isOneToOne: true
             referencedRelation: "spa_appointments"
@@ -15035,6 +15556,7 @@ export type Database = {
           appointment_id: string | null
           appointment_time: string
           availability_id: string
+          booking_source_capture_id: string | null
           cleanup_minutes: number
           coupon_code: string | null
           coupon_kind: string | null
@@ -15075,6 +15597,7 @@ export type Database = {
           appointment_id?: string | null
           appointment_time: string
           availability_id: string
+          booking_source_capture_id?: string | null
           cleanup_minutes: number
           coupon_code?: string | null
           coupon_kind?: string | null
@@ -15114,6 +15637,7 @@ export type Database = {
           appointment_id?: string | null
           appointment_time?: string
           availability_id?: string
+          booking_source_capture_id?: string | null
           cleanup_minutes?: number
           coupon_code?: string | null
           coupon_kind?: string | null
@@ -15350,6 +15874,33 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: false
             referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spa_request_booking_sources: {
+        Row: {
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          request_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          first_source: NonNullable<Json>
+          latest_source: NonNullable<Json>
+          request_id: string
+        }
+        Update: {
+          first_source?: NonNullable<Json>
+          latest_source?: NonNullable<Json>
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_request_booking_sources_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: true
+            referencedRelation: "spa_service_requests"
             referencedColumns: ["id"]
           },
         ]
@@ -15952,6 +16503,7 @@ export type Database = {
           alt_date: string | null
           alt_time: string | null
           appointment_id: string | null
+          booking_source_capture_id: string | null
           created_at: string
           email: string
           handled_at: string | null
@@ -15975,6 +16527,7 @@ export type Database = {
           alt_date?: string | null
           alt_time?: string | null
           appointment_id?: string | null
+          booking_source_capture_id?: string | null
           created_at?: string
           email: string
           handled_at?: string | null
@@ -15997,6 +16550,7 @@ export type Database = {
           alt_date?: string | null
           alt_time?: string | null
           appointment_id?: string | null
+          booking_source_capture_id?: string | null
           created_at?: string
           email?: string
           handled_at?: string | null
@@ -16086,6 +16640,34 @@ export type Database = {
           requires_intake_form?: boolean | null
           service_key?: string | null
           updated_at?: string
+        }
+        Relationships: []
+      }
+      spa_setup_settings: {
+        Row: {
+          alert_user_ids: string[]
+          auto_client_messages: boolean
+          id: boolean
+          owner_alerts: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          alert_user_ids?: string[]
+          auto_client_messages?: boolean
+          id?: boolean
+          owner_alerts?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          alert_user_ids?: string[]
+          auto_client_messages?: boolean
+          id?: boolean
+          owner_alerts?: boolean
+          updated_at?: string
+          updated_by?: string | null
         }
         Relationships: []
       }
@@ -17275,6 +17857,37 @@ export type Database = {
           },
         ]
       }
+      unexpected_signout_log: {
+        Row: {
+          created_at: string
+          happened_at: string
+          id: string
+          reason: string
+          route: string | null
+          user_agent: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          happened_at: string
+          id?: string
+          reason: string
+          route?: string | null
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          happened_at?: string
+          id?: string
+          reason?: string
+          route?: string | null
+          user_agent?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_class_achievements: {
         Row: {
           achievement_kind: string
@@ -18145,6 +18758,22 @@ export type Database = {
       }
     }
     Functions: {
+      _admin_add_event_attendee_impl: {
+        Args: {
+          _amount_cents?: number
+          _email?: string
+          _event_id: string
+          _first_name: string
+          _last_name: string
+          _override?: boolean
+          _override_reason?: string
+          _payment_note?: string
+          _phone?: string
+          _ticket_type?: string
+          _user_id?: string
+        }
+        Returns: Json
+      }
       _assert_member_insight_access: {
         Args: { _member_id: string }
         Returns: undefined
@@ -18165,7 +18794,31 @@ export type Database = {
         Args: { p_member_id: string }
         Returns: number
       }
+      _caller_owns_member_or_staff: {
+        Args: { _member_id: string }
+        Returns: boolean
+      }
+      _check_and_award_achievements_impl: {
+        Args: { _member_id: string }
+        Returns: undefined
+      }
       _clock_department: { Args: { _uid: string }; Returns: string }
+      _generate_referral_code_impl: {
+        Args: { _member_id: string }
+        Returns: string
+      }
+      _get_member_service_utilization_impl: {
+        Args: { p_days?: number; p_member_id: string }
+        Returns: Json
+      }
+      _get_payment_metrics_impl: {
+        Args: { p_end_date: string; p_start_date: string }
+        Returns: Json
+      }
+      _get_subscription_health_impl: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
       _staff_pin_hash: { Args: { _pin: string }; Returns: string }
       account_credit_balance: { Args: { p_user_id: string }; Returns: number }
       adjust_cafe_credit: {
@@ -18605,6 +19258,10 @@ export type Database = {
         }
         Returns: Json
       }
+      append_spa_setup_nudge: {
+        Args: { _appointment_id: string; _entry: Json }
+        Returns: undefined
+      }
       apply_billing_link_repairs: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -18629,6 +19286,14 @@ export type Database = {
       }
       arm_body_roller_send: {
         Args: { _id: string; _send_at: string }
+        Returns: undefined
+      }
+      arm_checkout_outreach_send: {
+        Args: { _at: string; _id: string }
+        Returns: undefined
+      }
+      arm_event_checkout_reminder: {
+        Args: { _at: string; _id: string }
         Returns: undefined
       }
       arm_google_review_timer: {
@@ -18912,6 +19577,10 @@ export type Database = {
         Args: { _credit_id: string }
         Returns: Json
       }
+      capture_spa_booking_source: {
+        Args: { p_id: string; p_source: Json }
+        Returns: boolean
+      }
       changed_columns: { Args: { p_new: Json; p_old: Json }; Returns: string[] }
       check_and_award_achievements: {
         Args: { _member_id: string }
@@ -18946,6 +19615,46 @@ export type Database = {
           has_conflict: boolean
         }[]
       }
+      checkout_outreach_list: {
+        Args: {
+          _category: string
+          _limit: number
+          _offset: number
+          _state: string
+        }
+        Returns: Json
+      }
+      checkout_outreach_overview: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      checkout_outreach_template_for: {
+        Args: { _category: string; _item_id: string }
+        Returns: {
+          category: string
+          created_at: string
+          enabled: boolean
+          id: string
+          image_url: string | null
+          label: string | null
+          override_id: string | null
+          override_kind: string | null
+          step1_body: string
+          step1_button: string
+          step1_subject: string
+          step2_body: string
+          step2_button: string
+          step2_subject: string
+          updated_at: string
+          updated_by: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "checkout_outreach_templates"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       claim_google_review_message: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -18957,6 +19666,10 @@ export type Database = {
           pass_ids: string[]
         }[]
       }
+      claim_my_spa_guest_appointments: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       claim_spa_appointment_link: {
         Args: { _appointment_id: string }
         Returns: boolean
@@ -18965,7 +19678,18 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      complete_checkout_outreach: {
+        Args: {
+          _category: string
+          _email: string
+          _item_key: string
+          _payment_intent: string
+          _user_id: string
+        }
+        Returns: undefined
+      }
       complete_guest_visit: { Args: { _id: string }; Returns: undefined }
+      confirm_member_link: { Args: { _code: string }; Returns: string }
       copy_kids_care_hour_slots: {
         Args: { p_source: string; p_targets: string[] }
         Returns: undefined
@@ -19682,6 +20406,10 @@ export type Database = {
         Returns: boolean
       }
       has_staff_event_access: { Args: { _uid: string }; Returns: boolean }
+      has_unlinked_membership: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       import_marketing_contacts: {
         Args: { _source_label: string; rows: Json }
         Returns: Json
@@ -19963,6 +20691,11 @@ export type Database = {
         Args: { p_booking_id: string; p_reason?: string }
         Returns: Json
       }
+      member_link_candidate: { Args: { _user_id: string }; Returns: string }
+      member_link_issue_code: {
+        Args: { _code: string; _user_id: string }
+        Returns: Json
+      }
       member_meets_event_eligibility: {
         Args: {
           _eligibility: string
@@ -19981,6 +20714,16 @@ export type Database = {
       my_account_credit_balance: {
         Args: Record<PropertyKey, never>
         Returns: number
+      }
+      my_event_intake_forms: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          access_token: string
+          closes_at: string
+          event_title: string
+          starts_at: string
+          submitted_at: string
+        }[]
       }
       my_seasonal_class_offer_eligibility: {
         Args: Record<PropertyKey, never>
@@ -21544,6 +22287,7 @@ export type Database = {
         }
         Returns: string
       }
+      record_campaign_sms_tap: { Args: { p_code: string }; Returns: string }
       record_marketing_email_event: {
         Args: {
           p_at?: string
@@ -21602,6 +22346,21 @@ export type Database = {
           isOneToOne: true
           isSetofReturn: false
         }
+      }
+      record_unfinished_checkout: {
+        Args: {
+          _category: string
+          _email: string
+          _first_name: string
+          _item_id: string
+          _item_key: string
+          _item_kind: string
+          _item_name: string
+          _source_id: string
+          _source_table: string
+          _user_id: string
+        }
+        Returns: string
       }
       redeem_cafe_credit: {
         Args: {
@@ -21778,6 +22537,10 @@ export type Database = {
         Returns: Json
       }
       sms_phone_is_blocked: { Args: { _phone: string }; Returns: boolean }
+      spa_copy_booking_source: {
+        Args: { p_appointment: string; p_capture: string }
+        Returns: undefined
+      }
       spa_sculpt_form_status: {
         Args: { p_appointment_ids: string[] }
         Returns: {
@@ -21794,6 +22557,31 @@ export type Database = {
           screening_level: string
         }[]
       }
+      spa_setup_status: {
+        Args: { p_appointment_ids?: string[] }
+        Returns: {
+          appointment_date: string
+          appointment_id: string
+          appointment_time: string
+          client_name: string
+          email: string
+          first_name: string
+          has_account: boolean
+          intake_kind: string
+          is_member: boolean
+          needs_card: boolean
+          needs_intake: boolean
+          needs_waiver: boolean
+          phone: string
+          provider: string
+          service_category: string
+          service_name: string
+          setup_nudges: Json
+          status: string
+          user_id: string
+        }[]
+      }
+      spa_source_normalize: { Args: { p_source: Json }; Returns: Json }
       staff_apply_spa_gift_card: {
         Args: { p_apply?: boolean; p_appointment_id: string; p_code: string }
         Returns: Json
@@ -21828,6 +22616,18 @@ export type Database = {
         }
         Returns: string
       }
+      staff_set_event_intake_portal_open: {
+        Args: { _event_id: string; _open: boolean }
+        Returns: undefined
+      }
+      staff_set_event_intake_print_status: {
+        Args: { _form_id: string; _status: string }
+        Returns: undefined
+      }
+      staff_set_spa_setup_messages: {
+        Args: { _auto: boolean }
+        Returns: undefined
+      }
       staff_society_roster: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -21845,6 +22645,49 @@ export type Database = {
           waiver_name: string
           waiver_signed_at: string
         }[]
+      }
+      staff_spa_holds_at_risk: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          appointment_date: string
+          appointment_id: string
+          appointment_time: string
+          client_name: string
+          email: string
+          first_name: string
+          has_account: boolean
+          intake_kind: string
+          is_member: boolean
+          needs_card: boolean
+          needs_intake: boolean
+          needs_waiver: boolean
+          phone: string
+          provider: string
+          service_category: string
+          service_name: string
+          setup_nudges: Json
+          status: string
+          user_id: string
+        }[]
+      }
+      staff_spa_request_existing_bookings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          appointment_date: string
+          appointment_id: string
+          appointment_time: string
+          request_id: string
+          service_name: string
+        }[]
+      }
+      staff_update_event_intake_settings: {
+        Args: {
+          _closes_at: string
+          _event_id: string
+          _max_images: number
+          _max_links: number
+        }
+        Returns: undefined
       }
       submit_class_review: {
         Args: {

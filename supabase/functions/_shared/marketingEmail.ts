@@ -34,6 +34,11 @@ export async function unsubscribeUrl(email: string): Promise<string> {
   return `${base}/functions/v1/email-unsubscribe?e=${encodeURIComponent(norm(email))}&t=${await hmac(email)}`;
 }
 
+export async function websiteUnsubscribeUrl(email: string): Promise<string> {
+  const functionUrl = new URL(await unsubscribeUrl(email));
+  return `https://stormwellnessclub.com/unsubscribe${functionUrl.search}`;
+}
+
 export async function marketingHeaders(email: string): Promise<Record<string, string>> {
   return {
     "List-Unsubscribe": `<${await unsubscribeUrl(email)}>`,
@@ -49,7 +54,7 @@ ${CLUB_ADDRESS}<br/>You're receiving this because you joined the Storm Wellness 
 
 /** Fills the unsubscribe placeholder if the template has one, otherwise appends the standard footer. */
 export async function withMarketingFooter(html: string, email: string): Promise<string> {
-  const url = await unsubscribeUrl(email);
+  const url = await websiteUnsubscribeUrl(email);
   if (html.includes(UNSUB_PLACEHOLDER)) return html.split(UNSUB_PLACEHOLDER).join(url);
   const block = footerBlock(url);
   return html.includes("</body>") ? html.replace("</body>", `${block}</body>`) : html + block;
@@ -103,7 +108,7 @@ export async function sendMarketingEmail(supabase: any, resend: any, message: an
     ...message,
     to: [email],
     html: await withMarketingFooter(message.html, email),
-    ...(message.text ? { text: marketingText(message.text, await unsubscribeUrl(email)) } : {}),
+    ...(message.text ? { text: marketingText(message.text, await websiteUnsubscribeUrl(email)) } : {}),
     headers: { ...message.headers, ...headers },
   });
 }

@@ -4,7 +4,6 @@
 --   * Trainers are paid only for hours a client actually attended.
 --   * Therapists are paid by the minute (massage rate + turnover rate). Cash tips
 --     are already in their hands; card, Clover and other tips are owed.
--- Also closes two club-wide totals that any signed-in account could read.
 
 -- 1. Therapist rates ----------------------------------------------------------
 ALTER TABLE public.payroll_pay_settings
@@ -209,100 +208,7 @@ BEGIN
 END;
 $function$;
 
--- 6. Club totals: finance staff only ------------------------------------------
-CREATE OR REPLACE FUNCTION public.get_payment_metrics(
-    p_start_date TIMESTAMPTZ,
-    p_end_date TIMESTAMPTZ
-)
-RETURNS JSON
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-    v_result JSON;
-BEGIN
-    IF NOT (coalesce(auth.jwt()->>'role', 'service_role') = 'service_role' OR public.has_any_role(auth.uid(), ARRAY['super_admin','admin','manager']::app_role[])) THEN
-        RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
-    END IF;
-    SELECT json_build_object(
-        'total_attempts', COUNT(*),
-        'successful_payments', COUNT(*) FILTER (WHERE status = 'succeeded'),
-        'failed_payments', COUNT(*) FILTER (WHERE status = 'failed'),
-        'pending_payments', COUNT(*) FILTER (WHERE status = 'pending'),
-        'total_collected', COALESCE(SUM(amount) FILTER (WHERE status = 'succeeded'), 0),
-        'total_failed_amount', COALESCE(SUM(amount) FILTER (WHERE status = 'failed'), 0),
-        'success_rate', CASE 
-            WHEN COUNT(*) > 0 THEN 
-                ROUND((COUNT(*) FILTER (WHERE status = 'succeeded')::NUMERIC / COUNT(*) * 100), 2)
-            ELSE 0 
-        END,
-        'average_payment_amount', COALESCE(ROUND(AVG(amount) FILTER (WHERE status = 'succeeded'), 2), 0),
-        'retry_success_rate', CASE 
-            WHEN COUNT(*) FILTER (WHERE attempt_number > 1) > 0 THEN
-                ROUND((COUNT(*) FILTER (WHERE status = 'succeeded' AND attempt_number > 1)::NUMERIC / 
-                       COUNT(*) FILTER (WHERE attempt_number > 1) * 100), 2)
-            ELSE 0
-        END
-    ) INTO v_result
-    FROM payment_attempts
-    WHERE created_at BETWEEN p_start_date AND p_end_date;
-    
-    RETURN v_result;
-END;
-$$;
-
-CREATE OR REPLACE FUNCTION public.get_subscription_health()
-RETURNS JSON
-LANGUAGE plpgsql
-SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-    v_result JSON;
-BEGIN
-    IF NOT (coalesce(auth.jwt()->>'role', 'service_role') = 'service_role' OR public.has_any_role(auth.uid(), ARRAY['super_admin','admin','manager']::app_role[])) THEN
-        RAISE EXCEPTION 'Not allowed' USING ERRCODE = '42501';
-    END IF;
-    SELECT json_build_object(
-        'total_members', COUNT(*),
-        'active_subscriptions', COUNT(*) FILTER (WHERE status = 'active'),
-        'past_due_subscriptions', COUNT(*) FILTER (WHERE status = 'past_due'),
-        'cancelled_subscriptions', COUNT(*) FILTER (WHERE status = 'cancelled'),
-        'frozen_subscriptions', COUNT(*) FILTER (WHERE status = 'frozen'),
-        'pending_activation', COUNT(*) FILTER (WHERE status = 'pending_activation'),
-        'churn_rate_30d', (
-            SELECT ROUND((COUNT(*)::NUMERIC / NULLIF((SELECT COUNT(*) FROM members WHERE created_at < now() - interval '30 days'), 0) * 100), 2)
-            FROM subscription_status_history
-            WHERE new_status = 'cancelled'
-            AND created_at > now() - interval '30 days'
-        ),
-        'at_risk_members', (
-            SELECT COUNT(DISTINCT member_id)
-            FROM payment_attempts
-            WHERE status = 'failed'
-            AND created_at > now() - interval '30 days'
-        ),
-        'members_with_expiring_cards', (
-            SELECT COUNT(DISTINCT member_id)
-            FROM payment_method_updates
-            WHERE event_type = 'expiring_soon'
-            AND created_at > now() - interval '30 days'
-        )
-    ) INTO v_result
-    FROM members
-    WHERE stripe_subscription_id IS NOT NULL;
-    
-    RETURN v_result;
-END;
-$$;
-
-REVOKE EXECUTE ON FUNCTION public.get_payment_metrics(timestamptz, timestamptz) FROM PUBLIC, anon;
-REVOKE EXECUTE ON FUNCTION public.get_subscription_health() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.get_payment_metrics(timestamptz, timestamptz) TO authenticated;
-GRANT EXECUTE ON FUNCTION public.get_subscription_health() TO authenticated;
-
--- 7. Re-figure recent class pay that has not been paid yet, using the new rule.
+-- 6. Re-figure recent class pay that has not been paid yet, using the new rule.
 SELECT public.refresh_instructor_pay_period(id)
   FROM public.instructor_pay_periods
  WHERE status <> 'paid' AND end_date >= (now() AT TIME ZONE 'America/Detroit')::date - 21;

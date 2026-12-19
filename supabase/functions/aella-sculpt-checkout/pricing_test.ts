@@ -1,5 +1,5 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { chargeDescription, packagePriceCents, processingFeeCents } from "./pricing.ts";
+import { chargeDescription, memberPricingTier, packagePriceCents, processingFeeCents } from "./pricing.ts";
 
 Deno.test("processing fee follows the club gross-up formula", () => {
   // $350 single: (35000 + 30) / 0.971 = 36076.21 -> 36077 total, fee 1077
@@ -22,4 +22,12 @@ Deno.test("members get their tier discount unless staff set a member price", () 
 Deno.test("charge names the treatment and series", () => {
   assertEquals(chargeDescription("Aella Sculpt", "6-Treatment Aella Series", 6), "Spa Aella: Aella Sculpt — 6-Treatment Aella Series (6 treatments)");
   assertEquals(chargeDescription("Aella Sculpt", "Single 90-Minute Treatment", 1), "Spa Aella: Aella Sculpt — Single 90-Minute Treatment");
+});
+
+Deno.test("member price is for active members only", () => {
+  const six = { price_cents: 189000, member_price_cents: null };
+  assertEquals(packagePriceCents(six, memberPricingTier({ status: "active", membership_type: "Gold" })), 173880);
+  assertEquals(packagePriceCents(six, memberPricingTier({ status: "frozen", membership_type: "Gold" })), 189000);
+  assertEquals(packagePriceCents(six, memberPricingTier({ status: "past_due", membership_type: "Diamond" })), 189000);
+  assertEquals(packagePriceCents(six, memberPricingTier(null)), 189000);
 });

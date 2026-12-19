@@ -4,7 +4,7 @@
 export type Block =
   | { type: "eyebrow"; text: string }
   | { type: "heading"; text: string }
-  | { type: "text"; text: string }
+  | { type: "text"; text: string; format?: "letter" }
   | { type: "image"; url: string; alt?: string; link?: string }
   | { type: "cover"; url: string; title?: string; author?: string }
   // Event photo: large for invitations, thumbnail for confirmations, none = logo-only.
@@ -32,7 +32,13 @@ function block(b: Block, firstName: string | null): string {
       return `<h1 style="font-weight:400;margin:0 0 22px;font-size:30px;line-height:1.2;color:${BRAND.cream};">${esc(b.text)}</h1>`;
     case "text":
       return String(b.text ?? "").split(/\n\s*\n/).filter((p) => p.trim())
-        .map((p) => `<p style="margin:0 0 16px;">${esc(p.trim().replace(/\{first_name\}/g, firstName || "there"))}</p>`).join("");
+        .map((p) => {
+          const escaped = esc(p.trim().replace(/\{first_name\}/g, firstName || "there"));
+          const content = b.format === "letter"
+            ? escaped.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>").replace(/\*([^*]+)\*/g, "<em>$1</em>").replace(/\n/g, "<br/>")
+            : escaped;
+          return `<p style="margin:0 0 16px;">${content}</p>`;
+        }).join("");
     case "image": {
       const u = safeUrl(b.url); if (!u) return "";
       const img = `<img src="${u}" alt="${esc(b.alt)}" width="532" style="display:block;width:100%;height:auto;border:0;margin:0 0 22px;border-radius:3px;" />`;

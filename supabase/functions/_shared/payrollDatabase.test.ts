@@ -33,11 +33,6 @@ beforeAll(async () => {
     CREATE TABLE class_types(id uuid,name text);
     CREATE TABLE class_sessions(id uuid,instructor_id uuid,class_type_id uuid,session_date date,start_time time DEFAULT '09:00',is_cancelled boolean DEFAULT false);
     CREATE TABLE class_bookings(session_id uuid,status booking_status,checked_in_at timestamptz,is_admin_hold boolean DEFAULT false);
-    CREATE TABLE payment_attempts(status text,amount numeric,attempt_number int,member_id uuid,created_at timestamptz DEFAULT now());
-    CREATE TABLE subscription_status_history(new_status text,created_at timestamptz);
-    CREATE TABLE payment_method_updates(member_id uuid,event_type text,created_at timestamptz);
-    CREATE FUNCTION get_payment_metrics(p_start_date timestamptz,p_end_date timestamptz) RETURNS json LANGUAGE sql AS $$ SELECT '{}'::json $$;
-    CREATE FUNCTION get_subscription_health() RETURNS json LANGUAGE sql AS $$ SELECT '{}'::json $$;
   `);
   const periods = readFileSync('drizzle/migrations/0014_instructor_pay_periods.sql', 'utf8');
   await db.exec(periods.slice(0, periods.indexOf('GRANT SELECT')).replace(/ REFERENCES public\.\w+\(id\)( ON DELETE (CASCADE|SET NULL))?/g, ''));
@@ -79,7 +74,7 @@ beforeAll(async () => {
       ('${id(60)}','Guest G','2026-10-03',60,15,'cancelled',NULL,NULL,NULL,777,0),
       ('${id(60)}','Guest H','2026-10-05',60,15,'completed',NULL,NULL,'card',777,777);
   `);
-  await db.exec(readFileSync('drizzle/migrations/0248_payroll_pay_rules.sql', 'utf8'));
+  await db.exec(readFileSync('drizzle/migrations/0266_payroll_pay_rules.sql', 'utf8'));
   await db.exec(`INSERT INTO payroll_pay_settings(person_key,spa_service_rate,spa_turnover_rate,per_pt_session) VALUES('therapist:${id(60)}',35,26,NULL),('instructor:${id(2)}',NULL,NULL,40)`);
 }, 60000);
 afterAll(async () => { await db.close(); });
@@ -143,10 +138,7 @@ test('front desk gets the visits but not the pay rates', async () => {
   expect([sheet.service_rate, sheet.turnover_rate, sheet.appointments.length]).toEqual([null, null, 4]);
   await expect(sources('2026-09-21', '2026-10-04')).rejects.toThrow('Not authorized');
 });
-test('club totals are closed to members and open to managers and the server', async () => {
-  const metrics = () => q('SELECT get_payment_metrics(now(),now()) m'), health = () => q('SELECT get_subscription_health() m');
-  for (const role of ['member', 'front_desk']) { await as(role); await expect(metrics()).rejects.toThrow('Not allowed'); await expect(health()).rejects.toThrow('Not allowed'); }
-  for (const role of ['manager', 'service']) { await as(role); expect((await metrics())[0].m.total_attempts).toBe(0); expect((await health())[0].m.total_members).toBe(0); }
-  const open = await q(`SELECT has_function_privilege('anon','get_payment_metrics(timestamptz,timestamptz)','execute') a, has_function_privilege('anon','get_subscription_health()','execute') b, has_function_privilege('anon','pt_set_past_attendance(uuid,boolean)','execute') c`);
-  expect(open[0]).toEqual({ a: false, b: false, c: false });
+test('people who are not signed in cannot reach payroll functions', async () => {
+  const open = await q(`SELECT has_function_privilege('anon','admin_payroll_sources(date,date)','execute') a, has_function_privilege('anon','pt_set_past_attendance(uuid,boolean)','execute') b`);
+  expect(open[0]).toEqual({ a: false, b: false });
 });

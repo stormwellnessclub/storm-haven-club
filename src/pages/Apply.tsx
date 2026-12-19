@@ -960,7 +960,7 @@ export default function Apply() {
               </div>
               <h2 className="font-serif text-3xl mb-4">Application Received</h2>
               <p className="text-lg text-muted-foreground mb-6">
-                Your application has been received. We review every submission personally and will be in touch within 24–48 hours.
+                Your application has been received.
               </p>
               <p className="text-muted-foreground mb-8">
                 We look forward to reading yours.
@@ -994,9 +994,6 @@ export default function Apply() {
             <h1 className="heading-display text-primary-foreground mb-6">
               Membership is by application.
             </h1>
-            <p className="text-primary-foreground/80 text-lg leading-relaxed mb-6">
-              We review every application personally and respond within 24–48 hours. If your application is approved, we'll invite you for a private walkthrough of Storm Wellness Club — so you can experience everything before your membership begins.
-            </p>
             <Link to="/memberships">
               <Button variant="gold" size="lg">
                 View Membership Tiers & Amenities
@@ -1026,6 +1023,27 @@ export default function Apply() {
           </p>
           
           <form onSubmit={handleSubmit}>
+            <div className="card-luxury border border-gold/40 p-4 sm:p-8 mb-6 sm:mb-8">
+                <div>
+                  <Label htmlFor="referredByMember" className="mb-2 block text-gold font-semibold">Member Referral</Label>
+                  <p className="font-medium mb-2">A member referral is highly favorable.</p>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Do you know a current Storm Wellness Club member? If so, include their name. A referral is not required.
+                  </p>
+                  <Input
+                    id="referredByMember"
+                    name="referral_member_lookup"
+                    type="text"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore
+                    value={formData.referredByMember}
+                    onChange={(e) => setFormData(prev => ({ ...prev, referredByMember: e.target.value }))}
+                    maxLength={100}
+                    placeholder="Member's full name (optional)"
+                  />
+                </div>
+            </div>
             {/* Step 1 — Personal Information */}
             <div ref={(el) => sectionRefs.current["personal"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Personal Information</h2>
@@ -1121,7 +1139,7 @@ export default function Apply() {
             <div ref={(el) => sectionRefs.current["membership"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Membership Plan</h2>
               <p className="text-sm text-muted-foreground mb-2">
-                Select the tier that aligns with your wellness goals. You'll have the opportunity to discuss your choice during your private walkthrough — nothing is finalized until you've been approved and you visit the club.
+                Select the tier that aligns with your wellness goals.
               </p>
               <p className="text-xs mb-4 sm:mb-6">
                 <Link to="/memberships" className="text-muted-foreground hover:text-accent transition-colors underline underline-offset-2">
@@ -1153,7 +1171,7 @@ export default function Apply() {
             <div ref={(el) => sectionRefs.current["goals"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Wellness Goals and Interests</h2>
               <p className="text-sm text-muted-foreground mb-4 sm:mb-6">
-                This is the part we look forward to most. We read every response personally — your goals and motivations help us understand whether Storm Wellness Club is the right fit for you, and how we can best support your journey if you join.
+                This is the part we look forward to most. Your goals and motivations help us understand whether Storm Wellness Club is the right fit for you, and how we can best support your journey if you join.
               </p>
               
               <div className="space-y-6">
@@ -1259,24 +1277,7 @@ export default function Apply() {
                   <Textarea id="holisticWellness" name="holisticWellness" value={formData.holisticWellness} onChange={handleInputChange} className="mt-1 min-h-[100px]" />
                 </div>
 
-                <div>
-                  <Label htmlFor="referredByMember" className="mb-2 block">Member Referral</Label>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Do you know a current Storm Wellness Club member? If so, include their name. A referral is not required, but it is considered as part of your application review.
-                  </p>
-                  <Input
-                    id="referredByMember"
-                    name="referral_member_lookup"
-                    type="text"
-                    autoComplete="off"
-                    data-lpignore="true"
-                    data-1p-ignore
-                    value={formData.referredByMember}
-                    onChange={(e) => setFormData(prev => ({ ...prev, referredByMember: e.target.value }))}
-                    maxLength={100}
-                    placeholder="Member's full name (optional)"
-                  />
-                </div>
+
               </div>
             </div>
 
@@ -1287,7 +1288,7 @@ export default function Apply() {
               <div>
                 <Label className="mb-3 block">Would you like to become a founding member? *</Label>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Founding members pay their membership annually in advance. If approved, you'll complete this during your walkthrough. This status grants you a special founding member card, exclusive branded apparel, a premium gym bag, and priority access to all private events.
+                  Founding members pay their membership annually in advance. This status grants you a special founding member card, exclusive branded apparel, a premium gym bag, and priority access to all private events.
                 </p>
                 <div className="flex gap-4">
                   <div className="flex items-center gap-2">
@@ -1333,9 +1334,6 @@ export default function Apply() {
                          </tbody>
                       </table>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-3">
-                      If approved, payment details will be finalized during your private walkthrough.
-                    </p>
                   </div>
                 )}
               </div>
@@ -1534,7 +1532,7 @@ export default function Apply() {
 
             {/* Application notice */}
             <p className="text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-6 leading-relaxed">
-              Storm Wellness Club reviews each application personally. In some cases, our team may reach out before a final decision is made. This is part of our process — and a sign of genuine interest.
+              In some cases, our team may reach out before a final decision is made. This is part of our process — and a sign of genuine interest.
             </p>
 
             {/* Validation Summary with Submit */}

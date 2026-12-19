@@ -3,6 +3,7 @@ import { User, Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import { isJwtError } from "@/lib/jwtErrorHandler";
 import { clearAuthStorage } from "@/lib/authStorage";
+import { markDeliberateSignOut, noteSignOutReason, recordSignedOut, takePendingSignOuts } from "@/lib/signOutLog";
 
 interface AuthContextType {
   user: User | null;
@@ -12,6 +13,8 @@ interface AuthContextType {
   signUp: (email: string, password: string, metadata?: { first_name?: string; last_name?: string; phone?: string }) => Promise<{ error: Error | null }>;
   signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
   signOut: () => Promise<void>;
+  /** Ends this account's sign-in on every other browser; this one stays signed in. */
+  signOutOtherBrowsers: () => Promise<{ error: Error | null }>;
   resetPassword: (email: string) => Promise<{ error: Error | null }>;
 }
 
@@ -49,6 +52,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let isMounted = true;
     let initialRestoreDone = false;
+    let lastUserId: string | null = null;
 
     console.info("[AuthContext] Initializing");
 
@@ -61,6 +65,31 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       (event, nextSession) => {
         if (!isMounted) return;
         console.info("[AuthContext] Auth event:", event, "hasSession:", !!nextSession);
+        if (event === "SIGNED_OUT") {
+          recordSignedOut(lastUserId);
+          lastUserId = null;
+        } else if (nextSession?.user?.id) {
+          const uid = nextSession.user.id;
+          const firstSight = lastUserId !== uid;
+          lastUserId = uid;
+          // Save any waiting "signed out unexpectedly" notes. Deferred: no
+          // database calls inside the auth callback.
+          if (firstSight) {
+            setTimeout(() => {
+              const pending = takePendingSignOuts(uid);
+              if (pending.length === 0) return;
+              void (supabase.from as any)("unexpected_signout_log").insert(
+                pending.map((e) => ({
+                  user_id: uid,
+                  happened_at: e.happened_at,
+                  reason: e.reason,
+                  route: e.route,
+                  user_agent: navigator.userAgent.slice(0, 400),
+                })),
+              );
+            }, 0);
+          }
+        }
         setSession(nextSession);
         setUser(nextSession?.user ?? null);
 
@@ -83,6 +112,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // here so we don't trap the user in an infinite re-auth loop.
         if (error && isJwtError(error)) {
           console.warn("[AuthContext] Stored session has bad JWT, purging:", error);
+          noteSignOutReason(`Saved sign-in was unreadable at start-up: ${error.message}`);
           try { clearAuthStorage(); } catch { /* ignore */ }
           try { await supabase.auth.signOut({ scope: "local" }); } catch { /* ignore */ }
           if (!isMounted) return;
@@ -99,6 +129,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         // If we can decode the payload and find no `sub`, treat it as bad.
         if (existingSession?.access_token && !hasValidSubClaim(existingSession.access_token)) {
           console.warn("[AuthContext] Restored session JWT missing sub claim, purging");
+          lastUserId = existingSession.user?.id ?? null;
+          noteSignOutReason("Saved sign-in was damaged (no account in it)");
           try { clearAuthStorage(); } catch { /* ignore */ }
           try { await supabase.auth.signOut({ scope: "local" }); } catch { /* ignore */ }
           if (!isMounted) return;
@@ -111,6 +143,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
 
         console.info("[AuthContext] Restored session:", !!existingSession);
+        if (existingSession?.user?.id && !lastUserId) lastUserId = existingSession.user.id;
         setSession(existingSession);
         setUser(existingSession?.user ?? null);
         initialRestoreDone = true;
@@ -199,7 +232,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Local scope: only revoke the session on THIS device.
     // A global sign-out would kick the same user out on every other
     // computer/browser they're logged in on.
+    markDeliberateSignOut();
     await supabase.auth.signOut({ scope: "local" });
+  };
+
+  const signOutOtherBrowsers = async () => {
+    // "others" keeps this browser signed in and ends every other sign-in
+    // for the same account.
+    const { error } = await supabase.auth.signOut({ scope: "others" });
+    return { error };
   };
 
   const resetPassword = async (email: string) => {
@@ -212,7 +253,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, session, loading, authReady, signUp, signIn, signOut, resetPassword }}>
+    <AuthContext.Provider value={{ user, session, loading, authReady, signUp, signIn, signOut, signOutOtherBrowsers, resetPassword }}>
       {children}
     </AuthContext.Provider>
   );

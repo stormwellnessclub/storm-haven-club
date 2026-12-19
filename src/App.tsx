@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { CookieBanner } from "@/components/consent/CookieBanner";
 import { StationNotificationProvider } from "@/components/admin/StationNotificationProvider";
 import { HelmetProvider } from "react-helmet-async";
+import { SpaBookingSourceObserver } from "@/components/booking/SpaBookingSourceObserver";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -179,6 +180,9 @@ const EventClientPortal = lazyPage(() => import("./pages/EventClientPortal"));
 const AdminPrivateEvents = lazyPage(() => import("./pages/admin/PrivateEvents"));
 
 const EventPage = lazyPage(() => import("./pages/EventPage"));
+const EmailUnsubscribe = lazyPage(() => import("./pages/EmailUnsubscribe"));
+const EventPrintRequests = lazyPage(() => import("./pages/EventPrintRequests"));
+const TextLink = lazyPage(() => import("./pages/TextLink"));
 const EventsIndex = lazyPage(() => import("./pages/EventsIndex"));
 const MemberRituals = lazyPage(() => import("./pages/MemberRituals"));
 const HigherSelfSociety = lazyPage(() => import("./pages/HigherSelfSociety"));
@@ -582,6 +586,10 @@ export const AppRoutes = () => (
       <Route path="/admin/event-votes" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/admin/event-votes/:slug" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/events/the-2027-blueprint" element={<EventPage />} />
+      <Route path="/go/:code" element={<TextLink />} />
+      <Route path="/unsubscribe" element={<EmailUnsubscribe />} />
+      <Route path="/events/print-requests/:token" element={<EventPrintRequests />} />
+      <Route path="/events/the-2027-blueprint/preparation-preview" element={<EventPrintRequests preview />} />
       <Route path="/events/:slug" element={<EventPage />} />
       <Route path="/events" element={<EventsIndex />} />
       <Route path="/rituals" element={<MemberRituals />} />
@@ -661,6 +669,7 @@ const App = () => (
           <BrowserRouter>
             <SessionMonitor />
             <ScrollToTop />
+            <SpaBookingSourceObserver />
             <StationNotificationProvider>
             <Suspense fallback={<PageLoadingFallback />}>
             <AppRoutes />

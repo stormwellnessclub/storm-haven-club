@@ -16,6 +16,9 @@ import { SupportAlertBanner } from "@/components/frontdesk/SupportAlertBanner";
 import { SpaRequestAlert } from "@/components/admin/SpaRequestAlert";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUserRoles } from "@/hooks/useUserRoles";
+import { SignOutOtherBrowsers } from "@/components/auth/SignOutOtherBrowsers";
+import { MonitorX } from "lucide-react";
 
 
 const SHIFT_KEY = "frontdeskActiveShift";
@@ -54,6 +57,10 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  // Only an administrator using this screen under their own account sees the
+  // option; the shared front desk login cannot sign the other desks out.
+  const { roles } = useUserRoles();
+  const isAdminHere = roles.includes("admin") || roles.includes("super_admin");
   const { data: supportNotif } = useAdminSupportNotifications();
   const messagesBadge = (supportNotif?.openCount || 0) + (supportNotif?.unreadCount || 0);
   const [shift, setShift] = useState<ShiftState | null>(null);
@@ -131,6 +138,14 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
                 <span className="font-medium">{shift.staffName}</span>
                 <span className="text-muted-foreground">· {shiftDuration}</span>
               </Badge>
+              {isAdminHere && (
+                <SignOutOtherBrowsers>
+                  <Button type="button" size="sm" variant="ghost" className="gap-1.5 h-8 px-2.5">
+                    <MonitorX className="h-3.5 w-3.5" />
+                    <span className="text-xs">Sign out of all other browsers</span>
+                  </Button>
+                </SignOutOtherBrowsers>
+              )}
               <Button
                 type="button"
                 size="sm"

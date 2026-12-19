@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { SpaService } from "@/hooks/useSpaManagement";
-import { spaMenuMode } from "@/lib/spaMenu";
+import { spaSeasonalClosure, spaMenuMode } from "@/lib/spaMenu";
 import type { TreatmentGroup } from "@/lib/spaVariants";
 import { SPA_PATHS } from "@/lib/spaRoutes";
 import { sessionMinutesText } from "@/lib/spaDuration";
@@ -42,6 +42,7 @@ export function TreatmentRow({ group, onBook, onRequest, rating, onReviews, labe
   const chosen = group.variants.find((v) => v.id === pickId) ?? group.variants[0];
   if (!chosen) return null;
   const mode = spaMenuMode(chosen);
+  const closure = spaSeasonalClosure(chosen);
   const several = group.variants.length > 1;
   const description = group.variants.find((v) => v.description)?.description;
   return (
@@ -79,12 +80,13 @@ export function TreatmentRow({ group, onBook, onRequest, rating, onReviews, labe
       )}
       {aside && <p className="mt-4 max-w-xl text-xs leading-relaxed text-muted-foreground">{aside}</p>}
       <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-4">
-        {mode === "book" && (
+        {closure && <span className="text-xs text-muted-foreground">{closure}</span>}
+        {!closure && mode === "book" && (
           <button type="button" onClick={() => onBook(chosen)} className={btn}>
             Book{several ? ` ${chosen.duration_minutes} min` : ""}
           </button>
         )}
-        {mode === "request" && (onRequest
+        {!closure && mode === "request" && (onRequest
           ? <button type="button" onClick={() => onRequest(chosen)} className={btn}>Request Appointment</button>
           : <Link to={requestHref(chosen)} className={btn}>Request Appointment</Link>)}
         {mode === "soon" && <span className="text-xs tracking-[0.25em] uppercase text-muted-foreground">Coming soon</span>}
