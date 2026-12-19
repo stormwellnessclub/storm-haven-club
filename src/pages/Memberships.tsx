@@ -144,7 +144,7 @@ export default function Memberships() {
           buildFAQLd([
             {
               q: "How does the membership application work?",
-              a: "Apply online, then our team reviews your application and contacts you within 48 hours.",
+              a: "Apply online, then our team reviews your application and contacts you.",
             },
             {
               q: "Is there a commitment or annual fee?",

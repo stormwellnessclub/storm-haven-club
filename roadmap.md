@@ -471,3 +471,11 @@
 ## Edit existing personal training hours
 - [x] Add edit/save/cancel to existing weekly hours and date exceptions; preserve row identity and existing appointments.
 - [x] Verify weekly-hour and full-day-exception saves, cancel and failure handling with simulated staff schedules on desktop/phone; preview build OK. No live client schedules changed.
+
+
+## Membership application presentation (December 19)
+- [x] Remove personal-review and response-time promises from the application and received email; highlight optional Member Referral near the top.
+- [x] Show every recorded answer and acknowledgment in Application Details, distinguishing historical missing values and consent evidence.
+- [x] Verify full/legacy/long-answer staff views, public desktop/phone presentation and unsent email; preserve live records and existing staff actions.
+
+- Verified four answer-display tests and public desktop/phone, full/long/legacy simulated staff applications, FAQ and membership search-engine copy. Email template and submission acknowledgment inspected without sending; live staff account and real application submission not exercised. No client records or messages changed. Email/static functions deployed; website controls wait for publishing.

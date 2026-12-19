@@ -269,10 +269,7 @@ serve(async (req) => {
             <div style="${emailStyles.content}">
               <h2 style="${emailStyles.heading}">Hi ${data.firstName || data.name},</h2>
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                Thank you for applying to Storm Wellness Club. We personally review every application — yours is in our hands now.
-              </p>
-              <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                You'll hear from us within 24–48 hours.
+                Thank you for applying to Storm Wellness Club.
               </p>
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 In the meantime, feel free to explore what awaits you:

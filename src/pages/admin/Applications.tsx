@@ -1,3 +1,4 @@
+import { applicationAnswer } from "@/lib/applicationAnswer";
 import { isSelfReferral } from "@/lib/selfReferral";
 import React, { useState, useEffect, useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -243,17 +244,18 @@ export default function Applications() {
 
   // Authoritative waiver record lives on the member's profile (signed in-app),
   // not on the application's acknowledgement checkbox.
-  const { data: waiverRecord } = useQuery({
+  const { data: waiverRecord, isLoading: waiverLoading, isError: waiverError } = useQuery({
     queryKey: ["application-waiver-record", selectedApplication?.email?.toLowerCase()],
     enabled: !!selectedApplication?.email,
     queryFn: async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("waiver_signed, waiver_signed_at")
         .ilike("email", selectedApplication!.email)
         .order("waiver_signed_at", { ascending: false, nullsFirst: false })
         .limit(1)
         .maybeSingle();
+      if (error) throw error;
       return data;
     },
   });
@@ -2805,26 +2807,30 @@ export default function Applications() {
               </SheetDescription>
             </SheetHeader>
             {selectedApplication && (
-              <div className="space-y-6 mt-4">
+              <div className="space-y-6 mt-4 break-words">
                   {/* Personal Info */}
                   <div>
                     <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Personal Information</h3>
                     <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
                       <div>
                         <p className="text-sm text-muted-foreground">First Name</p>
-                        <p className="font-medium">{selectedApplication.first_name || selectedApplication.full_name?.split(" ")[0] || "-"}</p>
+                        <p className="font-medium">{applicationAnswer(selectedApplication.first_name)}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Last Name</p>
-                        <p className="font-medium">{selectedApplication.last_name || selectedApplication.full_name?.split(" ").slice(1).join(" ") || "-"}</p>
+                        <p className="font-medium">{applicationAnswer(selectedApplication.last_name)}</p>
+                      </div>
+                      <div>
+                        <p className="text-sm text-muted-foreground">Full Name</p>
+                        <p className="font-medium">{applicationAnswer(selectedApplication.full_name)}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Date of Birth</p>
-                        <p className="font-medium">{selectedApplication.date_of_birth ? format(new Date(selectedApplication.date_of_birth), "MMMM d, yyyy") : "-"}</p>
+                        <p className="font-medium">{selectedApplication.date_of_birth ? format(new Date(selectedApplication.date_of_birth), "MMMM d, yyyy") : "Not recorded"}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Gender</p>
-                        <p className="font-medium">{selectedApplication.gender || "-"}</p>
+                        <p className="font-medium">{applicationAnswer(selectedApplication.gender)}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Email</p>
@@ -2837,8 +2843,7 @@ export default function Applications() {
                       <div className="col-span-2 md:col-span-3">
                         <p className="text-sm text-muted-foreground">Address</p>
                         <p className="font-medium">
-                          {selectedApplication.address}, {selectedApplication.city}, {selectedApplication.state} {selectedApplication.zip_code}
-                          {selectedApplication.country && selectedApplication.country !== "US" && `, ${selectedApplication.country}`}
+                          {[selectedApplication.address, selectedApplication.city, selectedApplication.state, selectedApplication.zip_code, selectedApplication.country].filter(Boolean).join(", ") || "Not recorded"}
                         </p>
                       </div>
                     </div>
@@ -2861,15 +2866,11 @@ export default function Applications() {
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Founding Member</p>
-                        {selectedApplication.founding_member?.toLowerCase() === "yes" ? (
-                          <Badge className="bg-accent/20 text-accent-foreground dark:bg-accent/30 dark:text-accent">Founding</Badge>
-                        ) : (
-                          <span className="text-muted-foreground">No</span>
-                        )}
+                        <p className="font-medium">{applicationAnswer(selectedApplication.founding_member)}</p>
                       </div>
                       <div>
-                        <p className="text-sm text-muted-foreground">Liability Waiver</p>
-                        {waiverRecord?.waiver_signed || selectedApplication.liability_waiver_signed ? (
+                        <p className="text-sm text-muted-foreground">Current Liability Waiver Status</p>
+                        {waiverRecord?.waiver_signed ? (
                           <Badge variant="outline" className="text-green-600 border-green-500/30">
                             <CheckCircle className="h-3 w-3 mr-1" />
                             Signed
@@ -2878,18 +2879,18 @@ export default function Applications() {
                               : ""}
                           </Badge>
                         ) : (
-                          <span className="text-muted-foreground">Not signed</span>
+                          <span className="text-muted-foreground">{waiverLoading ? "Checking…" : waiverError ? "Could not load current waiver" : waiverRecord?.waiver_signed === false ? "Not signed" : "Not recorded"}</span>
                         )}
 
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Previous Member</p>
-                        <p className="font-medium">{selectedApplication.previous_member || "No"}</p>
+                        <p className="font-medium">{applicationAnswer(selectedApplication.previous_member)}</p>
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Referred By</p>
                         <p className="font-medium">
-                          {selectedApplication.referred_by_member || "-"}
+                          {applicationAnswer(selectedApplication.referred_by_member)}
                           {isSelfReferral(selectedApplication.referred_by_member, selectedApplication.full_name || `${selectedApplication.first_name ?? ""} ${selectedApplication.last_name ?? ""}`) && (
                             <Badge variant="outline" className="ml-2 border-amber-500 text-amber-700" title="The applicant entered their own name. Treat this as no referral.">Own name — no referral</Badge>
                           )}
@@ -2915,12 +2916,10 @@ export default function Applications() {
                             <Badge key={goal} variant="outline">{goal}</Badge>
                           ))}
                           {(!selectedApplication.wellness_goals || selectedApplication.wellness_goals.length === 0) && (
-                            <span className="text-sm text-muted-foreground">None specified</span>
+                            <span className="text-sm text-muted-foreground">Not recorded</span>
                           )}
                         </div>
-                        {selectedApplication.other_goals && (
-                          <p className="text-sm mt-2"><span className="text-muted-foreground">Other goals:</span> {selectedApplication.other_goals}</p>
-                        )}
+                        <p className="text-sm mt-2 whitespace-pre-wrap break-words"><span className="text-muted-foreground">Other goals:</span> {applicationAnswer(selectedApplication.other_goals)}</p>
                       </div>
 
                       <div>
@@ -2930,12 +2929,10 @@ export default function Applications() {
                             <Badge key={motivation} variant="outline">{motivation}</Badge>
                           ))}
                           {(!selectedApplication.motivations || selectedApplication.motivations.length === 0) && (
-                            <span className="text-sm text-muted-foreground">None specified</span>
+                            <span className="text-sm text-muted-foreground">Not recorded</span>
                           )}
                         </div>
-                        {selectedApplication.other_motivation && (
-                          <p className="text-sm mt-2"><span className="text-muted-foreground">Other motivation:</span> {selectedApplication.other_motivation}</p>
-                        )}
+                        <p className="text-sm mt-2 whitespace-pre-wrap break-words"><span className="text-muted-foreground">Other motivation:</span> {applicationAnswer(selectedApplication.other_motivation)}</p>
                       </div>
 
                       <div>
@@ -2945,27 +2942,21 @@ export default function Applications() {
                             <Badge key={service} variant="outline">{service}</Badge>
                           ))}
                           {(!selectedApplication.services_interested || selectedApplication.services_interested.length === 0) && (
-                            <span className="text-sm text-muted-foreground">None specified</span>
+                            <span className="text-sm text-muted-foreground">Not recorded</span>
                           )}
                         </div>
-                        {selectedApplication.other_services && (
-                          <p className="text-sm mt-2"><span className="text-muted-foreground">Other services:</span> {selectedApplication.other_services}</p>
-                        )}
+                        <p className="text-sm mt-2 whitespace-pre-wrap break-words"><span className="text-muted-foreground">Other services:</span> {applicationAnswer(selectedApplication.other_services)}</p>
                       </div>
 
-                      {selectedApplication.holistic_wellness && (
-                        <div>
-                          <p className="text-sm text-muted-foreground mb-1">Holistic Wellness Goals</p>
-                          <p className="text-sm bg-muted/50 rounded-lg p-3">{selectedApplication.holistic_wellness}</p>
-                        </div>
-                      )}
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Holistic Wellness Goals</p>
+                        <p className="text-sm bg-muted/50 rounded-lg p-3 whitespace-pre-wrap break-words">{applicationAnswer(selectedApplication.holistic_wellness)}</p>
+                      </div>
 
-                      {selectedApplication.lifestyle_integration && (
-                        <div>
-                          <p className="text-sm text-muted-foreground mb-1">Lifestyle Integration</p>
-                          <p className="text-sm bg-muted/50 rounded-lg p-3">{selectedApplication.lifestyle_integration}</p>
-                        </div>
-                      )}
+                      <div>
+                        <p className="text-sm text-muted-foreground mb-1">Lifestyle Integration</p>
+                        <p className="text-sm bg-muted/50 rounded-lg p-3 whitespace-pre-wrap break-words">{applicationAnswer(selectedApplication.lifestyle_integration)}</p>
+                      </div>
                     </div>
                   </div>
 
@@ -2995,7 +2986,7 @@ export default function Applications() {
                       </div>
                       <div>
                         <p className="text-sm text-muted-foreground">Payment Info Provided</p>
-                        <p className="font-medium">{selectedApplication.payment_info_provided ? "Yes" : "No"}</p>
+                        <p className="font-medium">{applicationAnswer(selectedApplication.payment_info_provided)}</p>
                       </div>
                     </div>
                   </div>
@@ -3006,61 +2997,30 @@ export default function Applications() {
                   <div>
                     <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-3">Agreements & Acknowledgments</h3>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                      <div className="flex items-center gap-2">
-                        {selectedApplication.membership_agreement_signed ? (
-                          <CheckCircle className="h-4 w-4 text-primary" />
-                        ) : (
-                          <XCircle className="h-4 w-4 text-destructive" />
-                        )}
-                        <span className="text-sm">Membership Agreement Signed</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {selectedApplication.one_year_commitment ? (
-                          <CheckCircle className="h-4 w-4 text-primary" />
-                        ) : (
-                          <XCircle className="h-4 w-4 text-destructive" />
-                        )}
-                        <span className="text-sm">One-Year Commitment Acknowledged</span>
-                      </div>
-                      {(() => {
-                        const isLegacy = selectedApplication.credit_card_auth === true && selectedApplication.ack_initiation_fee !== true;
-                        if (isLegacy) {
-                          return (
-                            <div className="flex items-center gap-2">
-                              <CheckCircle className="h-4 w-4 text-primary" />
-                              <span className="text-sm text-muted-foreground">Acknowledged on legacy form</span>
-                            </div>
-                          );
-                        }
-                        return (
-                          <>
-                            <div className="flex items-center gap-2">
-                              {selectedApplication.ack_initiation_fee ? (
-                                <CheckCircle className="h-4 w-4 text-primary" />
-                              ) : (
-                                <XCircle className="h-4 w-4 text-destructive" />
-                              )}
-                              <span className="text-sm">Initiation Fee Acknowledged</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {selectedApplication.ack_card_on_file ? (
-                                <CheckCircle className="h-4 w-4 text-primary" />
-                              ) : (
-                                <XCircle className="h-4 w-4 text-destructive" />
-                              )}
-                              <span className="text-sm">Card-on-File Acknowledged</span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {selectedApplication.ack_final_readiness ? (
-                                <CheckCircle className="h-4 w-4 text-primary" />
-                              ) : (
-                                <XCircle className="h-4 w-4 text-destructive" />
-                              )}
-                              <span className="text-sm">Final Readiness Confirmed</span>
-                            </div>
-                          </>
-                        );
-                      })()}
+                      {([
+                        ["Membership Agreement Signed", selectedApplication.membership_agreement_signed],
+                        ["One-Year Commitment Acknowledged", selectedApplication.one_year_commitment],
+                        ["Liability Waiver Acknowledged on Application", selectedApplication.liability_waiver_signed],
+                        ["Initiation Fee Acknowledged", selectedApplication.ack_initiation_fee],
+                        ["Card-on-File Acknowledged", selectedApplication.ack_card_on_file],
+                        ["Final Readiness Confirmed", selectedApplication.ack_final_readiness],
+                        ["Credit Card Authorization (legacy)", selectedApplication.credit_card_auth],
+                        ["Authorization Acknowledgment (legacy)", selectedApplication.auth_acknowledgment],
+                        ["Submission Confirmation (legacy)", selectedApplication.submission_confirmation],
+                      ] as const).map(([label, value]) => (
+                        <div key={label} className="flex items-start justify-between gap-3 rounded-lg bg-muted/50 p-3">
+                          <span className="text-sm">{label}</span>
+                          <span className="text-sm font-medium shrink-0">{applicationAnswer(value)}</span>
+                        </div>
+                      ))}
+                    </div>
+                    {selectedApplication.credit_card_auth === true && selectedApplication.ack_initiation_fee !== true && (
+                      <p className="text-sm text-muted-foreground mt-3">Acknowledged on legacy form</p>
+                    )}
+                    <div className="mt-4">
+                      <p className="text-sm text-muted-foreground">SMS Consent on Application</p>
+                      <p className="text-sm font-medium">Not recorded on the application</p>
+                      <p className="text-sm text-muted-foreground mt-1">Application opt-in events are kept separately, without a link to a specific application submission. They do not establish the answer on this application or current texting consent.</p>
                     </div>
                   </div>
 
