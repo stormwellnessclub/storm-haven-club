@@ -14,3 +14,20 @@
 
 ## Scope
 Two existing membership-record corrections only. No new features, screens or schema changes. Do not modify the separate Nada Shatila record or Aya Beydoun’s pending renewal request.
+
+## Additional request: Susu Berry and Nadeen Aoun
+
+Keep this work pending the owner’s answers about the total and effective date; it is not included in the two cancellations above yet.
+
+### Verified state
+- Susu Berry’s club membership and dues and annual-fee subscriptions are active. Her 80-pack is recorded at $3,600 with a seven-payment plan.
+- Susu’s December 4 membership invoice initially declined but Stripe now shows it paid. Her November and December PT invoices also show paid in Stripe, while the club installment records do not reflect both payments correctly.
+- Nadeen Aoun’s club membership is already cancelled. Her Stripe membership subscriptions and PT subscription are cancelled. Her 80-pack is recorded at $3,600; Stripe shows November and December PT invoices paid, while the club installment records have not fully caught up.
+
+### Work to resolve before a charging plan
+1. Confirm whether $4,000 is the full package total for each person or whether only a date-based portion should be repriced; confirm the effective date.
+2. Reconcile all actual PT payments against Stripe, including initial payments, latest invoices, refunds and processing fees. Keep dues separate from training payments; do not treat a declined-then-paid invoice as unpaid.
+3. Calculate the remaining training principal and present the exact future amounts, dates and processing fees before changing autopays. Preserve paid history and the existing 80 sessions.
+4. Plan Susu’s membership cancellation separately from her training plan so cancelling club dues does not stop training payments.
+5. For Nadeen, account for the already-cancelled training subscription: propose a replacement only for the verified outstanding balance, with no duplicate charge or immediate collection without approval.
+6. Verify Stripe and club payment records agree after any approved change, and record the changes in the existing staff logs. No client messages or refunds unless separately approved.
