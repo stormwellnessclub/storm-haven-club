@@ -16,7 +16,7 @@ Pause automatic collection of both Noor’s monthly dues and annual fee until th
 - Existing invoices and debts
 - Website code and scheduled jobs
 
-No emails or texts will be sent. This is a billing-collection hold, not a membership freeze or cancellation. The downloadable contractual record and separate private attorney note remain separate, unapproved work; their draft is preserved.
+No emails or texts will be sent. This is a billing-collection hold, not a membership freeze or cancellation. The downloadable contractual record and separate private attorney note remain separate, unapproved work; they are not included in this billing request.
 
 ## Technical details
 - Use Stripe subscription updates with `pause_collection: { behavior: "keep_as_draft" }`, no `resumes_at`.
