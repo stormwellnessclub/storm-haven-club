@@ -3,3 +3,4 @@
 - Public pages use components/editorial. Why: editorial site.
 - Reception shows today's shared event RSVP/check-in list first and always expanded; the Events page retains collapsible rosters. Why: desk staff need arrivals visible immediately like daily schedules.
 - Seasonal campaign picker and gift reveal link into existing Seasonal Edit/shop checkouts; gift codes stay in URL fragments and emails retain all purchase details. Why: interactive marketing must not invent prices, grant benefits or leak gift codes into request logs.
+- /apply shows the application only when `membership_application_access` says open or the visitor holds a granted `?invite=` code from `membership_interest`; otherwise the interest form (`membership-interest` function). A trigger on `membership_applications` enforces the same rule for website inserts; staff and server inserts pass. Why: closing applications must hold even for old pages and direct requests.
