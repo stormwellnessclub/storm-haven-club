@@ -62,3 +62,18 @@ name: string | null, now: Date) {
     },
   };
 }
+
+// Assignment is provisional: a request never becomes a confirmed booking through an alert.
+export function therapistRequestAlert(r: {
+  status: string; assigned_therapist_id: string | null; name: string; service_name: string;
+  requested_date: string | null; requested_time: string | null; preferred_time: string | null;
+}, therapist: { id: string; phone: string | null; is_active: boolean } | null,
+ duration: number | null, now: Date) {
+  if (!['new', 'contacted'].includes(r.status) || !r.assigned_therapist_id ||
+      !therapist?.is_active || !therapist.phone?.trim() || therapist.id !== r.assigned_therapist_id) return null;
+  return { phone: therapist.phone, variables: {
+    what: 'Your spa request', who: r.name || 'Name not given',
+    service: `${r.service_name} (${duration == null ? 'duration not recorded' : `${duration} minutes`})`,
+    when: `${fmtWhen(r.requested_date, r.requested_time || r.preferred_time, now)} (Michigan time)`, note: '',
+  }};
+}

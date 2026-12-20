@@ -3452,7 +3452,6 @@ ${data.plainNote ? '' : `
                   <tr><td style="padding: 8px 0; color: #6b7280;">Service</td><td style="padding: 8px 0; font-weight: 600;">${data.service}</td></tr>
                   <tr><td style="padding: 8px 0; color: #6b7280;">Date</td><td style="padding: 8px 0; font-weight: 600;">${data.date}</td></tr>
                   <tr><td style="padding: 8px 0; color: #6b7280;">Time</td><td style="padding: 8px 0; font-weight: 600;">${data.time}</td></tr>
-                  ${data.provider ? `<tr><td style="padding: 8px 0; color: #6b7280;">With</td><td style="padding: 8px 0; font-weight: 600;">${data.provider}</td></tr>` : ''}
                   ${data.duration ? `<tr><td style="padding: 8px 0; color: #6b7280;">Duration</td><td style="padding: 8px 0; font-weight: 600;">${data.duration} min</td></tr>` : ''}
                 </table>
               </div>

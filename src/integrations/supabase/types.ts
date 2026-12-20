@@ -16503,6 +16503,7 @@ export type Database = {
           alt_date: string | null
           alt_time: string | null
           appointment_id: string | null
+          assigned_therapist_id: string | null
           booking_source_capture_id: string | null
           created_at: string
           email: string
@@ -16527,6 +16528,7 @@ export type Database = {
           alt_date?: string | null
           alt_time?: string | null
           appointment_id?: string | null
+          assigned_therapist_id?: string | null
           booking_source_capture_id?: string | null
           created_at?: string
           email: string
@@ -16550,6 +16552,7 @@ export type Database = {
           alt_date?: string | null
           alt_time?: string | null
           appointment_id?: string | null
+          assigned_therapist_id?: string | null
           booking_source_capture_id?: string | null
           created_at?: string
           email?: string
@@ -16570,6 +16573,13 @@ export type Database = {
           treatment_zone_name?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "spa_service_requests_assigned_therapist_id_fkey"
+            columns: ["assigned_therapist_id"]
+            isOneToOne: false
+            referencedRelation: "spa_therapists"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "spa_service_requests_treatment_zone_id_fkey"
             columns: ["treatment_zone_id"]
@@ -22562,9 +22572,35 @@ export type Database = {
         Returns: Json
       }
       sms_phone_is_blocked: { Args: { _phone: string }; Returns: boolean }
+      spa_assignment_candidates: {
+        Args: {
+          p_date: string
+          p_duration?: number
+          p_service_id: string
+          p_time: string
+        }
+        Returns: {
+          approved: boolean
+          availability_id: string
+          available: boolean
+          day_minutes: number
+          full_name: string
+          room_id: string
+          therapist_id: string
+        }[]
+      }
       spa_copy_booking_source: {
         Args: { p_appointment: string; p_capture: string }
         Returns: undefined
+      }
+      spa_online_assignment: {
+        Args: {
+          p_date: string
+          p_duration?: number
+          p_service_id: string
+          p_time: string
+        }
+        Returns: string
       }
       spa_sculpt_form_status: {
         Args: { p_appointment_ids: string[] }
@@ -22661,6 +22697,18 @@ export type Database = {
           joined_round_key: string
           phone: string
           user_id: string
+        }[]
+      }
+      staff_spa_assignment_options: {
+        Args: { p_date: string; p_service_id: string; p_time: string }
+        Returns: {
+          approved: boolean
+          availability_id: string
+          available: boolean
+          day_minutes: number
+          full_name: string
+          room_id: string
+          therapist_id: string
         }[]
       }
       staff_spa_guest_waiver: {

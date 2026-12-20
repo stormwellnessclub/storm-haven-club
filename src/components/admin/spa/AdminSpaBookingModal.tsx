@@ -24,6 +24,7 @@ import { formatTime12h } from "@/lib/timeFormat";
 import { useSpaTreatmentZones } from "@/hooks/useSpaTreatmentZones";
 import { activeZones, zoneTakesRequests } from "@/lib/spaZones";
 import { parseTimeInput } from "@/lib/parseTimeInput";
+import { useSpaAssignmentOptions } from "@/hooks/useSpaAssignment";
 import { seasonalOfferForService, seasonalSpaPrice, type SeasonalSpaOffer } from "@/lib/seasonalSpaPrice";
 import {
   findCoveringSlot,
@@ -35,6 +36,7 @@ import {
 } from "@/lib/spaAvailability";
 
 export interface SpaBookingPrefill {
+  therapistId?: string | null;
   serviceName?: string | null;
   date?: string | null; // yyyy-MM-dd
   time?: string | null; // HH:mm
@@ -92,6 +94,7 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
   const [timeInputDisplay, setTimeInputDisplay] = useState(""); // what user sees/types
   const [timeError, setTimeError] = useState<string | null>(null);
   const [therapistId, setTherapistId] = useState<string>("auto");
+  const { data: assignmentOptions, error: assignmentError } = useSpaAssignmentOptions(serviceId || undefined, appointmentDate, appointmentTime || null);
   const [roomId, setRoomId] = useState<string>("auto");
   const [allowOutsideWindow, setAllowOutsideWindow] = useState(false);
   const [staffNotes, setStaffNotes] = useState("");
@@ -116,6 +119,7 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
       if (s) setServiceId(s.id);
     }
     if (prefill.date) setAppointmentDate(prefill.date);
+    if (prefill.therapistId) setTherapistId(prefill.therapistId);
     if (prefill.time) {
       setAppointmentTime(prefill.time);
       setTimeInputDisplay(formatTime12h(prefill.time));
@@ -441,8 +445,21 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
       }
 
 
-      const resolvedTherapist = hasManualTherapist ? therapistId : slot?.therapist_id || null;
-      const resolvedRoom = hasManualRoom ? roomId : slot?.room_id || null;
+      const { data: choices, error: choiceError } = await supabase.rpc("staff_spa_assignment_options", {
+        p_service_id: serviceId, p_date: appointmentDate, p_time: time,
+      });
+      if (choiceError) { setConflict(choiceError.message); return; }
+      const hasApproved = choices?.some(c => c.approved);
+      const auto = choices?.find(c => c.approved && c.available);
+      const manual = choices?.find(c => c.therapist_id === therapistId);
+      if (hasManualTherapist && hasApproved && !manual?.approved) {
+        setConflict("This therapist is not approved for this treatment."); return;
+      }
+      if (!hasManualTherapist && hasApproved && !auto && !allowOutsideWindow) {
+        setConflict("No approved therapist is available at this time."); return;
+      }
+      const resolvedTherapist = hasManualTherapist ? therapistId : auto?.therapist_id || slot?.therapist_id || null;
+      const resolvedRoom = hasManualRoom ? roomId : auto?.room_id || slot?.room_id || null;
       setResolvedTherapistId(resolvedTherapist);
       setResolvedRoomId(resolvedRoom);
 
@@ -474,14 +491,14 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
         // ignore — fail-soft, server will reject if needed
       }
     },
-    [selectedService, dateObj, availability, serviceId, therapistId, roomId, checkAvail, allowOutsideWindow]
+    [selectedService, dateObj, appointmentDate, availability, serviceId, therapistId, roomId, checkAvail, allowOutsideWindow]
   );
 
   // Re-run conflict check when therapist/room/date/override change after a time was set
   useEffect(() => {
     if (appointmentTime) void runConflictCheck(appointmentTime);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [therapistId, roomId, appointmentDate, allowOutsideWindow]);
+  }, [therapistId, roomId, appointmentDate, allowOutsideWindow, serviceId, availability, selectedService]);
 
   const handleTimeInputBlur = () => {
     if (!timeInputDisplay.trim()) {
@@ -545,6 +562,9 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
         throw new Error("Please assign a therapist or room before booking.");
       }
 
+      const { data: finalChoices, error: choiceError } = await supabase.rpc("staff_spa_assignment_options", { p_service_id: serviceId, p_date: appointmentDate, p_time: appointmentTime });
+      if (choiceError) throw choiceError;
+      if (finalChoices?.some(c => c.approved) && !finalChoices.some(c => c.therapist_id === resolvedTherapist && c.approved)) throw new Error("Choose a therapist approved for this treatment.");
       // Final check via server RPC
       const result = await checkAvail.mutateAsync({
         appointmentDate: dateObj,
@@ -1072,11 +1092,12 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="auto">Auto-assign</SelectItem>
-                {activeTherapists.map((t) => (
-                  <SelectItem key={t.id} value={t.id}>{t.full_name}</SelectItem>
+                {[...activeTherapists].sort((a,b) => (assignmentOptions?.findIndex(t => t.therapist_id === a.id) ?? 0) - (assignmentOptions?.findIndex(t => t.therapist_id === b.id) ?? 0)).map((t) => (
+                  <SelectItem key={t.id} value={t.id}>{t.full_name}{(() => { const option = assignmentOptions?.find(o => o.therapist_id === t.id); return !option ? "" : !option.approved ? " — Not approved for this treatment" : appointmentTime && !option.available ? " — Not available at this time" : appointmentTime ? " — Approved and available" : " — Approved"; })()}</SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {assignmentError && <p className="text-xs text-destructive">Could not check treatment approval and availability. {assignmentError.message}</p>}
             {therapistId === "auto" && resolvedTherapistId && (
               <p className="mt-1 text-xs text-muted-foreground">
                 Auto-assigned therapist: {activeTherapists.find((t) => t.id === resolvedTherapistId)?.full_name || "Assigned"}

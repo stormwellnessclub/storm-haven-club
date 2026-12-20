@@ -486,3 +486,9 @@
 - [x] Verify full/legacy/long-answer staff views, public desktop/phone presentation and unsent email; preserve live records and existing staff actions.
 
 - Verified four answer-display tests and public desktop/phone, full/long/legacy simulated staff applications, FAQ and membership search-engine copy. Email template and submission acknowledgment inspected without sending; live staff account and real application submission not exercised. No client records or messages changed. Email/static functions deployed; website controls wait for publishing.
+
+## Spa therapist assignment
+- [x] Automatically assign qualified available therapists to online requests/bookings, preserve existing no-approval behavior.
+- [x] Staff request reassignment and booking choices show approval/availability; hide assignments from client booking displays and confirmation.
+- [x] Therapist request alerts, 21 focused tests and 2 existing availability tests, simulated staff/client desktop/phone checks, live no-send verification and deployment. No real bookings or messages used.
+- [ ] Arleacia's SMS alerts wait for her phone number; missing treatment approvals wait for staff input.

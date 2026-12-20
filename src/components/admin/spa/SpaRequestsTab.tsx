@@ -14,6 +14,7 @@ import { useSpaServiceRequests, setSpaRequestStatus, useBookedRequestSetup, useS
 import { formatTime12h } from "@/lib/timeFormat";
 import { useIntakeFormStatuses } from "@/hooks/useSpaIntake";
 import { UnfinishedOnlineBookings } from "@/components/admin/spa/UnfinishedOnlineBookings";
+import { SpaRequestAssignment } from "./SpaRequestAssignment";
 
 const STATUS_LABEL: Record<string, string> = {
   new: "New",
@@ -132,6 +133,7 @@ export function SpaRequestsTab() {
                 </a>
               </div>
               {req.message && <p className="text-muted-foreground">{req.message}</p>}
+              {req.status !== "booked" && req.status !== "declined" && <SpaRequestAssignment request={req} />}
               {req.status === "new" && existing?.[req.id] && (
                 <Badge variant="destructive" data-testid="request-already-booked">
                   Already booked — {existing[req.id].service_name}, {fmtWhen(existing[req.id].appointment_date, existing[req.id].appointment_time)}
@@ -184,6 +186,7 @@ export function SpaRequestsTab() {
             email: booking.email,
             phone: booking.phone,
             notes: booking.message,
+            therapistId: booking.assigned_therapist_id,
           }}
           onBooked={async (apptId, notified) => {
             try {

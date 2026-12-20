@@ -482,14 +482,11 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
     }
 
     // Resolve therapist + room from availability so the booking is properly assigned
-    const slot = findCoveringSlot(
-      availability,
-      service.id,
-      selectedDate,
-      selectedTime,
-      durationMinutes,
-      cleanupMinutes
-    );
+    const { data: chosenWindow, error: assignmentError } = await supabase.rpc("spa_online_assignment", {
+      p_service_id: service.id, p_date: format(selectedDate, "yyyy-MM-dd"), p_time: selectedTime, p_duration: durationMinutes,
+    });
+    if (assignmentError) { toast.error("Could not check that time. Please try again."); return; }
+    const slot = availability?.find(w => w.id === chosenWindow);
 
     if (!slot) {
       toast.error("That time is no longer available. Please pick another.");

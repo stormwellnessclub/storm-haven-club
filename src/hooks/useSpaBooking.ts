@@ -153,13 +153,7 @@ export async function sendSpaNotifications(args: {
   }
   if (args.textConsent && phone) smsOptIn = true;
 
-  // Provider name (optional).
-  let provider = "Storm Wellness";
-  if (a.staff_id) {
-    const { data: publicStaff } = await (supabase.rpc as any)("get_public_spa_therapists");
-    const staff = (publicStaff || []).find((t: any) => t.id === a.staff_id);
-    if (staff?.full_name) provider = staff.full_name;
-  }
+  const provider = "Storm Wellness";
 
   const dateStr = format(parse(a.appointment_date, "yyyy-MM-dd", new Date()), "EEE MMM d");
   const timeStr = format(

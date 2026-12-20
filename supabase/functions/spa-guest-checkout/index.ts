@@ -104,7 +104,9 @@ Deno.serve(async req => {
       const {data:windows} = await admin.from('spa_service_availability').select('*').eq('service_id',s.id).eq('is_active',true);
       const minutes=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
       // Same rule as the public time list: the treatment itself must end within the window (cleanup may run past it).
-      const a=windows?.find(w => (!w.starts_on || p.date>=w.starts_on) && (w.specific_date ? w.specific_date===p.date : w.day_of_week===day) && minutes(p.time)>=minutes(w.start_time) && minutes(p.time)+duration<=minutes(w.end_time));
+      const {data:chosenWindow,error:assignmentError}=await admin.rpc('spa_online_assignment',{p_service_id:s.id,p_date:p.date,p_time:p.time,p_duration:duration});
+      if (assignmentError) return reject('conflict_check_failed','We could not check that time just now. Please try again in a moment.',409);
+      const a=windows?.find(w => w.id===chosenWindow);
       if (!a || (!a.therapist_id && !a.room_id)) return reject('outside_availability','That time is no longer available. Please choose another time.',409);
       const {data:conflicts,error:conflictError}=await admin.rpc('check_spa_appointment_conflict',{p_appointment_date:p.date,p_appointment_time:p.time,p_duration_minutes:duration,p_cleanup_minutes:cleanup,p_staff_id:a.therapist_id,p_room_id:a.room_id,p_exclude_appointment_id:null});
       if (conflictError) return reject('conflict_check_failed','We could not check that time just now. Please try again in a moment.',409);

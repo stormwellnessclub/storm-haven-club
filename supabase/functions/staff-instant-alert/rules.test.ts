@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fmtDate, fmtTime, fmtWhen, fmtWho, isSameDay, therapistBookingAlert } from "./rules";
+import { fmtDate, fmtTime, fmtWhen, fmtWho, isSameDay, therapistBookingAlert, therapistRequestAlert } from "./rules";
 
 // 2026-12-20 02:30 UTC is still Saturday Dec 19, 9:30 PM in Michigan.
 const lateEvening = new Date("2026-12-20T02:30:00Z");
@@ -46,5 +46,28 @@ describe("therapist booking texts", () => {
     const result = therapistBookingAlert(withPrivateNotes, teresa, "Shahad", lateEvening);
     expect(JSON.stringify(result)).not.toMatch(/waiver|card|Private|Missing/);
     expect(result?.variables.note).toBe("");
+  });
+});
+
+
+describe("therapist request texts", () => {
+  const request = { status: "new", assigned_therapist_id: "teresa", name: "Client", service_name: "Customized Facial — 60", requested_date: "2026-12-22", requested_time: "14:00", preferred_time: null };
+  const therapist = { id: "teresa", phone: "313-399-4122", is_active: true };
+  it("sends future requests to their own therapist, independently of the owner same-day rule", () => {
+    expect(isSameDay([request.requested_date], lateEvening)).toBe(false);
+    expect(therapistRequestAlert(request, therapist, 60, lateEvening)?.variables).toEqual({ what: "Your spa request", who: "Client", service: "Customized Facial — 60 (60 minutes)", when: "Tue, Dec 22 at 2:00 PM (Michigan time)", note: "" });
+  });
+  it("never broadcasts unassigned requests or sends another therapist's request", () => {
+    expect(therapistRequestAlert({ ...request, assigned_therapist_id: null }, therapist, 60, lateEvening)).toBeNull();
+    expect(therapistRequestAlert(request, { ...therapist, id: "other" }, 60, lateEvening)).toBeNull();
+  });
+  it("does not notify for booked/declined requests or inactive/phone-less therapists", () => {
+    for (const status of ["booked", "declined"]) expect(therapistRequestAlert({ ...request, status }, therapist, 60, lateEvening)).toBeNull();
+    expect(therapistRequestAlert(request, { ...therapist, phone: null }, 60, lateEvening)).toBeNull();
+    expect(therapistRequestAlert(request, { ...therapist, is_active: false }, 60, lateEvening)).toBeNull();
+  });
+  it("excludes private request notes and setup instructions", () => {
+    const result = therapistRequestAlert({ ...request, message: "Missing card, waiver, medical notes" } as typeof request, therapist, 60, lateEvening);
+    expect(JSON.stringify(result)).not.toMatch(/Missing|card|waiver|medical/);
   });
 });

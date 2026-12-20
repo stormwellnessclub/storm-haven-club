@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireTrustedCaller } from "../_shared/requireTrustedCaller.ts";
-import { ALERT_LABEL, fmtTime, fmtWhen, fmtWho, isSameDay, therapistBookingAlert, type AlertKind } from "./rules.ts";
+import { ALERT_LABEL, fmtTime, fmtWhen, fmtWho, isSameDay, therapistBookingAlert, therapistRequestAlert, type AlertKind } from "./rules.ts";
 
 const headers = { ...corsHeaders, "Content-Type": "application/json" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -102,6 +102,19 @@ async function buildTherapistBooking(admin: any, id: string, now: Date) {
   return therapistBookingAlert(a, therapist, name, now);
 }
 
+async function buildTherapistRequest(admin: any, id: string, now: Date) {
+  const { data: r, error } = await admin.from('spa_service_requests')
+    .select('status, assigned_therapist_id, name, service_name, requested_date, requested_time, preferred_time').eq('id', id).maybeSingle();
+  if (error) throw error;
+  if (!r?.assigned_therapist_id) return null;
+  const [{ data: therapist, error: te }, { data: services, error: se }] = await Promise.all([
+    admin.from('spa_therapists').select('id, phone, is_active').eq('id', r.assigned_therapist_id).maybeSingle(),
+    admin.from('spa_services').select('duration_minutes').eq('name', r.service_name).eq('is_active', true).limit(2),
+  ]);
+  if (te || se) throw te || se;
+  return therapistRequestAlert(r, therapist, services?.length === 1 ? services[0].duration_minutes : null, now);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   const auth = await requireTrustedCaller(req, ["super_admin", "admin"]);
@@ -115,15 +128,15 @@ Deno.serve(async (req) => {
     const admin = createClient(url, key, { auth: { persistSession: false } });
     const now = new Date();
     const vars = await build(admin, kind, id, now);
-    if (typeof vars === "string") return json({ ok: true, sent: 0, skipped: vars });
+    const ownerEligible = typeof vars !== "string";
     const { data: recipients, error } = await admin.from("staff_instant_alert_recipients").select("phone").eq("is_active", true);
     if (error) throw error;
-    const therapist = kind === "spa_booking" ? await buildTherapistBooking(admin, id, now) : null;
-    if (dry_run) return json({ ok: true, dry_run: true, recipients: recipients?.length ?? 0, variables: vars,
+    const therapist = kind === "spa_booking" ? await buildTherapistBooking(admin, id, now) : kind === "spa_request" ? await buildTherapistRequest(admin, id, now) : null;
+    if (dry_run) return json({ ok: true, dry_run: true, recipients: ownerEligible ? recipients?.length ?? 0 : 0, variables: ownerEligible ? vars : null,
       therapist: therapist ? { recipients: 1, variables: therapist.variables } : { recipients: 0 } });
     let sent = 0;
     const problems: string[] = [];
-    const deliveries = (recipients ?? []).map((r: { phone: string }) => ({ phone: r.phone, variables: vars, audience: "owner" }));
+    const deliveries = (ownerEligible ? recipients ?? [] : []).map((r: { phone: string }) => ({ phone: r.phone, variables: vars as Vars, audience: "owner" }));
     if (therapist) deliveries.push({ ...therapist, audience: "therapist" });
     for (const r of deliveries) {
       const res = await fetch(`${url}/functions/v1/send-sms`, {

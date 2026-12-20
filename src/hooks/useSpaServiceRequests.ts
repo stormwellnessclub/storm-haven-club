@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export interface SpaRequest {
   id: string;
+  assigned_therapist_id: string | null;
   name: string;
   email: string;
   phone: string | null;
