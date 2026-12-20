@@ -3,8 +3,8 @@
 ## Outcome
 Send Noor one email at 9:00 AM on December 20, 2026, America/Detroit (14:00 UTC), with the owner-approved wording and the correct PDF attached. Show the preview before scheduling. Do not send a test email to Noor.
 
-## Pending choice
-Confirm whether the attachment is the owner’s separate PDF or the complete contract-and-acceptance record previously requested. Do not substitute a file or schedule an email without the correct attachment.
+## Confirmed attachment choice
+The owner selected her own separate PDF. Wait for that exact file. Do not prepare or substitute another document, and do not schedule an email without the correct attachment.
 
 ## Email preview
 Subject: Requested Membership Documents
