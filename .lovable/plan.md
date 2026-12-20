@@ -1,10 +1,10 @@
 # Noor’s requested documents email
 
 ## Outcome
-The owner cancelled this email request on December 20, 2026. No send was scheduled during this request, so no cancellation action is needed. Do not schedule or send Noor this email. The preview and previous preparation steps below are retained for reference only, not authorized work.
+The owner supplied her PDF and resumed the request. Prepare a downloadable copy named Noor-Abdelhak-Documents.pdf without changing its bytes. Send the owner a preview email with that same attachment first, then schedule Noor’s email for 9:00 AM December 20, 2026, America/Detroit (14:00 UTC). No email is currently scheduled; scheduling still needs execution after plan approval.
 
 ## Confirmed attachment choice
-The owner selected her own separate PDF, but could not attach it and subsequently cancelled the email request. Do not substitute another document or continue attachment preparation or scheduling.
+Use only the supplied /mnt/user-uploads/projects/a24a7b8b-d6e4-4c2f-81d9-9f3c79a7b031/Noor-Documents.pdf. It is an 18-page PDF containing Noor Abdelhak’s membership record, electronic acceptance record and agreements. Change only the downloaded/attached filename to Noor-Abdelhak-Documents.pdf, not its content. The document lists abdelhaknoor@gmail.com; verify that address against her account before sending. Confirm the owner’s preview recipient before execution.
 
 ## Email preview
 Subject: Requested Membership Documents
@@ -22,9 +22,14 @@ In the meantime, your upcoming billing is paused until the written release is re
 Storm Wellness Club
 admin@stormwellnessclub.com
 
+## Delivery order
+1. Make the renamed private download available to the owner and confirm its contents and unchanged file hash.
+2. Send the owner the exact email body and PDF attachment immediately after approval. Clearly distinguish this owner copy from Noor’s email. Verify provider acceptance before proceeding.
+3. Schedule Noor’s copy for 9:00 AM today in Michigan; report the scheduled time and provider reference. Do not claim it has already been sent.
+
 ## Attachment and privacy
 - If the owner supplies a PDF, inspect it and confirm the exact filename and contents before attaching it.
-- If the owner chooses the complete record, verify Noor’s live records read-only and prepare her contract, waiver, application acknowledgments and acceptance timeline. Identify recorded dates accurately; do not manufacture a personalized signed original.
+- Do not generate another contract record or alter the supplied PDF.
 - Keep the private attorney note, record weaknesses and legal discussion separate, delivered only to the owner, never attached to Noor’s message.
 - Verify Noor’s recipient address against her account before scheduling.
 - Preserve all historical records. No cancellation, access changes, billing changes or additional messages.
