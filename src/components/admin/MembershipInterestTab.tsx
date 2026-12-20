@@ -132,7 +132,7 @@ export function MembershipInterestTab() {
           <p className="text-sm text-muted-foreground">
             {open
               ? "Anyone can apply on the website."
-              : "The website shows the membership interest form. Only people you grant access to can apply."}
+              : "Membership is by invitation only. The website shows the membership invitation form. Only people you grant access to can apply."}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -144,7 +144,7 @@ export function MembershipInterestTab() {
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input aria-label="Search interest list" placeholder="Search name, email, phone or referral" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
+          <Input aria-label="Search invitation forms" placeholder="Search name, email, phone or referral" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8" />
         </div>
         <Button variant="outline" size="sm" onClick={exportCsv} disabled={!shown.length}>
           <Download className="h-4 w-4 mr-1" /> Export
@@ -155,9 +155,9 @@ export function MembershipInterestTab() {
       {isLoading ? (
         <div className="flex justify-center py-10"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
       ) : isError ? (
-        <p className="text-sm text-destructive">The interest list could not be loaded.</p>
+        <p className="text-sm text-destructive">The invitation forms could not be loaded.</p>
       ) : !shown.length ? (
-        <p className="text-sm text-muted-foreground py-6 text-center">No membership interest forms yet.</p>
+        <p className="text-sm text-muted-foreground py-6 text-center">No membership invitation forms yet.</p>
       ) : (
         <div className="overflow-x-auto">
           <Table>

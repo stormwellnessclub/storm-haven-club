@@ -2046,7 +2046,7 @@ export default function Applications() {
             <Button variant={statusFilter === "rejected" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("rejected")}>Rejected</Button>
             <Button variant={statusFilter === "cancelled" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("cancelled")}>Cancelled</Button>
             <Button variant={statusFilter === "interest" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("interest")}>
-              Membership interest
+              Membership invitations
               {interestCount > 0 && (
                 <span className="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-medium">
                   {interestCount}

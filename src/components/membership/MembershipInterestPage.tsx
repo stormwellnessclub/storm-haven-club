@@ -54,8 +54,8 @@ export function MembershipInterestPage() {
   return (
     <Layout>
       <SEOHead
-        title="Membership Interest"
-        description="Membership applications to Storm Wellness Club are currently closed. Complete the membership interest form."
+        title="Membership Invitation"
+        description="Membership at Storm Wellness Club is by invitation only. Submit a membership invitation form. A current member referral is highly recommended."
         path="/apply"
       />
       <section className="relative pt-20 min-h-[40vh] flex items-center">
@@ -66,9 +66,9 @@ export function MembershipInterestPage() {
         <div className="relative z-10 container mx-auto px-6 py-20">
           <div className="max-w-xl">
             <p className="text-gold-light text-sm uppercase tracking-widest mb-4">Membership</p>
-            <h1 className="heading-display text-primary-foreground mb-6">Membership applications are currently closed.</h1>
+            <h1 className="heading-display text-primary-foreground mb-6">Membership by invitation only.</h1>
             <p className="text-primary-foreground/90 mb-6">
-              Complete the membership interest form and we will contact you when applications reopen.
+              Submit a membership invitation form. A referral from a current Storm Wellness Club member is highly recommended.
             </p>
             <Link to="/memberships" className="inline-block max-w-full">
               <Button variant="gold" size="lg" className="max-w-full h-auto min-h-11 py-3 whitespace-normal text-left">
@@ -88,11 +88,11 @@ export function MembershipInterestPage() {
                 <Check className="w-8 h-8 text-accent" />
               </div>
               <h2 className="font-serif text-2xl sm:text-3xl mb-3">Thank You</h2>
-              <p className="text-muted-foreground">Your membership interest form has been received.</p>
+              <p className="text-muted-foreground">Your membership invitation form has been received.</p>
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="card-luxury p-4 sm:p-8 space-y-4">
-              <h2 className="font-serif text-xl sm:text-2xl text-gold">Membership Interest Form</h2>
+              <h2 className="font-serif text-xl sm:text-2xl text-gold">Membership Invitation Form</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="mi-first">First Name *</Label>
@@ -130,9 +130,9 @@ export function MembershipInterestPage() {
                 </select>
               </div>
               <div>
-                <Label htmlFor="mi-referral">Member Referral</Label>
+                <Label htmlFor="mi-referral">Current Member Referral (optional)</Label>
                 <p className="text-sm text-muted-foreground mb-1">
-                  Do you know a current Storm Wellness Club member? If so, include their name. A referral is not required.
+                  A referral from a current Storm Wellness Club member is highly recommended. Please include their full name below.
                 </p>
                 <Input id="mi-referral" value={form.referred_by_member} onChange={set("referred_by_member")} maxLength={100} autoComplete="off" placeholder="Member's full name (optional)" />
               </div>

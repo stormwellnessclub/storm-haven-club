@@ -522,5 +522,6 @@
 - [x] Explicit no-reply footer and administrative reply link verified at desktop/phone widths; eleven attachment checks passed. Previous scheduled copy confirmed cancelled; replacement 01a292c4-ad58-7405-8f6c-f2fc99b47611 confirmed scheduled for 9 AM Detroit with unchanged letter/PDF, no-reply sender and administrative Reply-To.
 
 ## Membership applications closed (December 20)
+- [x] Replace closed/reopening wording with invitation-only membership and Membership Invitation Form; recommend a current member referral, retain confirmed contact/tier/referral/note fields and individual access controls. Desktop and phone wording, fields, validation and no overflow checked; no submissions or messages sent; build OK.
 - [x] /apply shows closed banner + membership interest form; applications refused in the database while closed; private access link opens the application; interest list, Grant access and open/closed switch under Applications → Membership interest. Form, privacy and link checked; owner notification sent on test; test entry removed.
 - [ ] Owner to approve closed-page wording and form questions (question cards open); staff list screen not yet checked signed in; "Apply" buttons across the site still say Apply (wording unchanged, awaiting owner).
