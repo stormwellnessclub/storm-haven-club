@@ -44,3 +44,21 @@ export const ALERT_LABEL: Record<AlertKind, string> = {
   pt_request: "Same-day PT request",
   spa_booking: "New spa booking",
 };
+
+// Therapist alerts never inherit the owner's setup/source notes or client phone.
+export function therapistBookingAlert(a: {
+  status: string; staff_id: string | null; service_name: string | null;
+  duration_minutes: number | null; appointment_date: string; appointment_time: string;
+}, therapist: { id: string; phone: string | null; is_active: boolean } | null,
+name: string | null, now: Date) {
+  if (a.status === "cancelled" || !a.staff_id || !therapist ||
+      therapist.id !== a.staff_id || !therapist.is_active || !therapist.phone?.trim()) return null;
+  return {
+    phone: therapist.phone,
+    variables: {
+      what: "Your new spa booking", who: String(name ?? "").trim() || "Name not given",
+      service: `${a.service_name || "Spa service"} (${a.duration_minutes == null ? "duration not recorded" : `${a.duration_minutes} minutes`})`,
+      when: `${fmtWhen(a.appointment_date, a.appointment_time, now)} (Michigan time)`, note: "",
+    },
+  };
+}

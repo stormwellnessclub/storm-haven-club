@@ -1,5 +1,9 @@
 # Booking conversion roadmap
 
+## Therapist booking texts (December 19)
+- [x] Add own-booking texts with treatment, duration, date/time only, using the existing club texting service; six isolated tests pass and the deployed no-send check selects Teresa for the 90-minute Fire & Ice booking. No production test texts.
+- [ ] Therapist request texts wait for the owner's choice of assignment method; existing requests have no therapist assignment.
+
 ## Jenna phone-update confirmation (December 19)
 - [ ] Send the approved one-time text and email. Both were refused before sending because the requester-matched app account has no staff role; waiting for the owner to sign into the preview with her staff-enabled admin account. Do not grant roles, impersonate another staff account or bypass consent.
 

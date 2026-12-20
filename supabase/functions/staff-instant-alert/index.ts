@@ -5,7 +5,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { z } from "https://esm.sh/zod@3.23.8";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { requireTrustedCaller } from "../_shared/requireTrustedCaller.ts";
-import { ALERT_LABEL, fmtTime, fmtWhen, fmtWho, isSameDay, type AlertKind } from "./rules.ts";
+import { ALERT_LABEL, fmtTime, fmtWhen, fmtWho, isSameDay, therapistBookingAlert, type AlertKind } from "./rules.ts";
 
 const headers = { ...corsHeaders, "Content-Type": "application/json" };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers });
@@ -79,6 +79,29 @@ async function build(admin: any, kind: AlertKind, id: string, now: Date): Promis
   };
 }
 
+async function buildTherapistBooking(admin: any, id: string, now: Date) {
+  const { data: a, error } = await admin.from("spa_appointments")
+    .select("status, staff_id, service_name, duration_minutes, appointment_date, appointment_time, guest_name, user_id, member_id")
+    .eq("id", id).maybeSingle();
+  if (error) throw error;
+  if (!a || !a.staff_id || a.status === "cancelled") return null;
+  const { data: therapist, error: therapistError } = await admin.from("spa_therapists")
+    .select("id, phone, is_active").eq("id", a.staff_id).maybeSingle();
+  if (therapistError) throw therapistError;
+  let name = a.guest_name;
+  if (!name && a.user_id) {
+    const { data: p, error: e } = await admin.from("profiles").select("first_name, last_name").eq("user_id", a.user_id).maybeSingle();
+    if (e) throw e;
+    name = person(p);
+  }
+  if (!name && a.member_id) {
+    const { data: m, error: e } = await admin.from("members").select("first_name, last_name").eq("id", a.member_id).maybeSingle();
+    if (e) throw e;
+    name = person(m);
+  }
+  return therapistBookingAlert(a, therapist, name, now);
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers });
   const auth = await requireTrustedCaller(req, ["super_admin", "admin"]);
@@ -90,21 +113,26 @@ Deno.serve(async (req) => {
     const url = Deno.env.get("SUPABASE_URL") ?? "";
     const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const admin = createClient(url, key, { auth: { persistSession: false } });
-    const vars = await build(admin, kind, id, new Date());
+    const now = new Date();
+    const vars = await build(admin, kind, id, now);
     if (typeof vars === "string") return json({ ok: true, sent: 0, skipped: vars });
     const { data: recipients, error } = await admin.from("staff_instant_alert_recipients").select("phone").eq("is_active", true);
     if (error) throw error;
-    if (dry_run) return json({ ok: true, dry_run: true, recipients: recipients?.length ?? 0, variables: vars });
+    const therapist = kind === "spa_booking" ? await buildTherapistBooking(admin, id, now) : null;
+    if (dry_run) return json({ ok: true, dry_run: true, recipients: recipients?.length ?? 0, variables: vars,
+      therapist: therapist ? { recipients: 1, variables: therapist.variables } : { recipients: 0 } });
     let sent = 0;
     const problems: string[] = [];
-    for (const r of recipients ?? []) {
+    const deliveries = (recipients ?? []).map((r: { phone: string }) => ({ phone: r.phone, variables: vars, audience: "owner" }));
+    if (therapist) deliveries.push({ ...therapist, audience: "therapist" });
+    for (const r of deliveries) {
       const res = await fetch(`${url}/functions/v1/send-sms`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({
-          to: { phone: r.phone }, templateKey: "staff-instant-alert", variables: vars, bypassConsent: true,
-          idempotencyKey: `staff-alert-${kind}-${id}-${String(r.phone).replace(/\D/g, "")}`,
-          metadata: { source: "staff_instant_alert", kind, id },
+          to: { phone: r.phone }, templateKey: "staff-instant-alert", variables: r.variables, bypassConsent: true,
+          idempotencyKey: `${r.audience === "therapist" ? "therapist" : "staff"}-alert-${kind}-${id}-${String(r.phone).replace(/\D/g, "")}`,
+          metadata: { source: "staff_instant_alert", kind, id, audience: r.audience },
         }),
       });
       const j = await res.json().catch(() => ({} as Record<string, unknown>));
