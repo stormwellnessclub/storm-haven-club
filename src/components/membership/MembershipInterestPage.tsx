@@ -10,7 +10,6 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { INTEREST_TIERS, membershipInterestSchema } from "@/lib/membershipInterest";
-import gymArea2 from "@/assets/gym-area-2.jpg";
 
 const empty = { first_name: "", last_name: "", email: "", phone: "", membership_tier: "", referred_by_member: "", note: "", trap: "" };
 
@@ -58,20 +57,23 @@ export function MembershipInterestPage() {
         description="Membership at Storm Wellness Club is by invitation only. Submit a membership invitation form. A current member referral is highly recommended."
         path="/apply"
       />
-      <section className="relative pt-20 min-h-[40vh] flex items-center">
-        <div className="absolute inset-0">
-          <img src={gymArea2} alt="Gym" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-r from-charcoal/90 via-charcoal/70 to-charcoal/50" />
-        </div>
-        <div className="relative z-10 container mx-auto px-6 py-20">
-          <div className="max-w-xl">
-            <p className="text-gold-light text-sm uppercase tracking-widest mb-4">Membership</p>
-            <h1 className="heading-display text-primary-foreground mb-6">Membership by invitation only.</h1>
-            <p className="text-primary-foreground/90 mb-6">
-              Submit a membership invitation form. A referral from a current Storm Wellness Club member is highly recommended.
-            </p>
-            <Link to="/memberships" className="inline-block max-w-full">
-              <Button variant="gold" size="lg" className="max-w-full h-auto min-h-11 py-3 whitespace-normal text-left">
+      <section className="bg-background text-foreground pt-32 sm:pt-40 pb-12 sm:pb-16">
+        <div className="mx-auto max-w-3xl px-6 sm:px-10">
+          <div>
+            <h1 className="font-serif text-4xl sm:text-5xl lg:text-6xl leading-tight tracking-tight mb-8 sm:mb-10">Membership by Invitation</h1>
+            <div className="space-y-6 text-base sm:text-lg leading-relaxed sm:leading-8">
+              <p>
+                At Storm Wellness Club, we are intentional about the community we build and the individuals we welcome into it.
+              </p>
+              <p>
+                We encourage those who are genuinely interested in becoming part of our community to complete the membership interest form below. Following a review, prospective members may receive a personal invitation to complete our formal membership application.
+              </p>
+              <p>
+                An invitation to apply does not guarantee membership approval. Each application is considered individually.
+              </p>
+            </div>
+            <Link to="/memberships" className="inline-block max-w-full mt-8">
+              <Button variant="link" className="max-w-full h-auto min-h-11 px-0 py-3 whitespace-normal text-left text-foreground">
                 View Membership Tiers & Amenities
                 <ExternalLink className="ml-2 w-4 h-4 shrink-0" />
               </Button>
@@ -80,10 +82,10 @@ export function MembershipInterestPage() {
         </div>
       </section>
 
-      <section className="py-8 sm:py-12 bg-background">
-        <div className="container mx-auto px-3 sm:px-6 max-w-2xl">
+      <section className="pb-20 sm:pb-28 bg-background text-foreground">
+        <div className="mx-auto max-w-3xl px-6 sm:px-10">
           {done ? (
-            <div className="card-luxury p-8 sm:p-12 text-center" role="status">
+            <div className="border-t border-border pt-10 sm:pt-12 text-center" role="status">
               <div className="w-16 h-16 mx-auto mb-6 rounded-full bg-accent/10 flex items-center justify-center">
                 <Check className="w-8 h-8 text-accent" />
               </div>
@@ -91,8 +93,8 @@ export function MembershipInterestPage() {
               <p className="text-muted-foreground">Your membership invitation form has been received.</p>
             </div>
           ) : (
-            <form onSubmit={submit} noValidate className="card-luxury p-4 sm:p-8 space-y-4">
-              <h2 className="font-serif text-xl sm:text-2xl text-gold">Membership Invitation Form</h2>
+            <form onSubmit={submit} noValidate className="border-t border-border pt-10 sm:pt-12 space-y-6">
+              <h2 className="font-serif text-3xl sm:text-4xl pb-2">Request an Invitation</h2>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="mi-first">First Name *</Label>
@@ -144,7 +146,7 @@ export function MembershipInterestPage() {
               <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={form.trap} onChange={set("trap")} className="hidden" name="company_website" />
               <Button type="submit" variant="gold" size="lg" className="w-full" disabled={sending}>
                 {sending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-                Submit
+                Request an Invitation
               </Button>
             </form>
           )}
