@@ -3,7 +3,7 @@
 ## Where things stand today
 
 - The application page is kept. It is already locked: without a private invite link it shows "Membership by Invitation" and the Request an Invitation form, and an application sent without a valid link is refused.
-- Each request is saved in Applications → Membership invitations with name, contact, tier, referral, note and a status: Interested, Access granted, Applied. There is one request on the list right now.
+- Each request is saved in Applications → Membership invitations with name, contact, tier, referral, note and a status: Interested, Access granted, Applied.
 - Granting access only copies the private link for you to send yourself. Nothing is emailed, and nothing records whether the person opened the link or started the application.
 - Each link works for one person and stops working once they submit their application.
 
