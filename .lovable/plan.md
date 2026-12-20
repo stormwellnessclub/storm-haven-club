@@ -1,10 +1,10 @@
 # Noor’s requested documents email
 
 ## Outcome
-Send Noor one email at 9:00 AM on December 20, 2026, America/Detroit (14:00 UTC), with the owner-approved wording and the correct PDF attached. Show the preview before scheduling. Do not send a test email to Noor.
+The owner cancelled this email request on December 20, 2026. No send was scheduled during this request, so no cancellation action is needed. Do not schedule or send Noor this email. The preview and previous preparation steps below are retained for reference only, not authorized work.
 
 ## Confirmed attachment choice
-The owner selected her own separate PDF. Wait for that exact file. Do not prepare or substitute another document, and do not schedule an email without the correct attachment.
+The owner selected her own separate PDF, but could not attach it and subsequently cancelled the email request. Do not substitute another document or continue attachment preparation or scheduling.
 
 ## Email preview
 Subject: Requested Membership Documents
