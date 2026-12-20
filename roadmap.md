@@ -509,3 +509,6 @@
 ## Noor email branding (December 20)
 - [x] Add Storm branding, no-reply sender, visible administrative reply banner, signature and verified contact links; preserve letter/PDF. Deployed preview and desktop/phone appearance verified; eleven attachment tests pass.
 - [x] Original provider email confirmed canceled and its audit preserved as cancelled. Replacement 01a292ab-4b07-744d-88d2-80af64f3c48b verified scheduled for 9 AM Detroit, from no-reply@stormwellnessclub.com, Reply-To admin@stormwellnessclub.com, identical letter/PDF. Updated owner copy delivered.
+
+## Noor email footer correction (December 20)
+- [x] Top banner and stray signature address removed; labelled correspondence footer checked on desktop/phone. Eleven attachment tests pass; corrected owner preview delivered. Previous scheduled copy canceled; replacement 01a292bd-1cf4-7298-b187-d4aae77e4612 verified scheduled for 9 AM Detroit with no-reply sender, administrative Reply-To and byte-identical PDF.
