@@ -512,3 +512,8 @@
 
 ## Noor email footer correction (December 20)
 - [x] Top banner and stray signature address removed; labelled correspondence footer checked on desktop/phone. Eleven attachment tests pass; corrected owner preview delivered. Previous scheduled copy canceled; replacement 01a292bd-1cf4-7298-b187-d4aae77e4612 verified scheduled for 9 AM Detroit with no-reply sender, administrative Reply-To and byte-identical PDF.
+
+## Ashley Wood refund and cancellation (December 20)
+- [x] Stripe confirmed $250.78 monthly refund and $300.93 annual-fee refund; only actual Stripe fees of $7.00 and $8.34 retained.
+- [x] Itemized Storm-branded receipt delivered to ashleywood60617@gmail.com; original payments, actual retained fees, refund amounts and references verified in the delivered email.
+- [x] Both Stripe subscriptions confirmed cancelled without proration or final charges; Ashley’s membership reads cancelled/canceled. Two processed refund records and one cancellation audit preserve refund, fee, subscription and receipt references; no history deleted.
