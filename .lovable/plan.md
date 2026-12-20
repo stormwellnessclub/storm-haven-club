@@ -1,4 +1,7 @@
-# Noor Abdelhak — downloadable contract record
+# Noor Abdelhak — attorney-ready contract record
+
+## Purpose
+A complete, factual file you can hand to your attorneys before they draft their letter, and before any cancellation. It is prepared for you and your attorneys, not sent to Noor.
 
 ## What you will get
 One folder in your Files, downloadable as a single zip:
@@ -15,17 +18,28 @@ One folder in your Files, downloadable as a single zip:
 3. **Liability Waiver, version 1.0 (original PDF, 2 pages)** — the unchanged source file, last changed February 9, 2026
 
 ## What I will not do
+- No cancellation of her membership or billing now; that waits for your word after the attorneys' letter
+- No edits to any of her records, so everything stays exactly as it was when the dispute began
 - No changes to Noor's membership, billing, application, or any other record
 - No changes to the website or the agreement documents
 - No messages sent to anyone
 - Nothing invented: anything not recorded is shown as "Not recorded"
 - Full card number and other payment secrets are never included
 
-## Optional
-- Confirm each payment directly against Stripe (read-only) and add the Stripe receipt references to the record. Say the word and I will include it.
+## Added for the attorneys
+- Her visit history (check-ins), bookings and any staff notes or support messages on file, listed by date, so they can see how she has used the club
+- Each payment confirmed directly against Stripe, read-only, with the receipt references
+- The record's weak points stated plainly rather than left out, so the attorneys are not surprised later
+- I am not a lawyer: the file states what is recorded and nothing about what it means legally; which parts go to Noor is the attorneys' decision
+
+## Later, only when you say
+- Cancel her membership (after you cancel in Stripe or ask me to), recorded the usual way
+
+## Not included
+- Any opinion on safety, reviews or her claims
 
 ## Technical details
-- Read-only database queries for `membership_applications`, `members`, `profiles`, `email_audit_log`, `payment_attempts`, `card_setup_attempts`, `admin_action_log`, `sms_consent_log`, `agreements`.
+- Read-only database queries for `membership_applications`, `members`, `profiles`, `email_audit_log`, `payment_attempts`, `card_setup_attempts`, `admin_action_log`, `sms_consent_log`, `agreements`, `check_ins`, `class_bookings`, `member_notes`, `email_conversations`/`email_messages`; Stripe via read-only GET calls only.
 - Source PDFs copied unmodified from `src/assets/agreements/membership-agreement.pdf` and `liability-waiver.pdf`; git history (`55621e7f`, `eee68c14`) cited for last-changed dates; SHA-256 of each file printed in the record.
 - Acknowledgment wording taken from `src/pages/Apply.tsx` at commit `86e28caf` (the last change before her submission).
 - Record PDF generated with a script outside the project and saved under `/mnt/documents/noor-abdelhak-record/`, plus a zip; pages rendered and checked before delivery.
