@@ -108,6 +108,8 @@ const TEMPLATES: Record<string, (v: Record<string, unknown>) => string> = {
       `Storm Wellness Club: {{client}} has {{service}} {{when}} and still needs: {{missing}}. The time is still being held.`,
       v,
     ),
+  "staff-instant-alert": (v) =>
+    tmpl(`Storm alert: {{what}}: {{who}} — {{service}}, {{when}}.{{note}}`, v),
   "appointment-reminder-24h": (v) =>
     tmpl(
       `Storm Wellness Club: Reminder — {{service}} tomorrow at {{time}} with {{provider}}.`,

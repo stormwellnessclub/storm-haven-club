@@ -175,6 +175,15 @@ export const SMS_TEMPLATES: SmsTemplate[] = [
     audience: "both",
   },
   {
+    key: "staff-instant-alert",
+    label: "Owner alert — same-day request or new spa booking",
+    category: "Admin",
+    body: "Storm alert: {{what}}: {{who}} — {{service}}, {{when}}.{{note}}",
+    triggers: "Sent to the owner's cell the moment a same-day spa request, a same-day PT request or a new spa booking comes in.",
+    sampleVariables: { what: "Same-day spa request", who: "Jane Doe (3135551212)", service: "Signature Massage", when: "today (Sat, Dec 19) at 3:00 PM", note: "" },
+    audience: "both",
+  },
+  {
     key: "appointment-reminder-24h",
     label: "Spa appointment reminder — 24 hours",
     category: "Spa",

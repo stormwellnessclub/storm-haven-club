@@ -8927,6 +8927,8 @@ export type Database = {
           per_pt_session: number | null
           person_key: string
           spa_commission_pct: number | null
+          spa_service_rate: number | null
+          spa_turnover_rate: number | null
           updated_at: string
           updated_by: string | null
         }
@@ -8936,6 +8938,8 @@ export type Database = {
           per_pt_session?: number | null
           person_key: string
           spa_commission_pct?: number | null
+          spa_service_rate?: number | null
+          spa_turnover_rate?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -8944,6 +8948,8 @@ export type Database = {
           per_pt_session?: number | null
           person_key?: string
           spa_commission_pct?: number | null
+          spa_service_rate?: number | null
+          spa_turnover_rate?: number | null
           updated_at?: string
           updated_by?: string | null
         }
@@ -16963,6 +16969,31 @@ export type Database = {
         }
         Relationships: []
       }
+      staff_instant_alert_recipients: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          label: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label: string
+          phone: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          label?: string
+          phone?: string
+        }
+        Relationships: []
+      }
       staff_invites: {
         Row: {
           claimed_at: string | null
@@ -22079,6 +22110,80 @@ export type Database = {
       pt_set_pass_status: {
         Args: { p_pass_id: string; p_reason: string; p_status: string }
         Returns: Json
+      }
+      pt_set_past_attendance: {
+        Args: { p_appointment_id: string; p_attended: boolean }
+        Returns: {
+          amount_due_cents: number
+          availability_override_at: string | null
+          availability_override_by: string | null
+          availability_override_detail: Json | null
+          availability_override_reason: string | null
+          booked_by_admin_id: string | null
+          cancel_credit_outcome: string | null
+          cancel_outcome_reason: string | null
+          cancel_overridden_at: string | null
+          cancel_override_by: string | null
+          cancel_override_reason: string | null
+          cancel_policy_outcome: string | null
+          cancel_reason: string | null
+          cancelled_at: string | null
+          cancelled_by: string | null
+          checked_in_at: string | null
+          checked_in_by: string | null
+          completed_at: string | null
+          completed_by: string | null
+          confirmation_email_sent_at: string | null
+          confirmation_status: string
+          confirmed_at: string | null
+          created_at: string
+          duration_minutes: number
+          ends_at: string
+          format: Database["public"]["Enums"]["pt_format"]
+          historical_resolution: string | null
+          historical_resolution_note: string | null
+          historical_resolved_at: string | null
+          historical_resolved_by: string | null
+          id: string
+          instructor_id: string | null
+          internal_notes: string | null
+          is_waitlist: boolean
+          live_state: NonNullable<Json>
+          location_id: string | null
+          no_show_at: string | null
+          no_show_consumed: boolean
+          notes: string | null
+          package_deducted: boolean
+          package_deducted_at: string | null
+          paid_at: string | null
+          pass_id: string | null
+          payment_method: string | null
+          payment_note: string | null
+          payment_status: string
+          pre_session_note: string | null
+          pre_session_note_updated_at: string | null
+          prep_checklist: NonNullable<Json>
+          reschedule_note: string | null
+          reservation_resolved_at: string | null
+          reservation_state: string
+          reserved_at: string | null
+          session_type_id: string | null
+          started_at: string | null
+          started_by: string | null
+          starts_at: string
+          status: Database["public"]["Enums"]["pt_appointment_status"]
+          stripe_payment_intent_id: string | null
+          updated_at: string
+          usage_id: string | null
+          user_id: string
+          waitlist_position: number | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "pt_appointments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
       }
       pt_set_trainer_client_booking_mode: {
         Args: { p_instructor_id: string; p_mode: string }

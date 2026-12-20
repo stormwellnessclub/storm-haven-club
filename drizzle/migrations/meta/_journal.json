@@ -1870,6 +1870,13 @@
       "when": 1797714338729,
       "tag": "0266_payroll_pay_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1797725877287,
+      "tag": "0267_staff_instant_alerts",
+      "breakpoints": true
     }
   ]
 }
