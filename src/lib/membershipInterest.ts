@@ -28,3 +28,22 @@ export const canApply = (access: { open?: boolean; invited?: boolean } | null | 
   !!access && (access.open === true || access.invited === true);
 
 export const inviteLink = (token: string) => `https://stormwellnessclub.com/apply?invite=${token}`;
+
+/** Where a membership invitation request stands, as staff see it. */
+export type RequestStage = "requested" | "invited" | "opened" | "applied" | "declined";
+export const STAGE_LABEL: Record<RequestStage, string> = {
+  requested: "Requested", invited: "Invited", opened: "Link opened", applied: "Applied", declined: "Not invited",
+};
+export const STAGE_ORDER: RequestStage[] = ["requested", "invited", "opened", "applied", "declined"];
+
+export function requestStage(row: { status: string; invite_opened_at?: string | null }): RequestStage {
+  if (row.status === "applied") return "applied";
+  if (row.status === "declined") return "declined";
+  if (row.status === "invited") return row.invite_opened_at ? "opened" : "invited";
+  return "requested";
+}
+
+export const DELIVERY_LABEL: Record<string, string> = {
+  sending: "Sending", sent: "Sent, delivery not confirmed yet", delivered: "Delivered", bounced: "Bounced (address rejected it)",
+  marked_spam: "Marked as spam", delayed: "Delayed", failed: "Failed to send",
+};

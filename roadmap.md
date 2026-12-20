@@ -525,3 +525,10 @@
 - [x] Replace closed/reopening wording with invitation-only membership and Membership Invitation Form; recommend a current member referral, retain confirmed contact/tier/referral/note fields and individual access controls. Desktop and phone wording, fields, validation and no overflow checked; no submissions or messages sent; build OK.
 - [x] /apply shows closed banner + membership interest form; applications refused in the database while closed; private access link opens the application; interest list, Grant access and open/closed switch under Applications → Membership interest. Form, privacy and link checked; owner notification sent on test; test entry removed.
 - [ ] Owner to approve closed-page wording and form questions (question cards open); staff list screen not yet checked signed in; "Apply" buttons across the site still say Apply (wording unchanged, awaiting owner).
+
+## Membership invitation requests: own screen, emailed invitations, tracking (December 20)
+- [x] Requests moved to their own Membership Invitation Requests screen with a menu entry and new-request count; removed from Applications (old link redirects).
+- [x] Send/Resend invitation by email with confirmation showing the wording, Copy link, Remove access, Not invited, status filters with counts, tracking details, private staff notes, export.
+- [x] Test invitation sent only to storm@stormwellnessclub.com: delivered, link opened the application and the open was recorded, reminder timer armed for 5 days, removing access cancelled the timer and locked the link; made-up link stays locked. Test request removed. Seven rule checks pass; build OK.
+- [ ] Not checked: the new staff screen while signed in as staff; an invited person submitting a full application (link-back to the request).
+- [ ] Follow-up reminder is off; waits on the owner approving its wording.

@@ -155,6 +155,7 @@ const Instructors = lazyPage(() => import("./pages/admin/Instructors"));
 const ClassSchedules = lazyPage(() => import("./pages/admin/ClassSchedules"));
 const ClassPassPricing = lazyPage(() => import("./pages/admin/ClassPassPricing"));
 const EmailManagement = lazyPage(() => import("./pages/admin/EmailManagement"));
+const MembershipInvitationRequests = lazyPage(() => import("./pages/admin/MembershipInvitationRequests"));
 const FreezeRequests = lazyPage(() => import("./pages/admin/FreezeRequests"));
 const Equipment = lazyPage(() => import("./pages/admin/Equipment"));
 const Agreements = lazyPage(() => import("./pages/admin/Agreements"));
@@ -515,6 +516,7 @@ export const AppRoutes = () => (
       <Route path="/admin/members/:id" element={<ProtectedAdminRoute><MemberDetail /></ProtectedAdminRoute>} />
       <Route path="/admin/member-credits" element={<ProtectedAdminRoute><MemberCreditsAdmin /></ProtectedAdminRoute>} />
       <Route path="/admin/applications" element={<ProtectedAdminRoute><Applications /></ProtectedAdminRoute>} />
+      <Route path="/admin/membership-invitations" element={<ProtectedAdminRoute><MembershipInvitationRequests /></ProtectedAdminRoute>} />
       <Route path="/admin/appointments" element={<ProtectedAdminRoute><Appointments /></ProtectedAdminRoute>} />
       <Route path="/admin/payments" element={<ProtectedAdminRoute><Payments /></ProtectedAdminRoute>} />
       <Route path="/admin/payment-reports" element={<ProtectedAdminRoute><PaymentReports /></ProtectedAdminRoute>} />

@@ -3,7 +3,8 @@ import { NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { PartyPopper } from "lucide-react";
+import { MailPlus, PartyPopper } from "lucide-react";
+import { useMembershipInterestCount } from "@/components/admin/MembershipInterestTab";
 import {
 
   DollarSign,
@@ -125,6 +126,7 @@ const departments: DepartmentSection[] = [
     roles: ['super_admin', 'admin', 'manager', 'front_desk'],
     items: [
       { title: "Applications", url: "/admin/applications", icon: FileText },
+      { title: "Membership Invitation Requests", url: "/admin/membership-invitations", icon: MailPlus },
       { title: "Abandoned Applications", url: "/admin/applications?tab=abandoned", icon: AlertCircle },
 
       { title: "Member Credits", url: "/admin/member-credits", icon: CreditCard },
@@ -246,6 +248,7 @@ export function AdminSidebar() {
   const [hasMembership, setHasMembership] = useState(false);
   const unresolvedFailedCount = useUnresolvedFailedCount();
   const abandonedApplicationsCount = useAbandonedApplicationsCount();
+  const invitationRequestCount = useMembershipInterestCount();
   const newPrivateEventRequests = useNewPrivateEventRequestCount() ?? 0;
   const newSpaRequests = useNewSpaRequestCount();
 
@@ -408,6 +411,14 @@ export function AdminSidebar() {
                               {item.url === "/admin/payments/failed-history" && unresolvedFailedCount > 0 && !isCollapsed && (
                                 <span className="ml-auto inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-medium">
                                   {unresolvedFailedCount}
+                                </span>
+                              )}
+                              {item.url === "/admin/membership-invitations" && invitationRequestCount > 0 && !isCollapsed && (
+                                <span
+                                  title={`${invitationRequestCount} new invitation request${invitationRequestCount === 1 ? "" : "s"}`}
+                                  className="ml-auto inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-accent text-accent-foreground text-xs font-medium"
+                                >
+                                  {invitationRequestCount}
                                 </span>
                               )}
                               {item.url === "/admin/applications?tab=abandoned" &&

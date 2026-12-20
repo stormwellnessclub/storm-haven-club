@@ -7762,6 +7762,7 @@ export type Database = {
         Row: {
           applications_open: boolean
           id: boolean
+          invite_reminder_enabled: boolean
           updated_at: string
           updated_by: string | null
         }
@@ -7769,12 +7770,14 @@ export type Database = {
         Insert: {
           applications_open?: boolean
           id?: boolean
+          invite_reminder_enabled?: boolean
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
           applications_open?: boolean
           id?: boolean
+          invite_reminder_enabled?: boolean
           updated_at?: string
           updated_by?: string | null
         }
@@ -7945,11 +7948,20 @@ export type Database = {
       }
       membership_interest: {
         Row: {
+          application_id: string | null
           applied_at: string | null
           created_at: string
+          declined_at: string | null
+          declined_by: string | null
           email: string
           first_name: string
           id: string
+          invite_email_id: string | null
+          invite_email_status: string | null
+          invite_opened_at: string | null
+          invite_send_count: number
+          invite_sent_at: string | null
+          invite_sent_by: string | null
           invite_token: string | null
           invited_at: string | null
           invited_by: string | null
@@ -7959,17 +7971,29 @@ export type Database = {
           phone: string | null
           referral_code: string | null
           referred_by_member: string | null
+          reminder_due_at: string | null
+          reminder_email_id: string | null
+          reminder_sent_at: string | null
           staff_notes: string | null
           status: string
           updated_at: string
         }
         ComputedFields: never
         Insert: {
+          application_id?: string | null
           applied_at?: string | null
           created_at?: string
+          declined_at?: string | null
+          declined_by?: string | null
           email: string
           first_name: string
           id?: string
+          invite_email_id?: string | null
+          invite_email_status?: string | null
+          invite_opened_at?: string | null
+          invite_send_count?: number
+          invite_sent_at?: string | null
+          invite_sent_by?: string | null
           invite_token?: string | null
           invited_at?: string | null
           invited_by?: string | null
@@ -7979,16 +8003,28 @@ export type Database = {
           phone?: string | null
           referral_code?: string | null
           referred_by_member?: string | null
+          reminder_due_at?: string | null
+          reminder_email_id?: string | null
+          reminder_sent_at?: string | null
           staff_notes?: string | null
           status?: string
           updated_at?: string
         }
         Update: {
+          application_id?: string | null
           applied_at?: string | null
           created_at?: string
+          declined_at?: string | null
+          declined_by?: string | null
           email?: string
           first_name?: string
           id?: string
+          invite_email_id?: string | null
+          invite_email_status?: string | null
+          invite_opened_at?: string | null
+          invite_send_count?: number
+          invite_sent_at?: string | null
+          invite_sent_by?: string | null
           invite_token?: string | null
           invited_at?: string | null
           invited_by?: string | null
@@ -7998,6 +8034,9 @@ export type Database = {
           phone?: string | null
           referral_code?: string | null
           referred_by_member?: string | null
+          reminder_due_at?: string | null
+          reminder_email_id?: string | null
+          reminder_sent_at?: string | null
           staff_notes?: string | null
           status?: string
           updated_at?: string
@@ -19423,6 +19462,10 @@ export type Database = {
       }
       arm_marketing_campaign: {
         Args: { _id: string; _send_at: string }
+        Returns: undefined
+      }
+      arm_membership_invite_reminder: {
+        Args: { _at: string; _id: string }
         Returns: undefined
       }
       arm_planner_reminder_timer: {

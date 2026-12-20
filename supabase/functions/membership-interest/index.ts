@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
 
   const result = await notifyOwner(
     {
-      subject: "New membership interest form",
+      subject: "New membership invitation request",
       text: [
         `Name: ${entry.first_name} ${entry.last_name}`,
         `Email: ${entry.email}`,
@@ -77,7 +77,7 @@ Deno.serve(async (req) => {
         `Referred by: ${entry.referred_by_member ?? "Not given"}`,
         `Note: ${entry.note ?? "None"}`,
         "",
-        "See the full list under Applications > Membership interest.",
+        "See the full list under Membership Invitation Requests in the admin menu.",
       ].join("\n"),
       replyTo: entry.email,
     },

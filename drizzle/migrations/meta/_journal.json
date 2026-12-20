@@ -1919,6 +1919,13 @@
       "when": 1797795663217,
       "tag": "0273_spa_requests_wait_for_staff_assignment",
       "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1797796097709,
+      "tag": "0274_membership_invitation_tracking",
+      "breakpoints": true
     }
   ]
 }

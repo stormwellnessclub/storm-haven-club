@@ -128,10 +128,12 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents';
+  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
   to: string;
   data: Record<string, any>;
 }
+
+import { membershipInvitationCopy } from "../_shared/membershipInvitationCopy.ts";
 
 const BASE_URL = Deno.env.get('APP_BASE_URL') ?? 'https://stormwellnessclub.com';
 
@@ -278,6 +280,38 @@ serve(async (req) => {
     let html = '';
 
     switch (type) {
+      case 'membership_invitation': {
+        // Wording approved by the owner; the link is always the club's own application page.
+        const parsed = z.object({
+          firstName: z.string().trim().min(1).max(80),
+          inviteToken: z.string().uuid(),
+          reminder: z.boolean().optional(),
+        }).safeParse(data);
+        if (!parsed.success) return new Response(JSON.stringify({ error: 'An invitation needs a first name and a private link.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        const invite = membershipInvitationCopy(parsed.data.reminder === true);
+        const firstName = parsed.data.firstName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const link = `https://stormwellnessclub.com/apply?invite=${parsed.data.inviteToken.toLowerCase()}`;
+        subject = invite.subject;
+        data.replyTo = 'admin@stormwellnessclub.com';
+        html = `<div style="${emailStyles.container}">
+          ${getEmailHeader()}
+          <div style="${emailStyles.content}">
+            <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">Dear ${firstName},</p>
+            ${invite.paragraphs.map((p) => `<p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">${p}</p>`).join('')}
+            <p style="text-align:center;margin:30px 0 10px;"><a href="${link}" style="${emailStyles.button}">${invite.button}</a></p>
+          </div>
+          <div style="${emailStyles.footer}">
+            <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club</p>
+            <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
+              This email was sent from a no-reply address. Please send replies to <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a>.<br />
+              <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />
+              18340 Middlebelt Rd, Livonia, MI 48152<br />
+              <a href="${BASE_URL}" style="color:#DEDACE;">stormwellnessclub.com</a>
+            </p>
+          </div>
+        </div>`;
+        break;
+      }
       case 'membership_documents': {
         const parsed = z.object({ body: z.string().min(1).max(20000), replyTo: z.literal('admin@stormwellnessclub.com') }).safeParse(data);
         if (!parsed.success) return new Response(JSON.stringify({ error: 'A document email requires body text and the club reply address.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -3909,7 +3943,7 @@ ${data.plainNote ? '' : `
       'activation_payment_failed',
     ]);
 
-    const senderAddress = type === 'membership_documents'
+    const senderAddress = type === 'membership_documents' || type === 'membership_invitation'
       ? 'Storm Wellness Club <no-reply@stormwellnessclub.com>'
       : type === 'application_submitted'
       ? 'Storm Wellness Club <membership@stormwellnessclub.com>'

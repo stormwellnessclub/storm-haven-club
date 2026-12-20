@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { canApply, cleanInviteToken, membershipInterestSchema } from "./membershipInterest";
+import { canApply, cleanInviteToken, membershipInterestSchema, requestStage } from "./membershipInterest";
 
 describe("membership applications closed", () => {
   it("shows the application only when open or when access was granted", () => {
@@ -18,5 +18,12 @@ describe("membership applications closed", () => {
     expect(membershipInterestSchema.safeParse({ first_name: "", last_name: "B", email: "a@b.co", phone: "313-555-0100" }).success).toBe(false);
     expect(membershipInterestSchema.safeParse({ first_name: "A", last_name: "B", email: "nope", phone: "313-555-0100" }).success).toBe(false);
     expect(membershipInterestSchema.safeParse({ first_name: "A", last_name: "B", email: "a@b.co", phone: "" }).success).toBe(false);
+  });
+  it("shows each request's stage from its status and whether the private link was opened", () => {
+    expect(requestStage({ status: "new" })).toBe("requested");
+    expect(requestStage({ status: "invited", invite_opened_at: null })).toBe("invited");
+    expect(requestStage({ status: "invited", invite_opened_at: "2026-12-20T12:00:00Z" })).toBe("opened");
+    expect(requestStage({ status: "applied", invite_opened_at: "2026-12-20T12:00:00Z" })).toBe("applied");
+    expect(requestStage({ status: "declined" })).toBe("declined");
   });
 });

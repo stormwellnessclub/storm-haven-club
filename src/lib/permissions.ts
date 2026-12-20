@@ -49,6 +49,7 @@ export const PAGE_PERMISSIONS: Record<string, AppRole[]> = {
   '/admin/member-credits': ['super_admin', 'admin', 'manager'],
   '/admin/freeze-requests': ['super_admin', 'admin', 'manager'],
   '/admin/applications': ['super_admin', 'admin', 'manager', 'front_desk'],
+  '/admin/membership-invitations': ['super_admin', 'admin', 'manager'],
   '/admin/appointments': ['super_admin', 'admin', 'manager', 'front_desk', 'spa_staff'],
   '/admin/payments': ['super_admin', 'admin', 'manager', 'front_desk'],
   '/admin/payment-tracking': ['super_admin', 'admin', 'manager'],

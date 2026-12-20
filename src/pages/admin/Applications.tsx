@@ -1,7 +1,7 @@
 import { applicationAnswer } from "@/lib/applicationAnswer";
 import { isSelfReferral } from "@/lib/selfReferral";
 import React, { useState, useEffect, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -73,7 +73,7 @@ import { MarkPaidDialog, ManualPaymentMethod } from "@/components/admin/MarkPaid
 import { PersonalizedLetterModal } from "@/components/admin/PersonalizedLetterModal";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { AbandonedApplicationsTab } from "@/components/admin/AbandonedApplicationsTab";
-import { MembershipInterestTab, useMembershipInterestCount } from "@/components/admin/MembershipInterestTab";
+import { InvitedFromRequest } from "@/components/admin/MembershipInterestTab";
 import { useAbandonedApplicationsCount } from "@/hooks/useAbandonedApplications";
 
 // Normalize membership tier from any format to consistent display name
@@ -215,8 +215,7 @@ export default function Applications() {
   const { isSuperAdmin } = useUserRoles();
   const [searchParams, setSearchParams] = useSearchParams();
   const abandonedCount = useAbandonedApplicationsCount();
-  const interestCount = useMembershipInterestCount();
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState(() => searchParams.get("q") || "");
   const [statusFilter, setStatusFilterState] = useState<string>(
     () => searchParams.get("tab") || "all",
   );
@@ -229,6 +228,12 @@ export default function Applications() {
     else params.set("tab", next);
     setSearchParams(params, { replace: true });
   };
+
+  // Invitation requests moved to their own screen; old links still land there.
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (searchParams.get("tab") === "interest") navigate("/admin/membership-invitations", { replace: true });
+  }, [searchParams, navigate]);
 
   useEffect(() => {
     const tab = searchParams.get("tab") || "all";
@@ -2045,14 +2050,6 @@ export default function Applications() {
             <Button variant={statusFilter === "approved" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("approved")}>Approved</Button>
             <Button variant={statusFilter === "rejected" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("rejected")}>Rejected</Button>
             <Button variant={statusFilter === "cancelled" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("cancelled")}>Cancelled</Button>
-            <Button variant={statusFilter === "interest" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("interest")}>
-              Membership invitations
-              {interestCount > 0 && (
-                <span className="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-medium">
-                  {interestCount}
-                </span>
-              )}
-            </Button>
             <Button variant={statusFilter === "abandoned" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("abandoned")} className="border-destructive/30 text-destructive hover:bg-destructive/10">
               <AlertCircle className="h-3 w-3 mr-1" />
               Abandoned
@@ -2298,16 +2295,7 @@ export default function Applications() {
         </AlertDialog>
 
         {/* Abandoned Applications Tab */}
-        {statusFilter === "interest" ? (
-          <Card>
-            <CardHeader>
-              <CardTitle>Membership Interest</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <MembershipInterestTab />
-            </CardContent>
-          </Card>
-        ) : statusFilter === "abandoned" ? (
+        {statusFilter === "abandoned" ? (
           <Card>
             <CardHeader>
               <CardTitle>Abandoned Applications</CardTitle>
@@ -2915,6 +2903,7 @@ export default function Applications() {
                           )}
                         </p>
                       </div>
+                      <InvitedFromRequest applicationId={selectedApplication.id} />
                       <div>
                         <p className="text-sm text-muted-foreground">Annual Fee ($300)</p>
                         {getAnnualFeeBadge(selectedApplication.annual_fee_status)}
