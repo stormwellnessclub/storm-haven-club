@@ -291,7 +291,7 @@ serve(async (req) => {
           <div style="${emailStyles.footer}">
             <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club<br /><span style="font-size:14px;">Administration</span></p>
             <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
-              For correspondence: <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a><br />
+              This email was sent from a no-reply address. Please send replies to <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a>.<br />
               <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />
               18340 Middlebelt Rd, Livonia, MI 48152<br />
               <a href="${BASE_URL}" style="color:#DEDACE;">stormwellnessclub.com</a>

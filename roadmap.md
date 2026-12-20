@@ -517,3 +517,6 @@
 - [x] Stripe confirmed $250.78 monthly refund and $300.93 annual-fee refund; only actual Stripe fees of $7.00 and $8.34 retained.
 - [x] Itemized Storm-branded receipt delivered to ashleywood60617@gmail.com; original payments, actual retained fees, refund amounts and references verified in the delivered email.
 - [x] Both Stripe subscriptions confirmed cancelled without proration or final charges; Ashley’s membership reads cancelled/canceled. Two processed refund records and one cancellation audit preserve refund, fee, subscription and receipt references; no history deleted.
+
+## Noor no-reply footer note (December 20)
+- [x] Explicit no-reply footer and administrative reply link verified at desktop/phone widths; eleven attachment checks passed. Previous scheduled copy confirmed cancelled; replacement 01a292c4-ad58-7405-8f6c-f2fc99b47611 confirmed scheduled for 9 AM Detroit with unchanged letter/PDF, no-reply sender and administrative Reply-To.
