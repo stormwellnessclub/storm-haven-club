@@ -1,3 +1,4 @@
+import { accountPauseLabel, isAccountPaused } from "@/lib/accountPause";
 import { useState, useEffect } from "react";
 import { FrontDeskShell } from "./FrontDeskShell";
 import { supabase } from "@/integrations/supabase/client";
@@ -92,6 +93,7 @@ export default function FrontDeskMembersPage() {
   };
 
   const blockReason = (m: any) => {
+    if (isAccountPaused(m)) return "Account paused";
     const s = (m.status || "").toLowerCase();
     const ss = (m.subscription_status || "").toLowerCase();
     if (s === "past_due" || ss === "past_due") return "Payment past due";

@@ -161,6 +161,8 @@ export default function MemberDashboard() {
   // Helper to get frozen reason message
   const getFrozenReasonMessage = () => {
     switch (frozenReason) {
+      case "account_paused":
+        return "Account paused";
       case "pending_activation":
         return "Complete your membership activation to unlock all benefits.";
       case "past_due":

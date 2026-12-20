@@ -1,3 +1,4 @@
+import { accountPauseLabel } from "@/lib/accountPause";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -152,7 +153,7 @@ export function useMemberScanner() {
           { duration: 2000 }
         );
       } else {
-        const reason = data.denial_reason || "Access denied";
+        const reason = accountPauseLabel(data.member) || data.denial_reason || "Access denied";
         toast.error(`Access denied: ${reason.replace("_", " ")}`, { duration: 3000 });
       }
     },

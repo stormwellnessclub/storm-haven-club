@@ -1,3 +1,4 @@
+import { accountPauseLabel, isAccountPaused } from "@/lib/accountPause";
 import { useState, useEffect, useRef } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
@@ -428,7 +429,7 @@ export default function Scanner() {
                           <div>
                             <p className="text-xs text-muted-foreground">Status</p>
                             <EffectiveStatusBadge
-                              memberStatus={scanResult.member.status}
+                              memberId={scanResult.member.id} memberStatus={scanResult.member.status}
                               size="sm"
                               showTooltip={false}
                             />
@@ -455,7 +456,7 @@ export default function Scanner() {
                         <XCircle className="h-10 w-10" />
                         <div className="flex-1">
                           <h3 className="text-xl font-semibold">Access Denied</h3>
-                          <p className="text-sm">{getDenialMessage(scanResult.denial_reason)}</p>
+                          <p className="text-sm">{accountPauseLabel(scanResult.member) || getDenialMessage(scanResult.denial_reason)}</p>
                         </div>
                         {/* Member Photo */}
                         {scanResult.member && (
@@ -669,6 +670,7 @@ export default function Scanner() {
                       {/* Override button — only for non-billing, non-terminal, non-frozen denials */}
                       {scanResult.member &&
                         !scanResult.is_billing_block &&
+                        !isAccountPaused(scanResult.member) &&
                         scanResult.denial_reason !== "membership_expired" &&
                         scanResult.denial_reason !== "membership_cancelled" &&
                         scanResult.denial_reason !== "access_revoked" &&

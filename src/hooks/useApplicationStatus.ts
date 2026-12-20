@@ -1,3 +1,4 @@
+import { isAccountPaused } from "@/lib/accountPause";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -116,7 +117,7 @@ export function useApplicationStatus() {
 
       // If member found and linked, check their status
       if (memberData) {
-        if (["active", "frozen", "past_due"].includes(memberData.status)) {
+        if (["active", "frozen", "past_due"].includes(memberData.status) || isAccountPaused(memberData)) {
           return {
             status: "active_member",
             memberData,

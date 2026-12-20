@@ -1,3 +1,4 @@
+import { isAccountPaused } from "@/lib/accountPause";
 import { useMemo } from "react";
 import { useUserMembership } from "./useUserMembership";
 import { usePaymentStatus } from "./usePaymentStatus";
@@ -16,7 +17,7 @@ export interface MemberBenefitsStatus {
   /** Whether any benefits are frozen */
   hasFrozenBenefits: boolean;
   /** Reason for frozen benefits, if applicable */
-  frozenReason: "pending_activation" | "past_due" | "frozen" | "cancelled" | "initiation_fee_unpaid" | "no_subscription" | null;
+  frozenReason: "pending_activation" | "past_due" | "frozen" | "cancelled" | "initiation_fee_unpaid" | "no_subscription" | "account_paused" | null;
   /** Is the membership fully active with all benefits */
   isFullyActive: boolean;
   /** Loading state */
@@ -68,7 +69,9 @@ export function useMemberBenefitsStatus(): MemberBenefitsStatus {
     const isCashBilling = membership.billing_type === 'cash';
     const effectiveHasActiveSubscription = isCashBilling ? true : hasActiveSubscription;
     
-    if (status === "pending_activation") {
+    if (isAccountPaused(membership)) {
+      frozenReason = "account_paused";
+    } else if (status === "pending_activation") {
       frozenReason = "pending_activation";
     } else if (!initiationFeePaidOrSubscribed) {
       // Even if status is "active", freeze if initiation fee not paid

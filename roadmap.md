@@ -492,3 +492,9 @@
 - [x] Staff request reassignment and booking choices show approval/availability; hide assignments from client booking displays and confirmation.
 - [x] Therapist request alerts, 21 focused tests and 2 existing availability tests, simulated staff/client desktop/phone checks, live no-send verification and deployment. No real bookings or messages used.
 - [ ] Arleacia's SMS alerts wait for her phone number; missing treatment approvals wait for staff input.
+
+## Noor account pause (December 20)
+- [x] Pause both Stripe collections as drafts, with no automatic resume, charge or notification; direct retrieval verified both, no open invoices.
+- [x] Save only Noor’s suspended status with an administrative audit record.
+- [x] Show Account paused on her account and staff access displays; live scan guard prevents an override for her paused account.
+- [x] Five focused tests passed; simulated scanner, manual check-in, front desk lookup and member signed-record page checked on desktop/phone. Live status and guard read back, zero emails after pause. Build OK. Contract and historical records preserved.

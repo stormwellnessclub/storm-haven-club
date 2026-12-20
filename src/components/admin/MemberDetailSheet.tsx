@@ -1,3 +1,4 @@
+import { accountPauseLabel } from "@/lib/accountPause";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -944,7 +945,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
                       <p className="font-mono">{member.member_id}</p>
                     </div>
                     <Badge variant="secondary" className={getStatusColor(member.status)}>
-                      {formatStatus(member.status)}
+                      {accountPauseLabel(member) || formatStatus(member.status)}
                     </Badge>
                   </div>
 

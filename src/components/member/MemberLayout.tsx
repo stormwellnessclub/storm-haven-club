@@ -1,3 +1,4 @@
+import { isAccountPaused } from "@/lib/accountPause";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
@@ -125,6 +126,14 @@ export function MemberLayout({ children, title }: MemberLayoutProps) {
 
         {/* Consolidated notification bar */}
         <NotificationBar items={notifications} />
+
+        {isAccountPaused(membership) && (
+          <div className="border-b border-border bg-muted/40 px-4 py-3">
+            <Alert className="mx-auto max-w-7xl border-accent/30 bg-background">
+              <AlertTitle>Account paused</AlertTitle>
+            </Alert>
+          </div>
+        )}
 
         {membership?.status === "frozen" && (
           <div className="border-b border-border bg-muted/40 px-4 py-3">

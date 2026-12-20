@@ -1,3 +1,4 @@
+import { accountPauseLabel } from "@/lib/accountPause";
 import { MothersDayArrivalNote } from "@/components/admin/spa/MothersDayArrivalNote";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -80,7 +81,7 @@ export default function CheckIn() {
   // For member-type selections only
   const memberData = selected?.type === "member" ? selected.data : null;
   const effectiveStatus = memberData
-    ? getEffectiveStatus(memberData.status, billingIssues?.memberIssues?.[memberData.id])
+    ? getEffectiveStatus(memberData.status, billingIssues?.memberIssues?.[memberData.id], memberData.id)
     : null;
 
   // Arrears for the selected member
@@ -145,7 +146,7 @@ export default function CheckIn() {
         setMemberCheckInCount((c) => c + 1);
         refetch();
       } else {
-        const reason = result.denial_reason?.replace(/_/g, " ") || "Access denied";
+        const reason = accountPauseLabel(memberData) || result.denial_reason?.replace(/_/g, " ") || "Access denied";
         toast.error(`Cannot check in: ${reason}`);
       }
     } catch (err: any) {
@@ -235,12 +236,12 @@ export default function CheckIn() {
       // Use backend verdict if available, fall back to client-side
       const backendGranted = memberScanResult ? memberScanResult.access_granted : null;
       const canCheckIn = backendGranted !== null ? backendGranted : (effectiveStatus?.canCheckIn ?? false);
-      const statusDescription = memberScanResult && !memberScanResult.access_granted
+      const statusDescription = accountPauseLabel(memberData) || (memberScanResult && !memberScanResult.access_granted
         ? `Access denied: ${memberScanResult.denial_reason?.replace(/_/g, " ") || "billing issue"}`
-        : effectiveStatus?.description || "";
-      const statusLabel = memberScanResult && !memberScanResult.access_granted
+        : effectiveStatus?.description || "");
+      const statusLabel = accountPauseLabel(memberData) || (memberScanResult && !memberScanResult.access_granted
         ? (memberScanResult.denial_reason?.replace(/_/g, " ") || effectiveStatus?.label || "Denied")
-        : effectiveStatus?.label || "";
+        : effectiveStatus?.label || "");
 
       return (
         <div className="space-y-4">
@@ -262,7 +263,7 @@ export default function CheckIn() {
                 <p className="text-sm text-muted-foreground">{statusDescription}</p>
               </div>
               <EffectiveStatusBadge
-                memberStatus={memberData.status}
+                memberId={memberData.id} memberStatus={memberData.status}
                 billingIssues={billingIssues?.memberIssues?.[memberData.id]}
                 size="lg"
               />
@@ -287,7 +288,7 @@ export default function CheckIn() {
                 <p className="text-xs text-muted-foreground">Membership</p>
                 <p className="font-medium">{memberData.membership_type}</p>
               </div>
-              <EffectiveStatusBadge memberStatus={memberData.status} billingIssues={billingIssues?.memberIssues?.[memberData.id]} size="sm" showTooltip={false} />
+              <EffectiveStatusBadge memberId={memberData.id} memberStatus={memberData.status} billingIssues={billingIssues?.memberIssues?.[memberData.id]} size="sm" showTooltip={false} />
             </div>
             {memberData.membership_end_date && (
               <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
