@@ -8,6 +8,8 @@ import { isValidInternalToken, presentedInternalToken } from "../_shared/interna
 import { withMarketingFooter, marketingHeaders, isSuppressed } from "../_shared/marketingEmail.ts";
 import { renewalReminderCopy, cardExpiringCopy } from "../_shared/renewalEmailCopy.ts";
 import { formatLongDate } from "../_shared/renewalReminders.ts";
+import { attachmentPreview, validatePdfAttachments, validateScheduledSend, sendPdfEmail } from "./pdfAttachments.ts";
+import { z } from "npm:zod@3.25.76";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -126,7 +128,7 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert';
+  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents';
   to: string;
   data: Record<string, any>;
 }
@@ -204,7 +206,7 @@ serve(async (req) => {
   const resend = new Resend(resendApiKey);
 
   try {
-    const { type, to, data, preview }: EmailRequest & { preview?: boolean } = await req.json();
+    const { type, to, data, preview, attachments: inputAttachments, scheduledAt: inputScheduledAt, idempotencyKey }: EmailRequest & { preview?: boolean; attachments?: unknown; scheduledAt?: unknown; idempotencyKey?: unknown } = await req.json();
 
     // Authorize: require service-role key or valid JWT, except for whitelisted public types
     const authz = await authorizeRequest(req, type, to, preview === true);
@@ -214,6 +216,19 @@ serve(async (req) => {
         JSON.stringify({ error: authz.error }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: authz.status }
       );
+    }
+
+    let attachments;
+    let scheduledAt;
+    try {
+      attachments = validatePdfAttachments(inputAttachments, !authz.publicCaller);
+      scheduledAt = validateScheduledSend(inputScheduledAt, idempotencyKey);
+      if (scheduledAt && (authz.publicCaller || type !== 'membership_documents')) throw new Error('Scheduling is supported only for staff membership-document emails.');
+      if (attachments.length && !idempotencyKey) throw new Error('PDF emails require an idempotency key.');
+      if (type === 'membership_documents' && !attachments.length) throw new Error('Membership document emails require a PDF attachment.');
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Invalid attachment request' }),
+        { status: authz.publicCaller ? 403 : 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
     const publicOk = { success: true };
@@ -263,6 +278,15 @@ serve(async (req) => {
     let html = '';
 
     switch (type) {
+      case 'membership_documents': {
+        const parsed = z.object({ body: z.string().min(1).max(20000), replyTo: z.literal('admin@stormwellnessclub.com') }).safeParse(data);
+        if (!parsed.success) return new Response(JSON.stringify({ error: 'A document email requires body text and the club reply address.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        subject = 'Requested Membership Documents';
+        const escaped = parsed.data.body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        html = `<div style="font-family:Georgia,serif;line-height:1.6;white-space:pre-wrap">${escaped}</div>`;
+        break;
+      }
+
       case 'application_submitted':
         subject = 'We received your application — Storm Wellness Club';
         html = `
@@ -3859,7 +3883,7 @@ ${data.plainNote ? '' : `
     // Preview mode: render the email and return it WITHOUT sending anything.
     if (preview === true) {
       return new Response(
-        JSON.stringify({ preview: true, subject, html }),
+        JSON.stringify({ preview: true, subject, html, attachments: attachmentPreview(attachments), ...(scheduledAt ? { scheduledAt } : {}) }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
     }
@@ -3891,7 +3915,12 @@ ${data.plainNote ? '' : `
     if (marketingHdrs) sendPayload.headers = marketingHdrs;
 
 
-    const emailResponse = await resend.emails.send(sendPayload);
+    if (attachments.length) sendPayload.attachments = attachments;
+    if (scheduledAt) sendPayload.scheduled_at = scheduledAt;
+    const emailResponse = attachments.length || scheduledAt
+      ? await sendPdfEmail(sendPayload, resendApiKey, String(idempotencyKey))
+      : await resend.emails.send(sendPayload);
+    if (emailResponse?.error) throw new Error(`Email provider rejected the request: ${JSON.stringify(emailResponse.error)}`);
 
 
     console.log("Email sent successfully:", emailResponse);
@@ -3907,10 +3936,10 @@ ${data.plainNote ? '' : `
         recipient_email: to,
         recipient_name: data?.name || data?.first_name || null,
         subject,
-        status: 'sent',
-        sent_at: new Date().toISOString(),
+        status: scheduledAt ? 'scheduled' : 'sent',
+        sent_at: scheduledAt ? null : new Date().toISOString(),
         trigger_source: 'send-email-function',
-        template_data: data || null,
+        template_data: attachments.length ? { ...data, attachments: attachmentPreview(attachments), provider_email_id: emailResponse.id, scheduled_at: scheduledAt || null } : data || null,
         ...(type === 'approval_letter_personalized' ? {
           application_id: (data as any)?.applicationId || null,
           triggered_by: (data as any)?.triggeredBy || null,
@@ -3923,7 +3952,7 @@ ${data.plainNote ? '' : `
     }
 
     return new Response(
-      JSON.stringify(authz.publicCaller ? publicOk : { success: true, data: emailResponse }),
+      JSON.stringify(authz.publicCaller ? publicOk : { success: true, data: emailResponse, ...(scheduledAt ? { status: 'scheduled', scheduledAt } : {}) }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );
   } catch (error: unknown) {

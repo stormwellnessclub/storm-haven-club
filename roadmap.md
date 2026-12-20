@@ -498,3 +498,10 @@
 - [x] Save only Noor’s suspended status with an administrative audit record.
 - [x] Show Account paused on her account and staff access displays; live scan guard prevents an override for her paused account.
 - [x] Five focused tests passed; simulated scanner, manual check-in, front desk lookup and member signed-record page checked on desktop/phone. Live status and guard read back, zero emails after pause. Build OK. Contract and historical records preserved.
+
+
+## PDF email attachments and Noor’s documents (December 20)
+- [x] Add staff-only private PDF attachments, safe validation, previews, duplicate protection and scheduled-document sending.
+- [x] Eleven isolated tests pass; sender deployed and live no-send checks verify exact copy, attachment metadata, scheduled Detroit time and public rejection. Renamed PDF has the same SHA-256 as the upload.
+- [ ] Owner preview email waits for confirmation of the owner’s recipient inbox and a valid authorized staff session.
+- [ ] Schedule Noor’s email for 9 AM Michigan only after the owner’s copy is accepted; no immediate client test send.
