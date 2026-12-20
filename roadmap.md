@@ -503,5 +503,5 @@
 ## PDF email attachments and Noor’s documents (December 20)
 - [x] Add staff-only private PDF attachments, safe validation, previews, duplicate protection and scheduled-document sending.
 - [x] Eleven isolated tests pass; sender deployed and live no-send checks verify exact copy, attachment metadata, scheduled Detroit time and public rejection. Renamed PDF has the same SHA-256 as the upload.
-- [ ] Owner preview email waits for confirmation of the owner’s recipient inbox and a valid authorized staff session.
-- [ ] Schedule Noor’s email for 9 AM Michigan only after the owner’s copy is accepted; no immediate client test send.
+- [x] Owner copy sent to storm@stormwellnessclub.com; provider reports delivered. Exact reply-to/body verified and downloaded attachment SHA-256 matches the original.
+- [x] Noor email scheduled for December 20, 9 AM America/Detroit (14:00 UTC), provider 01a292a3-bb62-77df-9c4b-cfd744bf31d7. Direct retrieval confirms scheduled status, time, recipient, reply-to, exact body and one renamed PDF; no immediate client test send.
