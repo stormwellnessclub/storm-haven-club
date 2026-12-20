@@ -3,16 +3,14 @@
 ## Goal
 Introduce the uploaded `SWC_Membership_Agreement.pdf` for all new members, preserve earlier agreement records, and require existing members to sign the new agreement at their next annual membership renewal.
 
-## Confirmed findings
-- The uploaded agreement has five pages, electronic acceptance wording, a twelve (12) month commitment, monthly installments toward an annual obligation, restrictions on voluntary early termination, and annual auto-renewal. It has no handwritten signature line.
-- The active membership agreement record currently identifies version 1.0 and `membership-agreement.pdf`.
-- The application currently displays a separate December 20 agreement copy and saves application initials, a typed or drawn signature, and document identifiers.
-- Member portal signing currently records a signed flag and date on the profile, not the agreement version or actual typed/drawn signature.
-- The signature-certificate generator currently selects the active agreement when generating a certificate. That must change so a later document does not appear to be the one previously accepted.
-- Existing commitment calculations account for actual frozen days. Monthly dues and the Annual Club Fee have separate billing dates; neither alone identifies the annual membership term renewal for every member.
+## Verification before implementation
+- Confirm the uploaded PDF’s complete wording, page count, electronic acceptance, annual commitment, monthly installments, voluntary early termination clauses, and renewal terms without changing it.
+- Verify the active agreement record and every application and portal document reference.
+- Inspect saved application initials, signatures, document identifiers, profile signing fields, and certificate generation before mapping historical evidence.
+- Verify annual membership term dates separately from monthly dues and Annual Club Fee dates, including actual freeze extensions.
 
-## Pending owner choice
-At annual renewal, choose whether an unsigned agreement stops facility access while leaving the portal available for signing, or is flagged for the owner to handle without automatic access changes. Neither choice changes Stripe charges automatically. Do not implement a billing hold, cancellation, or new payment rule without explicit approval.
+## Owner decision: unsigned annual renewals
+Existing members must sign the new agreement at annual renewal. If they have not signed by that date, show a clearly visible owner-dashboard alert and flag the missing signature in their records for the owner to handle. Do not automatically stop facility access, change charges, pause billing, or cancel membership because of the missing renewal signature. Keep the member signing notice available until signing is complete. Existing frozen and past-due restrictions remain unchanged.
 
 ## Implementation order
 
@@ -38,7 +36,7 @@ At annual renewal, choose whether an unsigned agreement stops facility access wh
 - If a member’s renewal cannot be determined reliably, flag it for staff verification rather than guess.
 - Show a renewal signing notice in the member portal before renewal, with the new document and saved initials/signature collection.
 - Record acceptance against the member, version, and applicable renewal term. Preserve the old acceptance as history.
-- Apply the owner’s selected unsigned-renewal behavior on the due date. Keep the portal reachable so the member can sign. Keep frozen and past-due restrictions independent; signing never clears those restrictions.
+- On the due date, flag an unsigned renewal in the owner dashboard and member record, with a link to the signing history; clear the outstanding alert once the required acceptance is saved. Do not impose an automatic access or billing block for an unsigned renewal. Keep the portal reachable so the member can sign. Keep frozen and past-due restrictions independent; signing never clears those restrictions.
 - Do not silently replace the member’s historical “signed” record or automatically change Stripe subscriptions, billing dates, payments, or cancellation status.
 
 ### 4. Make records clear for staff and members
@@ -57,7 +55,7 @@ At annual renewal, choose whether an unsigned agreement stops facility access wh
 ### 6. Verify without changing client records or sending client tests
 - Isolated tests: historical records survive, unverified history stays unverified, new applications capture the exact new version, activation refuses missing required acceptance, and repeat signing cannot overwrite history.
 - Test annual renewals separately from monthly dues and Annual Club Fee dates, including frozen members and uncertain historical dates.
-- Test the selected unsigned-renewal behavior and signing recovery without altering frozen/past-due protections or charging anyone.
+- Test that an unsigned renewal produces an owner alert without changing facility access, membership status, or charges; signing clears the alert while preserving history and frozen/past-due protections.
 - Test authorization, concurrent signing, application-to-member linking, and certificates using the accepted version after a later agreement is introduced.
 - Check the invited application, member signing screen, and staff history on desktop and phone using isolated fixtures. No production client submissions, charges, or reminder messages as tests.
 
