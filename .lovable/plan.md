@@ -13,9 +13,11 @@ One folder in your Files, downloadable as a single zip:
    - The six acknowledgments she ticked, in the exact wording shown on the application the day she applied
    - Every email on file to her (type, subject, date and time, delivery status)
    - Text-message consent entries
-   - A plain "what the record does and does not hold" section: signatures are saved as date and time only (no typed name, drawn signature or internet address); the membership agreement was signed 2 hours 18 minutes after activation; no step-by-step application status history; the application was last edited Dec 3, 2026 with no note of what changed
+   - Sent to you separately in the private note, not in this PDF — what the record does and does not hold: signatures are saved as date and time only (no typed name, drawn signature or internet address); the membership agreement was signed 2 hours 18 minutes after activation; no step-by-step application status history; the application was last edited Dec 3, 2026 with no note of what changed
 2. **Membership Agreement, version 1.0 (original PDF, 4 pages)** — the unchanged source file, with a note of the date it was last changed (January 19, 2026)
 3. **Liability Waiver, version 1.0 (original PDF, 2 pages)** — the unchanged source file, last changed February 9, 2026
+
+Separately, for you only (not in the folder or zip): **Private note — points to raise with your attorneys**, a short document listing the weak points above.
 
 ## What I will not do
 - No cancellation of her membership or billing now; that waits for your word after the attorneys' letter
@@ -29,8 +31,8 @@ One folder in your Files, downloadable as a single zip:
 ## Added for the attorneys
 - Her visit history (check-ins), bookings and any staff notes or support messages on file, listed by date, so they can see how she has used the club
 - Each payment confirmed directly against Stripe, read-only, with the receipt references
-- The record's weak points stated plainly rather than left out, so the attorneys are not surprised later
-- I am not a lawyer: the file states what is recorded and nothing about what it means legally; which parts go to Noor is the attorneys' decision
+- The record's weak points are sent to you separately, in a private note for you only, and are kept out of the record file
+- I am not a lawyer: the file states what is recorded; anything about what it could mean is sent to you separately in that same private note, not in the file; which parts go to Noor is the attorneys' decision
 
 ## Later, only when you say
 - Cancel her membership (after you cancel in Stripe or ask me to), recorded the usual way
