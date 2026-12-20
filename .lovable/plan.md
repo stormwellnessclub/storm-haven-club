@@ -12,11 +12,11 @@ Pause automatic collection of both Noor’s monthly dues and annual fee until th
 ## Leave unchanged
 - Membership status, access, commitment dates and booking privileges
 - Subscription prices and billing dates
-- Application, agreements, waivers, payment history and all other existing records
+- Application, agreements, waivers and payment history; no manual edits to membership records. The existing Stripe webhook may synchronize subscription status, next billing dates and update timestamps.
 - Existing invoices and debts
 - Website code and scheduled jobs
 
-No emails or texts will be sent. This is a billing-collection hold, not a membership freeze or cancellation. The downloadable contractual record and separate private attorney note remain separate, unapproved work; they are not included in this billing request.
+No pause-notification emails or texts will be sent. The website’s pause action and subscription-update handler do not send a pause notification. Unrelated previously scheduled communications are outside this request. This is a billing-collection hold, not a membership freeze or cancellation. The downloadable contractual record and separate private attorney note remain separate, unapproved work; they are not included in this billing request.
 
 ## Technical details
 - Use Stripe subscription updates with `pause_collection: { behavior: "keep_as_draft" }`, no `resumes_at`.
