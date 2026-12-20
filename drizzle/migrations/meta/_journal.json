@@ -1912,6 +1912,13 @@
       "when": 1797758877966,
       "tag": "0272_membership_interest_and_application_closure",
       "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1797795663217,
+      "tag": "0273_spa_requests_wait_for_staff_assignment",
+      "breakpoints": true
     }
   ]
 }

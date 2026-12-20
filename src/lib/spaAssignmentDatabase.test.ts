@@ -9,6 +9,7 @@ beforeAll(async () => {
   db = new PGlite();
   await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth;
     create type app_role as enum ('super_admin','admin','manager','spa_staff','front_desk');
+    create function auth.role() returns text language sql as $$select 'authenticated'::text$$;
     create function auth.uid() returns uuid language sql as $$select '${id(10)}'::uuid$$;
     create function has_any_role(uuid,app_role[]) returns boolean language sql as $$select coalesce(current_setting('test.staff',true),'false')='true'$$;
     create table spa_therapists(id uuid primary key,full_name text,is_active boolean);
@@ -24,7 +25,7 @@ beforeAll(async () => {
     insert into spa_services values ('${service}','Facial — 60',true,60,15);`);
   const conflict = readFileSync('drizzle/migrations/0133_spa_therapist_time_blocks.sql','utf8');
   await db.exec(conflict.slice(conflict.indexOf('CREATE OR REPLACE FUNCTION public.check_spa_appointment_conflict')));
-  for (const file of ['0268_spa_therapist_request_assignment','0269_spa_online_assignment_choice','0270_spa_assignment_alternate_rooms']) await db.exec(readFileSync(`drizzle/migrations/${file}.sql`,'utf8'));
+  for (const file of ['0268_spa_therapist_request_assignment','0269_spa_online_assignment_choice','0270_spa_assignment_alternate_rooms','0273_spa_requests_wait_for_staff_assignment']) await db.exec(readFileSync(`drizzle/migrations/${file}.sql`,'utf8'));
 },30000);
 beforeEach(async () => {
   await db.exec(`truncate spa_appointments,spa_therapist_blocks,spa_service_requests,spa_service_availability,spa_therapist_services,test_alerts;
@@ -40,17 +41,18 @@ const request = async (time:string|null='12:00') => {
   await db.query('insert into spa_service_requests(id,service_name,requested_date,requested_time,assigned_therapist_id) values ($1,\'Facial — 60\',\'2026-12-20\',$2,$3)',[id(20),time,second]);
   return (await db.query<{ assigned_therapist_id:string|null }>('select assigned_therapist_id from spa_service_requests')).rows[0].assigned_therapist_id;
 };
-it('assigns an approved available therapist and ignores a public caller forging the assignment',async () => {
-  expect(await request()).toBe(first);
+it('keeps new requests unassigned even with an available therapist or a forged selection',async () => {
+  expect(await request()).toBeNull();
+  expect((await db.query('select * from test_alerts')).rows).toEqual([]);
   expect(await pick()).toBe(window1);
 });
 it('chooses the lighter day when both approved therapists are available',async () => {
   await db.exec(`insert into spa_appointments values ('${id(30)}','${first}','${room1}','2026-12-20','15:00',60,15,'confirmed')`);
-  expect(await pick()).toBe(window2); expect(await request()).toBe(second);
+  expect(await pick()).toBe(window2); expect(await request()).toBeNull();
 });
 it('never assigns an unapproved therapist',async () => {
   await db.exec(`delete from spa_therapist_services where therapist_id='${first}'`);
-  expect(await pick()).toBe(window2); expect(await request()).toBe(second);
+  expect(await pick()).toBe(window2); expect(await request()).toBeNull();
 });
 it('respects time-off blocks and existing bookings including cleanup',async () => {
   await db.exec(`insert into spa_therapist_blocks values ('${id(31)}','${first}','2026-12-20','11:00','14:00');
@@ -91,4 +93,11 @@ it('rejects client access to staff identity and qualification details',async () 
   await db.exec('set role anon');
   await expect(db.query('select * from spa_assignment_candidates($1,\'2026-12-20\',\'12:00\')',[service])).rejects.toThrow('permission denied');
   await db.exec('reset role');
+});
+
+it('requires staff before a request assignment can trigger a therapist text',async () => {
+  await request();
+  await db.exec("select set_config('test.staff','false',false)");
+  await expect(db.exec(`update spa_service_requests set assigned_therapist_id='${second}'`)).rejects.toThrow('Staff access required');
+  expect((await db.query('select * from test_alerts')).rows).toEqual([]);
 });
