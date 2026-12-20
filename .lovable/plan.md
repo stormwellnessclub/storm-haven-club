@@ -1,47 +1,25 @@
-# Noor Abdelhak — attorney-ready contract record
+# Pause Noor Abdelhak’s billing
 
-## Purpose
-A complete, factual file you can hand to your attorneys before they draft their letter, and before any cancellation. It is prepared for you and your attorneys, not sent to Noor.
+## Requested outcome
+Pause automatic collection of both Noor’s monthly dues and annual fee until the owner explicitly asks to resume. Keep new bills as drafts for later review, without forgiving them. Do not cancel her contract or change her facility access.
 
-## What you will get
-One folder in your Files, downloadable as a single zip:
+## Steps
+1. Reconfirm Noor’s linked monthly-dues and annual-fee subscriptions directly in Stripe, including any existing pause, pending cancellation, scheduled changes and unpaid invoices.
+2. Set payment collection on those two subscriptions to `keep_as_draft`, with no automatic resume date. Make no charge, refund or cancellation.
+3. Read both subscriptions back directly from Stripe to verify the saved pause. Check existing unpaid invoices separately: pausing collection does not stop retries on bills created before the pause. If any are present, report them without voiding or forgiving them; do not claim all collection has stopped until those are addressed.
+4. Report what is paused, what remains for review, and whether any previously created invoice can still collect payment.
 
-1. **Noor Abdelhak — Membership Record (PDF)**
-   - Member details (ID STM-000234, Silver monthly, start date, card ending only)
-   - Full timeline in Michigan time: account created, liability waiver signed, card saved, application submitted, approval, annual fee payment, activation email, first dues, activation, membership agreement signed, later dues payments
-   - Every application answer, in full
-   - The six acknowledgments she ticked, in the exact wording shown on the application the day she applied
-   - Every email on file to her (type, subject, date and time, delivery status)
-   - Text-message consent entries
-   - Sent to you separately in the private note, not in this PDF — what the record does and does not hold: signatures are saved as date and time only (no typed name, drawn signature or internet address); the membership agreement was signed 2 hours 18 minutes after activation; no step-by-step application status history; the application was last edited Dec 3, 2026 with no note of what changed
-2. **Membership Agreement, version 1.0 (original PDF, 4 pages)** — the unchanged source file, with a note of the date it was last changed (January 19, 2026)
-3. **Liability Waiver, version 1.0 (original PDF, 2 pages)** — the unchanged source file, last changed February 9, 2026
+## Leave unchanged
+- Membership status, access, commitment dates and booking privileges
+- Subscription prices and billing dates
+- Application, agreements, waivers, payment history and all other existing records
+- Existing invoices and debts
+- Website code and scheduled jobs
 
-Separately, for you only (not in the folder or zip): **Private note — points to raise with your attorneys**, a short document listing the weak points above.
-
-## What I will not do
-- No cancellation of her membership or billing now; that waits for your word after the attorneys' letter
-- No edits to any of her records, so everything stays exactly as it was when the dispute began
-- No changes to Noor's membership, billing, application, or any other record
-- No changes to the website or the agreement documents
-- No messages sent to anyone
-- Nothing invented: anything not recorded is shown as "Not recorded"
-- Full card number and other payment secrets are never included
-
-## Added for the attorneys
-- Her visit history (check-ins), bookings and any staff notes or support messages on file, listed by date, so they can see how she has used the club
-- Each payment confirmed directly against Stripe, read-only, with the receipt references
-- The record's weak points are sent to you separately, in a private note for you only, and are kept out of the record file
-- I am not a lawyer: the file states what is recorded; anything about what it could mean is sent to you separately in that same private note, not in the file; which parts go to Noor is the attorneys' decision
-
-## Later, only when you say
-- Cancel her membership (after you cancel in Stripe or ask me to), recorded the usual way
-
-## Not included
-- Any opinion on safety, reviews or her claims
+No emails or texts will be sent. This is a billing-collection hold, not a membership freeze or cancellation. The downloadable contractual record and separate private attorney note remain separate, unapproved work; their draft is preserved.
 
 ## Technical details
-- Read-only database queries for `membership_applications`, `members`, `profiles`, `email_audit_log`, `payment_attempts`, `card_setup_attempts`, `admin_action_log`, `sms_consent_log`, `agreements`, `check_ins`, `class_bookings`, `member_notes`, `email_conversations`/`email_messages`; Stripe via read-only GET calls only.
-- Source PDFs copied unmodified from `src/assets/agreements/membership-agreement.pdf` and `liability-waiver.pdf`; git history (`55621e7f`, `eee68c14`) cited for last-changed dates; SHA-256 of each file printed in the record.
-- Acknowledgment wording taken from `src/pages/Apply.tsx` at commit `86e28caf` (the last change before her submission).
-- Record PDF generated with a script outside the project and saved under `/mnt/documents/noor-abdelhak-record/`, plus a zip; pages rendered and checked before delivery.
+- Use Stripe subscription updates with `pause_collection: { behavior: "keep_as_draft" }`, no `resumes_at`.
+- Read the exact update operation and parameter documentation before submitting it.
+- Target only the verified subscriptions linked to Noor Abdelhak, member STM-000234.
+- Preserve the original Stripe subscription state in the execution evidence and verify the new state with direct retrieval, not search.
