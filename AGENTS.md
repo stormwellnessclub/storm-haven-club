@@ -60,3 +60,4 @@
 - Dues and annual-fee receipts go out once per invoice (`sendInvoiceReceiptOnce`); $0 bills from a billing-date change grant no credits and send no receipt. Why: Stripe sends two paid events per payment.
 - Every refund is copied to payment records by `_shared/refundSync.ts` (webhook, admin refunds, nightly check); it never reopens a month as owed. Why: refunds made in Stripe or on the spa screens were invisible.
 - Changing a dues billing date never moves the annual fee unless staff tick it. Why: it would charge the yearly fee early.
+- /apply shows the application only when `membership_application_access` says open or the visitor holds a granted `?invite=` code from `membership_interest`; otherwise the interest form (`membership-interest` function). A trigger on `membership_applications` enforces the same rule for website inserts; staff and server inserts pass. Why: closing applications must hold even for old pages and direct requests.

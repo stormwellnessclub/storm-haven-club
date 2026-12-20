@@ -7758,6 +7758,28 @@ export type Database = {
         }
         Relationships: []
       }
+      membership_application_settings: {
+        Row: {
+          applications_open: boolean
+          id: boolean
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          applications_open?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          applications_open?: boolean
+          id?: boolean
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       membership_applications: {
         Row: {
           ack_card_on_file: boolean
@@ -7782,6 +7804,7 @@ export type Database = {
           gender: string
           holistic_wellness: string | null
           id: string
+          interest_invite_token: string | null
           last_name: string
           liability_waiver_signed: boolean | null
           lifestyle_integration: string | null
@@ -7835,6 +7858,7 @@ export type Database = {
           gender: string
           holistic_wellness?: string | null
           id?: string
+          interest_invite_token?: string | null
           last_name: string
           liability_waiver_signed?: boolean | null
           lifestyle_integration?: string | null
@@ -7887,6 +7911,7 @@ export type Database = {
           gender?: string
           holistic_wellness?: string | null
           id?: string
+          interest_invite_token?: string | null
           last_name?: string
           liability_waiver_signed?: boolean | null
           lifestyle_integration?: string | null
@@ -7915,6 +7940,67 @@ export type Database = {
           user_id?: string | null
           wellness_goals?: string[]
           zip_code?: string
+        }
+        Relationships: []
+      }
+      membership_interest: {
+        Row: {
+          applied_at: string | null
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          invite_token: string | null
+          invited_at: string | null
+          invited_by: string | null
+          last_name: string
+          membership_tier: string | null
+          note: string | null
+          phone: string | null
+          referral_code: string | null
+          referred_by_member: string | null
+          staff_notes: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string | null
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          invite_token?: string | null
+          invited_at?: string | null
+          invited_by?: string | null
+          last_name: string
+          membership_tier?: string | null
+          note?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referred_by_member?: string | null
+          staff_notes?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          applied_at?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          invite_token?: string | null
+          invited_at?: string | null
+          invited_by?: string | null
+          last_name?: string
+          membership_tier?: string | null
+          note?: string | null
+          phone?: string | null
+          referral_code?: string | null
+          referred_by_member?: string | null
+          staff_notes?: string | null
+          status?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -20741,6 +20827,10 @@ export type Database = {
           >
         }
         Returns: boolean
+      }
+      membership_application_access: {
+        Args: { p_invite?: string }
+        Returns: Json
       }
       move_class_booking: {
         Args: { p_booking_id: string; p_target_session_id: string }

@@ -1905,6 +1905,13 @@
       "when": 1797752888914,
       "tag": "0271_respect_noor_account_pause_on_scan",
       "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1797758877966,
+      "tag": "0272_membership_interest_and_application_closure",
+      "breakpoints": true
     }
   ]
 }

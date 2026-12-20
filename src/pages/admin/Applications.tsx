@@ -73,6 +73,7 @@ import { MarkPaidDialog, ManualPaymentMethod } from "@/components/admin/MarkPaid
 import { PersonalizedLetterModal } from "@/components/admin/PersonalizedLetterModal";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { AbandonedApplicationsTab } from "@/components/admin/AbandonedApplicationsTab";
+import { MembershipInterestTab, useMembershipInterestCount } from "@/components/admin/MembershipInterestTab";
 import { useAbandonedApplicationsCount } from "@/hooks/useAbandonedApplications";
 
 // Normalize membership tier from any format to consistent display name
@@ -214,6 +215,7 @@ export default function Applications() {
   const { isSuperAdmin } = useUserRoles();
   const [searchParams, setSearchParams] = useSearchParams();
   const abandonedCount = useAbandonedApplicationsCount();
+  const interestCount = useMembershipInterestCount();
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilterState] = useState<string>(
     () => searchParams.get("tab") || "all",
@@ -1664,7 +1666,7 @@ export default function Applications() {
     const matchesStatus =
       statusFilter === "all"
         ? app.status !== "pending_payment"
-        : statusFilter === "abandoned"
+        : statusFilter === "abandoned" || statusFilter === "interest"
           ? false
           : statusFilter === "card_declined"
             ? app.status === "approved" && cardDeclineHistoryByApp.has(app.id)
@@ -2043,6 +2045,14 @@ export default function Applications() {
             <Button variant={statusFilter === "approved" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("approved")}>Approved</Button>
             <Button variant={statusFilter === "rejected" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("rejected")}>Rejected</Button>
             <Button variant={statusFilter === "cancelled" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("cancelled")}>Cancelled</Button>
+            <Button variant={statusFilter === "interest" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("interest")}>
+              Membership interest
+              {interestCount > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center h-4 min-w-4 px-1 rounded-full bg-primary text-primary-foreground text-[10px] font-medium">
+                  {interestCount}
+                </span>
+              )}
+            </Button>
             <Button variant={statusFilter === "abandoned" ? "default" : "outline"} size="sm" onClick={() => setStatusFilter("abandoned")} className="border-destructive/30 text-destructive hover:bg-destructive/10">
               <AlertCircle className="h-3 w-3 mr-1" />
               Abandoned
@@ -2288,7 +2298,16 @@ export default function Applications() {
         </AlertDialog>
 
         {/* Abandoned Applications Tab */}
-        {statusFilter === "abandoned" ? (
+        {statusFilter === "interest" ? (
+          <Card>
+            <CardHeader>
+              <CardTitle>Membership Interest</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <MembershipInterestTab />
+            </CardContent>
+          </Card>
+        ) : statusFilter === "abandoned" ? (
           <Card>
             <CardHeader>
               <CardTitle>Abandoned Applications</CardTitle>

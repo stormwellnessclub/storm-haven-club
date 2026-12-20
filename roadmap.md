@@ -520,3 +520,7 @@
 
 ## Noor no-reply footer note (December 20)
 - [x] Explicit no-reply footer and administrative reply link verified at desktop/phone widths; eleven attachment checks passed. Previous scheduled copy confirmed cancelled; replacement 01a292c4-ad58-7405-8f6c-f2fc99b47611 confirmed scheduled for 9 AM Detroit with unchanged letter/PDF, no-reply sender and administrative Reply-To.
+
+## Membership applications closed (December 20)
+- [x] /apply shows closed banner + membership interest form; applications refused in the database while closed; private access link opens the application; interest list, Grant access and open/closed switch under Applications → Membership interest. Form, privacy and link checked; owner notification sent on test; test entry removed.
+- [ ] Owner to approve closed-page wording and form questions (question cards open); staff list screen not yet checked signed in; "Apply" buttons across the site still say Apply (wording unchanged, awaiting owner).

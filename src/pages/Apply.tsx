@@ -33,6 +33,9 @@ import { trackMetaEvent } from "@/lib/metaPixel";
 
 
 import gymArea2 from "@/assets/gym-area-2.jpg";
+import { useQuery } from "@tanstack/react-query";
+import { MembershipInterestPage } from "@/components/membership/MembershipInterestPage";
+import { canApply, cleanInviteToken } from "@/lib/membershipInterest";
 
 // Draft persistence for form data across redirects
 const DRAFT_STORAGE_KEY = "storm_apply_draft_v2";
@@ -573,7 +576,7 @@ function ApplicantPaymentFormInner({
   );
 }
 
-export default function Apply() {
+function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentStepId, setCurrentStepId] = useState("personal");
@@ -820,6 +823,8 @@ export default function Apply() {
         ack_card_on_file: formData.ackCardOnFile,
         ack_final_readiness: formData.ackFinalReadiness,
         status: "pending",
+        // Private access link granted from the membership interest list.
+        ...(inviteToken ? { interest_invite_token: inviteToken } : {}),
       };
 
       // Breadcrumb BEFORE the insert so a failed submit is provable afterwards.
@@ -1546,4 +1551,47 @@ export default function Apply() {
       </section>
     </Layout>
   );
+}
+
+const INVITE_STORAGE_KEY = "storm_membership_invite";
+
+/**
+ * /apply: the application shows only while applications are open, or to someone
+ * staff granted access from the membership interest list (private ?invite= link).
+ * Everyone else gets the membership interest form. The database enforces the same rule.
+ */
+export default function Apply() {
+  const [searchParams] = useSearchParams();
+  const [inviteToken, setInviteToken] = useState<string | null>(() => cleanInviteToken(searchParams.get("invite")));
+
+  // Keep the access link for this visit so a reload doesn't lose it.
+  useEffect(() => {
+    try {
+      if (inviteToken) sessionStorage.setItem(INVITE_STORAGE_KEY, inviteToken);
+      else setInviteToken(cleanInviteToken(sessionStorage.getItem(INVITE_STORAGE_KEY)));
+    } catch (e) { /* storage unavailable */ }
+  }, [inviteToken]);
+
+  const { data: access, isLoading } = useQuery({
+    queryKey: ["membership-application-access", inviteToken],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("membership_application_access", { p_invite: inviteToken });
+      if (error) throw error;
+      return data as { open: boolean; invited: boolean };
+    },
+    staleTime: 60_000,
+  });
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <SEOHead title="Membership" description="Storm Wellness Club membership in Livonia, MI." path="/apply" />
+        <section className="pt-40 pb-32 flex justify-center" aria-busy="true">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </section>
+      </Layout>
+    );
+  }
+  if (!canApply(access)) return <MembershipInterestPage />;
+  return <ApplicationForm inviteToken={access?.invited ? inviteToken : null} />;
 }
