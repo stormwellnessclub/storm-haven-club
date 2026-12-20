@@ -505,3 +505,7 @@
 - [x] Eleven isolated tests pass; sender deployed and live no-send checks verify exact copy, attachment metadata, scheduled Detroit time and public rejection. Renamed PDF has the same SHA-256 as the upload.
 - [x] Owner copy sent to storm@stormwellnessclub.com; provider reports delivered. Exact reply-to/body verified and downloaded attachment SHA-256 matches the original.
 - [x] Noor email scheduled for December 20, 9 AM America/Detroit (14:00 UTC), provider 01a292a3-bb62-77df-9c4b-cfd744bf31d7. Direct retrieval confirms scheduled status, time, recipient, reply-to, exact body and one renamed PDF; no immediate client test send.
+
+## Noor email branding (December 20)
+- [x] Add Storm branding, no-reply sender, visible administrative reply banner, signature and verified contact links; preserve letter/PDF. Deployed preview and desktop/phone appearance verified; eleven attachment tests pass.
+- [x] Original provider email confirmed canceled and its audit preserved as cancelled. Replacement 01a292ab-4b07-744d-88d2-80af64f3c48b verified scheduled for 9 AM Detroit, from no-reply@stormwellnessclub.com, Reply-To admin@stormwellnessclub.com, identical letter/PDF. Updated owner copy delivered.

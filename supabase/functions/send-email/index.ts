@@ -283,7 +283,26 @@ serve(async (req) => {
         if (!parsed.success) return new Response(JSON.stringify({ error: 'A document email requires body text and the club reply address.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
         subject = 'Requested Membership Documents';
         const escaped = parsed.data.body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-        html = `<div style="font-family:Georgia,serif;line-height:1.6;white-space:pre-wrap">${escaped}</div>`;
+        html = `<div style="${emailStyles.container}">
+          ${getEmailHeader()}
+          <div style="background:#F0DFC4;padding:16px 30px;border:1px solid #C1B19C;font-family:Arial,sans-serif;font-size:14px;line-height:1.6;color:#1C170F;">
+            <strong>For replies and questions</strong><br />
+            Reply to this email or write to <a href="mailto:admin@stormwellnessclub.com" style="color:#1C170F;">admin@stormwellnessclub.com</a>.
+            This message was sent from a no-reply address; replies are directed to our administrative team.
+          </div>
+          <div style="${emailStyles.content}">
+            <div style="font-size:16px;line-height:1.8;color:#1C170F;white-space:pre-wrap;">${escaped}</div>
+          </div>
+          <div style="${emailStyles.footer}">
+            <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club<br /><span style="font-size:14px;">Administration</span></p>
+            <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
+              <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a><br />
+              <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />
+              18340 Middlebelt Rd, Livonia, MI 48152<br />
+              <a href="${BASE_URL}" style="color:#DEDACE;">stormwellnessclub.com</a>
+            </p>
+          </div>
+        </div>`;
         break;
       }
 
@@ -3895,7 +3914,9 @@ ${data.plainNote ? '' : `
       'activation_payment_failed',
     ]);
 
-    const senderAddress = type === 'application_submitted'
+    const senderAddress = type === 'membership_documents'
+      ? 'Storm Wellness Club <no-reply@stormwellnessclub.com>'
+      : type === 'application_submitted'
       ? 'Storm Wellness Club <membership@stormwellnessclub.com>'
       : billingSenderTypes.has(type)
         ? 'Storm Wellness Club Billing <billing@stormwellnessclub.com>'
