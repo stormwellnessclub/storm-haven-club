@@ -6,9 +6,11 @@
 - Each request is saved in Applications → Membership invitations with name, contact, tier, referral, note and a status: Interested, Access granted, Applied.
 - Granting access only copies the private link for you to send yourself. Nothing is emailed, and nothing records whether the person opened the link or started the application.
 - Each link works for one person and stops working once they submit their application.
+- Requests currently sit as a tab inside the Applications screen, next to submitted applications. That is the part you found confusing.
 
 ## What will change
 
+0. **A separate screen for requests.** Invitation requests move out of the Applications screen into their own screen, **Membership Invitation Requests**, with its own entry in the left menu under Membership Management and a count of new requests beside it. The Applications screen goes back to showing only submitted applications. No requests are lost in the move. Everything below happens on the new screen.
 1. **Send the invitation by email.** Each person on the list gets a "Send invitation" button. It grants access and emails them a Storm-branded invitation with a button to their private application link. The existing "Copy link" stays for when you prefer to text or send it yourself.
 2. **Track each invitation.** The list will show, per person:
    - when the invitation was sent and by whom
@@ -51,6 +53,7 @@ Reminder email (after 5 days, once)
 - New staff-only edge function action (admin, super_admin, manager) that grants access, renders the invitation with the shared brand renderer, sends through the existing `send-email` path to the address on the request only, and logs to `email_audit_log`. Transactional, so no marketing unsubscribe; sender `no-reply@`, reply-to `admin@`.
 - Reminder: a self-removing one-time timer armed at send time, with a vault-held token; it re-checks status, token and the on/off setting before sending, and sends at most once.
 - `MembershipInterestTab.tsx`: Send invitation, Resend, Copy link, Remove access, Not invited, status filter, tracking columns, staff notes, follow-up switch.
+- New page `src/pages/admin/MembershipInvitationRequests.tsx` at `/admin/membership-invitations` (route in `App.tsx`, same roles as `/admin/applications` in `permissions.ts`, sidebar item with new-request badge in `AdminSidebar.tsx`), rendering the existing list component. Remove the tab and its badge from `Applications.tsx`; an old `?tab=` link for it redirects to the new page.
 - `Applications.tsx`: show the linked request on the application detail.
 - Tests: status and gate rules in `membershipInterest.test.ts` (invite opens the form, removed or used link does not, reminder skipped once applied).
 
