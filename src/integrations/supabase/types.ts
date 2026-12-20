@@ -7790,6 +7790,7 @@ export type Database = {
           ack_initiation_fee: boolean
           address: string
           annual_fee_status: string
+          application_signing: Json | null
           auth_acknowledgment: boolean
           card_brand: string | null
           card_exp_month: number | null
@@ -7844,6 +7845,7 @@ export type Database = {
           ack_initiation_fee?: boolean
           address: string
           annual_fee_status?: string
+          application_signing?: Json | null
           auth_acknowledgment?: boolean
           card_brand?: string | null
           card_exp_month?: number | null
@@ -7897,6 +7899,7 @@ export type Database = {
           ack_initiation_fee?: boolean
           address?: string
           annual_fee_status?: string
+          application_signing?: Json | null
           auth_acknowledgment?: boolean
           card_brand?: string | null
           card_exp_month?: number | null

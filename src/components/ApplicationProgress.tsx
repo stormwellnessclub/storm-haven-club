@@ -1,3 +1,4 @@
+import { signingComplete, type ApplicationSigning } from "@/lib/applicationSigning";
 import { Check, Lock, User, Target, History, Heart, Sparkles, FileText } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -161,6 +162,7 @@ export function getStepCompletion(
     holisticWellness: string;
     referredByMember: string;
     foundingMember: string;
+    applicationSigning?: ApplicationSigning;
     ackOneYearCommitment: boolean;
     ackInitiationFee: boolean;
     ackMembershipAgreement: boolean;
@@ -217,7 +219,8 @@ export function getStepCompletion(
           formData.ackMembershipAgreement &&
           formData.ackLiabilityWaiver &&
           formData.ackCardOnFile &&
-          formData.ackFinalReadiness
+          formData.ackFinalReadiness &&
+          signingComplete(formData.applicationSigning)
         );
         break;
     }

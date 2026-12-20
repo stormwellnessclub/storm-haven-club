@@ -1,3 +1,5 @@
+import membershipAgreementCurrent from "@/assets/agreements/membership-agreement-2026-12-20.asset.json";
+import liabilityWaiverCurrent from "@/assets/agreements/liability-waiver-2026-12-20.asset.json";
 // Centralized PDF asset imports — Vite resolves these to hashed URLs
 // that bypass React Router and are served correctly in dev + production.
 
@@ -18,7 +20,10 @@ import otherPrivateEventForm from "@/assets/agreements/other-private-event-form.
 
 const pdfMap: Record<string, string> = {
   'liability-waiver.pdf': liabilityWaiver,
+  'liability-waiver-2026-12-20.pdf': liabilityWaiverCurrent.url,
   'membership-agreement.pdf': membershipAgreement,
+  'membership-agreement-2026-12-20.pdf': membershipAgreementCurrent.url,
+  'membership-agreement-original.pdf': membershipAgreement,
   'kids-care-agreement.pdf': kidsCareAgreement,
   'kids-care-agreement-parent-consent-form.pdf': kidsCareParentConsent,
   'guest-pass-agreement-general.pdf': guestPassGeneral,

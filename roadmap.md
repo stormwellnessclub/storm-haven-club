@@ -532,3 +532,7 @@
 - [x] Test invitation sent only to storm@stormwellnessclub.com: delivered, link opened the application and the open was recorded, reminder timer armed for 5 days, removing access cancelled the timer and locked the link; made-up link stays locked. Test request removed. Seven rule checks pass; build OK.
 - [ ] Not checked: the new staff screen while signed in as staff; an invited person submitting a full application (link-back to the request).
 - [ ] Follow-up reminder is off; waits on the owner approving its wording.
+
+## Membership application initials, signatures and explicit term (December 20)
+- [x] Require and save all six initials plus typed/drawn signatures with server signing date and accepted document versions; staff details display the signature and initials; resubmission preserves previous signatures. Fifteen isolated tests pass; historical applications unchanged.
+- [x] Revised application agreement states one year (12 months), no early termination option; handwritten signature line replaced by electronic signing; original documents preserved. PDF term and signing pages visually inspected; initial paragraph fit corrected. Desktop/402px phone signing and draw/clear checked with isolated access responses; no client submissions or messages. Build OK. Staff saved-signature screen not exercised live because no staff session was used.

@@ -1,3 +1,6 @@
+import { formatInTimeZone } from "date-fns-tz";
+import { resolvePdfUrl } from "@/lib/pdfAssets";
+import type { ApplicationSigning } from "@/lib/applicationSigning";
 import { applicationAnswer } from "@/lib/applicationAnswer";
 import { isSelfReferral } from "@/lib/selfReferral";
 import React, { useState, useEffect, useMemo } from "react";
@@ -126,6 +129,7 @@ type Application = {
   other_motivation: string | null;
   other_services: string | null;
   previous_member: string | null;
+  application_signing?: ApplicationSigning | null;
   membership_agreement_signed: boolean;
   one_year_commitment: boolean;
   credit_card_auth: boolean;
@@ -354,7 +358,7 @@ export default function Applications() {
         .select("*")
         .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Application[];
+      return data as unknown as Application[];
     },
     enabled: !!user,
     retry: 2,
@@ -3021,6 +3025,16 @@ export default function Applications() {
                           <span className="text-sm font-medium shrink-0">{applicationAnswer(value)}</span>
                         </div>
                       ))}
+                    </div>
+                    <div className="mt-4 space-y-3 rounded-lg border p-4">
+                      <h4 className="font-semibold">Application Initials & Signature</h4>
+                      {selectedApplication.application_signing ? <>
+                        <div className="grid grid-cols-2 gap-3">{Object.entries(selectedApplication.application_signing.initials).map(([key, value]) => <div key={key}><p className="text-sm text-muted-foreground capitalize">{key.replace(/_/g, ' ')}</p><p>{value}</p></div>)}</div>
+                        <p className="text-sm">{selectedApplication.application_signing.commitment_text}</p>
+                        {selectedApplication.application_signing.mode === 'drawn' ? <img src={selectedApplication.application_signing.signature} alt="Applicant's saved signature" className="max-w-full rounded border bg-background" /> : <p className="font-serif text-2xl">{selectedApplication.application_signing.signature}</p>}
+                        <p className="text-sm text-muted-foreground">Signed: {selectedApplication.application_signing.signed_at ? formatInTimeZone(new Date(selectedApplication.application_signing.signed_at), 'America/Detroit', 'MMM d, yyyy h:mm a zzz') : 'Not recorded'} · Version: {selectedApplication.application_signing.version || 'Not recorded'}</p>
+                        <div className="flex flex-wrap gap-3 text-sm"><a className="underline" href={resolvePdfUrl(selectedApplication.application_signing.membership_agreement || '')} target="_blank" rel="noopener noreferrer">Signed Membership Agreement version</a><a className="underline" href={resolvePdfUrl(selectedApplication.application_signing.liability_waiver || '')} target="_blank" rel="noopener noreferrer">Signed Liability Waiver version</a></div>
+                      </> : <p className="text-sm text-muted-foreground">Initials and signature were not recorded on this historical application.</p>}
                     </div>
                     {selectedApplication.credit_card_auth === true && selectedApplication.ack_initiation_fee !== true && (
                       <p className="text-sm text-muted-foreground mt-3">Acknowledged on legacy form</p>

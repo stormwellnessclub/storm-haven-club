@@ -1,3 +1,5 @@
+import { ApplicationInitials, ApplicationSignature } from "@/components/membership/ApplicationSigningFields";
+import { APPLICATION_COMMITMENT, blankInitials, signingComplete, type ApplicationSigning, type InitialKey } from "@/lib/applicationSigning";
 import { isSelfReferral } from "@/lib/selfReferral";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { SEOHead } from "@/components/SEOHead";
@@ -72,6 +74,7 @@ const initialFormData = {
   referredByMember: "",
   foundingMember: "",
   smsConsent: true,
+  applicationSigning: { initials: blankInitials(), mode: "typed", signature: "" } as ApplicationSigning,
   ackOneYearCommitment: false,
   ackInitiationFee: false,
   ackMembershipAgreement: false,
@@ -237,7 +240,7 @@ function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAg
         ) : pdfUrls.length > 0 ? (
           <div className="space-y-3">
             {pdfUrls.map((url, index) => {
-              const resolvedUrl = resolvePdfUrl(url);
+              const resolvedUrl = resolvePdfUrl("membership-agreement-2026-12-20.pdf");
               const filename = typeof url === 'string' ? (url.split('/').pop() || 'membership-agreement.pdf') : `agreement-${index + 1}.pdf`;
               return (
                 <div key={index} className="flex flex-col items-center gap-3 p-5 rounded-lg border bg-muted/30">
@@ -264,12 +267,12 @@ function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAg
             <FileText className="h-10 w-10 text-accent" />
             <p className="text-sm font-medium">Membership Agreement</p>
             <div className={`flex gap-2 w-full ${isMobile ? 'flex-col' : 'flex-row justify-center'}`}>
-              <Button size="lg" className="gap-2" onClick={() => downloadPdf(resolvePdfUrl('membership-agreement.pdf'), 'membership-agreement.pdf')}>
+              <Button size="lg" className="gap-2" onClick={() => downloadPdf(resolvePdfUrl('membership-agreement-2026-12-20.pdf'), 'membership-agreement.pdf')}>
                 <Download className="h-4 w-4" />
                 Download Agreement
               </Button>
               <Button variant="outline" size="lg" className="gap-2" asChild>
-                <a href={resolvePdfUrl('membership-agreement.pdf')} target="_blank" rel="noopener noreferrer">
+                <a href={resolvePdfUrl('membership-agreement-2026-12-20.pdf')} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" />
                   Open in Browser
                 </a>
@@ -329,7 +332,7 @@ function LiabilityWaiverSection({ isSigned, onCheckboxChange }: { isSigned: bool
       ) : pdfUrls.length > 0 ? (
         <div className="space-y-2">
           {pdfUrls.map((url, index) => {
-            const resolvedUrl = resolvePdfUrl(url);
+            const resolvedUrl = resolvePdfUrl("liability-waiver-2026-12-20.pdf");
             const filename = typeof url === 'string' ? (url.split('/').pop() || 'liability-waiver.pdf') : `waiver-${index + 1}.pdf`;
             return (
               <div key={index} className="flex flex-col items-center gap-2 p-4 rounded-lg border bg-muted/30">
@@ -599,7 +602,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
   const [formData, setFormData] = useState(() => {
     const draft = getInitialDraft();
     if (draft?.formData) {
-      return draft.formData;
+      return { ...initialFormData, ...draft.formData, applicationSigning: draft.formData.applicationSigning || initialFormData.applicationSigning };
     }
     return initialFormData;
   });
@@ -652,6 +655,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
   const handleCheckboxChange = (name: string, checked: boolean) => {
     setFormData(prev => ({ ...prev, [name]: checked }));
   };
+
+  const setInitial = (key: InitialKey, value: string) => setFormData(prev => ({ ...prev, applicationSigning: { ...prev.applicationSigning, initials: { ...prev.applicationSigning.initials, [key]: value } } }));
 
   const handleMultiSelect = (field: "wellnessGoals" | "servicesInterested" | "motivations", value: string) => {
     setFormData(prev => ({
@@ -721,6 +726,12 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         !formData.ackMembershipAgreement || !formData.ackLiabilityWaiver ||
         !formData.ackCardOnFile || !formData.ackFinalReadiness) {
       toast.error("Please review and check each acknowledgment before submitting.");
+      return;
+    }
+
+    if (!signingComplete(formData.applicationSigning)) {
+      toast.error("Please initial every acknowledgment and type or draw your signature.");
+      scrollToSection("agreements");
       return;
     }
 
@@ -816,6 +827,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         card_last4: cardLast4 || null,
         card_exp_month: cardExpMonth || null,
         card_exp_year: cardExpYear || null,
+        application_signing: formData.applicationSigning,
         one_year_commitment: formData.ackOneYearCommitment,
         membership_agreement_signed: formData.ackMembershipAgreement,
         liability_waiver_signed: formData.ackLiabilityWaiver,
@@ -1000,7 +1012,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
               Membership is by application.
             </h1>
             <Link to="/memberships">
-              <Button variant="gold" size="lg">
+              <Button variant="gold" size="lg" className="max-w-full whitespace-normal px-4 sm:px-10 h-auto min-h-14 py-3">
                 View Membership Tiers & Amenities
                 <ExternalLink className="ml-2 w-4 h-4" />
               </Button>
@@ -1471,9 +1483,11 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                     className="mt-1"
                   />
                   <Label htmlFor="ackOneYearCommitment" className="font-normal cursor-pointer text-sm leading-relaxed text-foreground">
-                    I understand that Storm Wellness Club membership requires a one-year commitment. By submitting this application, I acknowledge that I am ready to commit to a full year of membership upon approval.
+                    {APPLICATION_COMMITMENT}
                   </Label>
                 </div>
+
+                <ApplicationInitials name="commitment" label="One year (12 months) commitment" value={formData.applicationSigning.initials.commitment} onChange={value => setInitial("commitment", value)} />
 
                 {/* 2 — Initiation fee */}
                 <div className="flex items-start gap-3">
@@ -1489,6 +1503,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                   </Label>
                 </div>
 
+                <ApplicationInitials name="initiation_fee" label="Initiation fee" value={formData.applicationSigning.initials.initiation_fee} onChange={value => setInitial("initiation_fee", value)} />
+
                 {/* 3 — Membership Agreement (paired with the document) */}
                 <div className="space-y-3">
                   <MembershipAgreementSection
@@ -1497,6 +1513,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                   />
                 </div>
 
+                <ApplicationInitials name="membership_agreement" label="Membership Agreement" value={formData.applicationSigning.initials.membership_agreement} onChange={value => setInitial("membership_agreement", value)} />
+
                 {/* 4 — Liability Waiver (paired with the document) */}
                 <div className="space-y-3">
                   <LiabilityWaiverSection
@@ -1504,6 +1522,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                     onCheckboxChange={(checked) => handleCheckboxChange("ackLiabilityWaiver", checked as boolean)}
                   />
                 </div>
+
+                <ApplicationInitials name="liability_waiver" label="Liability Waiver" value={formData.applicationSigning.initials.liability_waiver} onChange={value => setInitial("liability_waiver", value)} />
 
                 {/* 5 — Card on file */}
                 <div className="flex items-start gap-3">
@@ -1519,6 +1539,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                   </Label>
                 </div>
 
+                <ApplicationInitials name="card_on_file" label="Card on file" value={formData.applicationSigning.initials.card_on_file} onChange={value => setInitial("card_on_file", value)} />
+
                 {/* 6 — Final readiness */}
                 <div className="flex items-start gap-3">
                   <Checkbox
@@ -1532,6 +1554,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                     I confirm that I have fully read this application, understand all terms and commitments, and am ready to move forward as a Storm Wellness Club member upon approval.
                   </Label>
                 </div>
+                <ApplicationInitials name="final_readiness" label="Final readiness" value={formData.applicationSigning.initials.final_readiness} onChange={value => setInitial("final_readiness", value)} />
+                <ApplicationSignature value={formData.applicationSigning} onChange={value => setFormData(prev => ({ ...prev, applicationSigning: value }))} />
               </div>
             </div>
 
