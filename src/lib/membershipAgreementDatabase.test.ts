@@ -2,6 +2,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFileSync } from "node:fs";
 import { beforeAll, afterAll, expect, it } from "vitest";
+import { CONTRACTUAL_COMMITMENT } from "./contractualCommitment";
 import { APPLICATION_COMMITMENT } from "./applicationSigning";
 const vid = "2002c5e0-7239-402f-b85a-faeeb44d0ee5";
 const uid = "00000000-0000-4000-8000-000000000001";
@@ -10,6 +11,7 @@ let db: PGlite;
 let mid: string;
 let legacy: string;
 const sig = (mode = "typed") => ({
+  independent_acknowledged: true,
   membership_agreement_version_id: vid,
   initials: {
     commitment: "JD",
@@ -54,6 +56,7 @@ beforeAll(async () => {
     ),
   );
   await db.exec(readFileSync("drizzle/migrations/0278_membership_agreement_notice_at_renewal.sql", "utf8"));
+  await db.exec(readFileSync("supabase/independentMembershipAcknowledgment.sql", "utf8"));
   mid = (await db.query<{ id: string }>("select id from members")).rows[0].id;
   legacy = (
     await db.query<{ id: string }>(
@@ -101,7 +104,7 @@ it("rejects signing for another account and unsigned acknowledgment", async () =
       vid,
       "typed",
       "Wrong User",
-      { commitment: "JD", membership_agreement: "JD" },
+      { commitment: "JD", membership_agreement: "JD", independent_acknowledged: "true" },
     ]),
   ).rejects.toThrow("Only the linked member");
   await db.exec(`set test.uid='${uid}'`);
@@ -111,7 +114,7 @@ it("rejects signing for another account and unsigned acknowledgment", async () =
       vid,
       "typed",
       "Jane Doe",
-      { commitment: "JD", membership_agreement: "JD" },
+      { commitment: "JD", membership_agreement: "JD", independent_acknowledged: "true" },
     ]),
   ).rejects.toThrow("Review the agreement");
 });
@@ -121,7 +124,7 @@ it("saves typed signature, exact version, hash and server date; repeated signing
     vid,
     "typed",
     "Jane Doe",
-    { commitment: "JD", membership_agreement: "JD" },
+    { commitment: "JD", membership_agreement: "JD", independent_acknowledged: "true" },
   ];
   const id = (
     await db.query<any>(
@@ -310,4 +313,16 @@ it("shows existing-member notice on renewal day, never thirty days early", async
   state = (await db.query<any>("select membership_agreement_state_internal($1) s",[id])).rows[0].s;
   expect(state.due_on).toBe(today);
   expect(state.notice).toBe(true);
+});
+
+it("refuses application signing without independent acceptance and saves its exact text", async () => {
+  await expect(db.query("insert into membership_applications(application_signing) values($1)", [{ ...sig(), independent_acknowledged: false }])).rejects.toThrow("Accept the independent");
+  const row = (await db.query<any>("insert into membership_applications(application_signing) values($1) returning application_signing",[sig()])).rows[0];
+  expect(row.application_signing.independent_acknowledgment_text).toBe(CONTRACTUAL_COMMITMENT);
+});
+it("refuses portal signing without independent acceptance", async () => {
+  await db.exec(`set test.uid='${uid}'`);
+  await expect(db.query("select sign_membership_agreement($1,$2,'typed','Jane Doe',$3,true)",[mid,vid,{commitment:"JD",membership_agreement:"JD"}])).rejects.toThrow("Accept the independent");
+  const a = (await db.query<any>("select acknowledgment_text from membership_agreement_acceptances where member_id=$1 and version_id=$2",[mid,vid])).rows[0];
+  expect(a.acknowledgment_text).toContain(CONTRACTUAL_COMMITMENT);
 });

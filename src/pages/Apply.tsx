@@ -1,3 +1,4 @@
+import { ContractualCommitmentAcknowledgment } from "@/components/membership/ContractualCommitmentAcknowledgment";
 import { useCurrentMembershipAgreement } from "@/hooks/useMembershipAgreement";
 import { ApplicationInitials, ApplicationSignature } from "@/components/membership/ApplicationSigningFields";
 import { APPLICATION_COMMITMENT, blankInitials, signingComplete, type ApplicationSigning, type InitialKey } from "@/lib/applicationSigning";
@@ -727,6 +728,12 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         !formData.ackMembershipAgreement || !formData.ackLiabilityWaiver ||
         !formData.ackCardOnFile || !formData.ackFinalReadiness) {
       toast.error("Please review and check each acknowledgment before submitting.");
+      return;
+    }
+
+    if (formData.applicationSigning.independent_acknowledged !== true) {
+      toast.error("Please accept the independent twelve-month contractual commitment before signing.");
+      scrollToSection("agreements");
       return;
     }
 
@@ -1558,6 +1565,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                   </Label>
                 </div>
                 <ApplicationInitials name="final_readiness" label="Final readiness" value={formData.applicationSigning.initials.final_readiness} onChange={value => setInitial("final_readiness", value)} />
+                <ContractualCommitmentAcknowledgment id="application-independent-commitment" checked={formData.applicationSigning.independent_acknowledged === true} onChange={checked => setFormData(prev => ({ ...prev, applicationSigning: { ...prev.applicationSigning, independent_acknowledged: checked } }))} />
                 <ApplicationSignature value={formData.applicationSigning} onChange={value => setFormData(prev => ({ ...prev, applicationSigning: value }))} />
               </div>
             </div>

@@ -550,3 +550,7 @@
 - [x] Move existing-member portal notice from thirty days before renewal to renewal day; preserve initial signing and owner alerts.
 - [x] Explicitly show that previous agreements stay on file and new signatures are saved separately.
 - [x] 24 isolated agreement tests passed; desktop/phone signing and preserved-history checks passed; build OK. Real staff/member screen verification remains unavailable with the preview account.
+
+## Mandatory independent membership acknowledgment
+- [x] Exact separate five-paragraph acknowledgment immediately before application/member signing, separately required and saved server-side; application staff view shows saved text.
+- [x] 27 isolated tests passed, including missing independent acceptance refusal and exact saved text; desktop/phone signing checked with isolated responses. Historical records and uploaded PDF unchanged; real member/staff screens remain unverified with preview account.

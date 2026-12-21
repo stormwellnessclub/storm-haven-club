@@ -1,3 +1,4 @@
+import { ContractualCommitmentAcknowledgment } from "@/components/membership/ContractualCommitmentAcknowledgment";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -91,7 +92,7 @@ export function AgreementHistory({
                 ))}
               </div>
             )}
-            {a.acknowledgment_text && <p>{a.acknowledgment_text}</p>}
+            {a.acknowledgment_text && <p className="whitespace-pre-line">{a.acknowledgment_text}</p>}
           </div>
         ))
       )}
@@ -157,6 +158,7 @@ export function MembershipAgreementPanel() {
     membership_agreement: "",
     commitment: "",
   });
+  const [independentAcknowledged, setIndependentAcknowledged] = useState(false);
   const [acknowledged, setAcknowledged] = useState(false);
   if (q.isLoading) return <p>Loading membership agreement…</p>;
   if (q.error)
@@ -169,7 +171,7 @@ export function MembershipAgreementPanel() {
   if (!state?.member_id) return null;
   const valid =
     Object.values(initials).every((v) => /^[A-Za-z]{1,10}$/.test(v)) &&
-    acknowledged &&
+    acknowledged && independentAcknowledged &&
     (mode === "typed" ? signature.trim().length >= 2 : signature.length >= 100);
   return (
     <Card>
@@ -237,6 +239,21 @@ export function MembershipAgreementPanel() {
                 }
               />
             </div>
+            <div className="flex gap-3 items-start">
+              <Checkbox
+                id="member-agreement-accept"
+                checked={acknowledged}
+                onCheckedChange={(v) => setAcknowledged(v === true)}
+              />
+              <Label
+                htmlFor="member-agreement-accept"
+                className="leading-relaxed"
+              >
+                I have reviewed the Membership Agreement and affirmatively
+                accept it electronically.
+              </Label>
+            </div>
+            <ContractualCommitmentAcknowledgment id="member-independent-commitment" checked={independentAcknowledged} onChange={setIndependentAcknowledged} />
             <div className="flex flex-wrap gap-2">
               <Button
                 variant={mode === "typed" ? "default" : "outline"}
@@ -276,20 +293,6 @@ export function MembershipAgreementPanel() {
                 label="Draw your signature *"
               />
             )}
-            <div className="flex gap-3 items-start">
-              <Checkbox
-                id="member-agreement-accept"
-                checked={acknowledged}
-                onCheckedChange={(v) => setAcknowledged(v === true)}
-              />
-              <Label
-                htmlFor="member-agreement-accept"
-                className="leading-relaxed"
-              >
-                I have reviewed the Membership Agreement and affirmatively
-                accept it electronically.
-              </Label>
-            </div>
             <Button
               disabled={!valid || save.isPending}
               onClick={() =>
@@ -298,7 +301,7 @@ export function MembershipAgreementPanel() {
                   versionId: state.current.id,
                   mode,
                   signature,
-                  initials,
+                  initials: { ...initials, independent_acknowledged: independentAcknowledged ? "true" : "false" },
                   acknowledged,
                 })
               }

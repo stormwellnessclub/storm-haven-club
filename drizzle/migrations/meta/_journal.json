@@ -1954,6 +1954,13 @@
       "when": 1797814202497,
       "tag": "0278_membership_agreement_notice_at_renewal",
       "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1797814487690,
+      "tag": "0279_independent_membership_commitment_acknowledgment",
+      "breakpoints": true
     }
   ]
 }

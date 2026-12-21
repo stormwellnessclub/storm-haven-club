@@ -5,6 +5,8 @@ export type ApplicationSigning = {
   initials: Record<InitialKey, string>;
   mode: 'typed' | 'drawn';
   signature: string;
+  independent_acknowledged?: boolean;
+  independent_acknowledgment_text?: string;
   signed_at?: string;
   version?: string;
   commitment_text?: string;
@@ -15,7 +17,7 @@ export type ApplicationSigning = {
 };
 export const blankInitials = (): Record<InitialKey, string> => Object.fromEntries(INITIAL_KEYS.map(key => [key, ''])) as Record<InitialKey, string>;
 export function signingComplete(signing: ApplicationSigning | null | undefined): boolean {
-  if (!signing || !INITIAL_KEYS.every(key => /^[A-Za-z]{1,10}$/.test(signing.initials?.[key] || ''))) return false;
+  if (!signing || signing.independent_acknowledged !== true || !INITIAL_KEYS.every(key => /^[A-Za-z]{1,10}$/.test(signing.initials?.[key] || ''))) return false;
   if (signing.mode === 'typed') return signing.signature.trim().length >= 2 && signing.signature.length <= 200;
   return signing.mode === 'drawn' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(signing.signature) && signing.signature.length >= 100 && signing.signature.length <= 50000;
 }
