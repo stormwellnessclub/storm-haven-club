@@ -536,3 +536,12 @@
 ## Membership application initials, signatures and explicit term (December 20)
 - [x] Require and save all six initials plus typed/drawn signatures with server signing date and accepted document versions; staff details display the signature and initials; resubmission preserves previous signatures. Fifteen isolated tests pass; historical applications unchanged.
 - [x] Revised application agreement states one year (12 months), no early termination option; handwritten signature line replaced by electronic signing; original documents preserved. PDF term and signing pages visually inspected; initial paragraph fit corrected. Desktop/402px phone signing and draw/clear checked with isolated access responses; no client submissions or messages. Build OK. Staff saved-signature screen not exercised live because no staff session was used.
+
+## New membership agreement and annual-renewal signing
+- [x] Preserved all existing documents and acceptance evidence; uploaded PDF is unchanged and its served SHA-256 matches the saved immutable version.
+- [x] New agreement used for applications/member signing, activation acceptance enforced, approved application signatures carried forward; approved acknowledgment saved server-side.
+- [x] Existing members receive annual-term signing notices and owner-only unsigned-renewal alerts; uncertain dates flagged, actual freeze days merged, no automatic access or billing changes.
+- [x] Version-specific history and certificates verified; 23 isolated tests passed, desktop/phone signing and owner-alert fixtures passed, application PDF download matches upload, live current/state reads and administrator-only refusal verified. Certificate typed/legacy records visually checked with no layout issues and hash mismatch refused. No client records used as tests or messages/charges sent.
+- [ ] Live member/staff signing and history screens remain unverified with a real staff/member account: requester preview account has no staff access and no linked membership. Isolated screens passed; no roles or memberships invented.
+- [x] Owner approved the exact shorter annual commitment acknowledgment; apply it to the form and saved signing record.
+- [ ] New renewal messages remain off pending wording/timing approval.

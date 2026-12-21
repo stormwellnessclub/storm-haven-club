@@ -1,3 +1,4 @@
+import { MEMBERSHIP_AGREEMENT_VERSION_ID } from "@/lib/membershipAgreement";
 import { formatInTimeZone } from "date-fns-tz";
 import { resolvePdfUrl } from "@/lib/pdfAssets";
 import type { ApplicationSigning } from "@/lib/applicationSigning";
@@ -483,6 +484,11 @@ export default function Applications() {
       lockedStartDate?: Date;
       isPreLaunch?: boolean;
     }) => {
+      if (autoActivate) {
+        const { data: acceptance, error: acceptanceError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
+        if (acceptanceError) throw acceptanceError;
+        if (!acceptance?.length) throw new Error("The new Membership Agreement must be signed before activation.");
+      }
       const { error } = await supabase
         .from("membership_applications")
         .update({ status })
@@ -548,11 +554,14 @@ export default function Applications() {
           .maybeSingle();
         
         if (existingMember) {
-          // If the existing member is cancelled, delete the old record so we can create a fresh one
+          // A reapplication creates a fresh membership while preserving the cancelled record.
           if (existingMember.status === 'cancelled') {
-            console.log("Found cancelled member — removing old record to allow re-application");
-            await supabase.from("members").delete().eq("id", existingMember.id);
+            console.log("Preserving cancelled member history while creating the newly approved membership");
           } else {
+            if (existingMember.status === "pending_activation") {
+              const { error: linkError } = await supabase.from("members").update({ agreement_source_application_id: application.id }).eq("id", existingMember.id);
+              if (linkError) throw linkError;
+            }
             console.log("Member already exists, status:", existingMember.status);
             toast.warning(`Member record already exists for ${application.email} (status: ${existingMember.status}). Skipping creation.`);
             
@@ -598,6 +607,7 @@ export default function Applications() {
         
         // Create member record - include locked_start_date if provided
         const memberInsertData: any = {
+          agreement_source_application_id: application.id,
           first_name: firstName,
           last_name: lastName,
           email: application.email,
@@ -981,6 +991,9 @@ export default function Applications() {
     
     setIsSingleActivating(true);
     try {
+      const { data: accepted, error: acceptedError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", singleActivationTarget.id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
+      if (acceptedError) throw acceptedError;
+      if (!accepted?.length) throw new Error("The new Membership Agreement must be signed before activation.");
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -1139,6 +1152,11 @@ export default function Applications() {
 
     setIsCharging(true);
     try {
+      if (afterChargeOptions.autoActivate) {
+        const { data: accepted, error: acceptedError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", chargeTarget.id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
+        if (acceptedError) throw acceptedError;
+        if (!accepted?.length) throw new Error("The new Membership Agreement must be signed before charging for automatic activation.");
+      }
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -1842,6 +1860,8 @@ export default function Applications() {
       let failedCharges: string[] = [];
       
       for (const app of applicationsToActivate) {
+        const { data: accepted, error: acceptedError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", app.id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
+        if (acceptedError || !accepted?.length) { failedCharges.push(`${app.full_name} — new agreement unsigned`); continue; }
         const needsCharge = app.annual_fee_status !== "paid" && app.stripe_customer_id && chargeUnpaidAnnualFees;
         
         // Charge annual fee if needed

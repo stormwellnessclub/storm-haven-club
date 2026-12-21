@@ -1,3 +1,4 @@
+import { MembershipAgreementHistory } from "@/components/member/MembershipAgreementPanel";
 import { accountPauseLabel } from "@/lib/accountPause";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
@@ -1327,6 +1328,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
             </TabsContent>
 
             <TabsContent value="contract" className="space-y-4 mt-4">
+              <MembershipAgreementHistory memberId={member.id} />
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Membership Contract</CardTitle>

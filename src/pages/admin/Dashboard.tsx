@@ -1,3 +1,4 @@
+import { MembershipAgreementAlerts } from "@/components/admin/MembershipAgreementAlerts";
 import { useState } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 
@@ -373,6 +374,7 @@ export default function Dashboard() {
   return (
     <AdminLayout title="Dashboard">
       <div className="space-y-6">
+        {showAdminOnly && <AdminWidgetBoundary title="Membership agreement signatures"><MembershipAgreementAlerts /></AdminWidgetBoundary>}
         <AdminWidgetBoundary title="Spa appointment requests">
           <SpaRequestAlert to="/admin/spa-management?tab=requests" />
         </AdminWidgetBoundary>

@@ -1,3 +1,4 @@
+import { useMembershipAgreement } from "./useMembershipAgreement";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -77,6 +78,7 @@ export interface UpdateProfileData {
 export function useUserProfile() {
   const { user, authReady } = useAuth();
   const queryClient = useQueryClient();
+  const membershipAgreement = useMembershipAgreement();
 
   const profileQuery = useQuery({
     queryKey: ["user-profile", user?.id],
@@ -157,20 +159,7 @@ export function useUserProfile() {
     mutationFn: async () => {
       if (!user) throw new Error("Not authenticated");
 
-      const { data, error } = await supabase
-        .from("profiles")
-        .update({
-          membership_agreement_signed: true,
-          membership_agreement_signed_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        })
-        .eq("user_id", user.id)
-        .select()
-        .maybeSingle();
-
-      if (error) throw error;
-      if (!data) throw new Error("Profile not found — please try again");
-      return data;
+      throw new Error("Review the new Membership Agreement and provide initials and a typed or drawn signature on Waivers & Agreements.");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-profile", user?.id] });
@@ -356,7 +345,13 @@ export function useUserProfile() {
   });
 
   return {
-    profile: profileQuery.data,
+    profile: profileQuery.data && membershipAgreement.data?.member_id ? {
+      ...profileQuery.data,
+      membership_agreement_signed: membershipAgreement.data.onboarding_complete === true,
+      membership_agreement_signed_at: membershipAgreement.data.signed
+        ? membershipAgreement.data.history.find(a => a.version_id === membershipAgreement.data.current.id)?.signed_at || null
+        : profileQuery.data.membership_agreement_signed_at,
+    } : profileQuery.data,
     isLoading: profileQuery.isLoading,
     error: profileQuery.error,
     updateProfile: updateProfileMutation.mutate,

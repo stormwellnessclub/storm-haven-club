@@ -1207,6 +1207,9 @@ serve(async (req) => {
 
         // Command 0A: memberId must be owned by the caller (or staff, audited).
         const ownedMember = await resolveOwnedMember(memberId, 'create_activation_checkout');
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (ownedMember.status === 'pending_activation' && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
         const customerId = ownedMember.stripe_customer_id ?? await getOrCreateCustomer();
         await bindCustomerToMember(ownedMember, customerId, 'create_activation_checkout');
 
@@ -3485,6 +3488,10 @@ serve(async (req) => {
         // Same logic as create_activation_checkout but can be called by admin
         const { tier, gender, isFoundingMember, startDate, memberId, skipAnnualFee, successUrl, cancelUrl } = body;
         await assertOwnerOrStaff(memberId);
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        const { data: agreementMember } = await supabase.from('members').select('status, activated_at').eq('id', memberId).single();
+        if (agreementMember?.status === 'pending_activation' && !agreementMember.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
 
         if (!tier || !gender || !startDate || !memberId) {
 
@@ -3915,6 +3922,9 @@ serve(async (req) => {
 
         // Command 0A: memberId must be owned by the caller (or staff, audited).
         const spiMember = await resolveOwnedMember(memberId, 'create_subscription_payment_intent');
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (spiMember.status === 'pending_activation' && !spiMember.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
         const customerId = spiMember.stripe_customer_id ?? await getOrCreateCustomer();
         await bindCustomerToMember(spiMember, customerId, 'create_subscription_payment_intent');
 
@@ -3989,6 +3999,9 @@ serve(async (req) => {
 
         // Command 0A: memberId must be owned by the caller (or staff, audited).
         const memberData = await resolveOwnedMember(memberId, 'create_subscription_from_payment');
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (memberData.status === 'pending_activation' && !memberData.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
 
         if (!memberData?.stripe_customer_id) {
           throw new Error("Member has no Stripe customer ID");
@@ -4213,7 +4226,7 @@ serve(async (req) => {
         // Get member data - include annual fee fields to prevent double-charging
         const { data: memberData, error: memberError } = await supabase
           .from('members')
-          .select('stripe_customer_id, user_id, email, first_name, last_name, annual_fee_paid_at, annual_fee_subscription_id')
+          .select('stripe_customer_id, user_id, email, first_name, last_name, annual_fee_paid_at, annual_fee_subscription_id, status, activated_at')
           .eq('id', memberId)
           .single();
 
@@ -4221,6 +4234,10 @@ serve(async (req) => {
           throw new Error("Member not found");
         }
 
+
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (memberData.status === 'pending_activation' && !memberData.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
         if (!memberData.stripe_customer_id) {
           throw new Error("Member has no Stripe customer ID. Add a payment method first.");
         }

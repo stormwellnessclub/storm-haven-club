@@ -1,3 +1,4 @@
+import suppliedMembershipAgreement from "@/assets/agreements/swc-membership-agreement-december-2026.asset.json";
 import membershipAgreementCurrent from "@/assets/agreements/membership-agreement-2026-12-20.asset.json";
 import liabilityWaiverCurrent from "@/assets/agreements/liability-waiver-2026-12-20.asset.json";
 // Centralized PDF asset imports — Vite resolves these to hashed URLs
@@ -19,6 +20,7 @@ import membershipAgreementV2Draft from "@/assets/agreements/membership-agreement
 import otherPrivateEventForm from "@/assets/agreements/other-private-event-form.pdf";
 
 const pdfMap: Record<string, string> = {
+  'SWC_Membership_Agreement.pdf': suppliedMembershipAgreement.url,
   'liability-waiver.pdf': liabilityWaiver,
   'liability-waiver-2026-12-20.pdf': liabilityWaiverCurrent.url,
   'membership-agreement.pdf': membershipAgreement,

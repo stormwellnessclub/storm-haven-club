@@ -1,3 +1,4 @@
+import { MembershipAgreementPanel } from "@/components/member/MembershipAgreementPanel";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { MemberLayout } from "@/components/member/MemberLayout";
@@ -166,8 +167,6 @@ export default function MemberWaivers() {
     isLoading: profileLoading,
     signWaiver,
     isSigningWaiver,
-    signMembershipAgreement,
-    isSigningAgreement,
     signKidsCareAgreement,
     isSigningKidsCareAgreement,
     signClassPackageAgreement,
@@ -232,18 +231,6 @@ export default function MemberWaivers() {
       isSigning: isSigningWaiver,
       requiredForMembers: true,
       requiredForNonMembers: true,
-    },
-    {
-      key: "membership",
-      title: "Membership Agreement",
-      description: "Terms and conditions of your membership",
-      isSigned: profile?.membership_agreement_signed || false,
-      signedAt: profile?.membership_agreement_signed_at || null,
-      documents: getDocuments(membershipAgreements),
-      onSign: () => signMembershipAgreement(),
-      isSigning: isSigningAgreement,
-      requiredForMembers: true,
-      requiredForNonMembers: false,
     },
     {
       key: "guest_pass",
@@ -336,6 +323,7 @@ export default function MemberWaivers() {
   return (
     <MemberLayout title="Waivers & Agreements">
       <div className="space-y-6 max-w-4xl">
+        <MembershipAgreementPanel />
         {/* Return URL Banner */}
         {returnUrl && (
           <Alert className="bg-accent/10 border-accent/30">

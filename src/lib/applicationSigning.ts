@@ -1,4 +1,4 @@
-export const APPLICATION_COMMITMENT = "I understand that Storm Wellness Club membership requires a commitment of one year (12 months) upon activation. There is no early termination option.";
+export const APPLICATION_COMMITMENT = "I accept the one year (12 months) annual commitment, monthly installments toward that obligation, and restrictions on voluntary early termination in the Membership Agreement";
 export const INITIAL_KEYS = ['commitment', 'initiation_fee', 'membership_agreement', 'liability_waiver', 'card_on_file', 'final_readiness'] as const;
 export type InitialKey = typeof INITIAL_KEYS[number];
 export type ApplicationSigning = {
@@ -9,6 +9,8 @@ export type ApplicationSigning = {
   version?: string;
   commitment_text?: string;
   membership_agreement?: string;
+  membership_agreement_version_id?: string;
+  membership_agreement_sha256?: string;
   liability_waiver?: string;
 };
 export const blankInitials = (): Record<InitialKey, string> => Object.fromEntries(INITIAL_KEYS.map(key => [key, ''])) as Record<InitialKey, string>;

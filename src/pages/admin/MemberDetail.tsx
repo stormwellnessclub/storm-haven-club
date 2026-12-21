@@ -1,3 +1,4 @@
+import { MembershipAgreementHistory } from "@/components/member/MembershipAgreementPanel";
 import { accountPauseLabel } from "@/lib/accountPause";
 import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
 import { PersonActivityCard } from "@/components/admin/PersonActivityCard";
@@ -1586,6 +1587,7 @@ export default function MemberDetail() {
 
           {/* Profile Tab */}
           <TabsContent value="profile">
+              <MembershipAgreementHistory memberId={member.id} />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>

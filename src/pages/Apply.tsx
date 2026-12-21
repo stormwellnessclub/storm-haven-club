@@ -1,3 +1,4 @@
+import { useCurrentMembershipAgreement } from "@/hooks/useMembershipAgreement";
 import { ApplicationInitials, ApplicationSignature } from "@/components/membership/ApplicationSigningFields";
 import { APPLICATION_COMMITMENT, blankInitials, signingComplete, type ApplicationSigning, type InitialKey } from "@/lib/applicationSigning";
 import { isSelfReferral } from "@/lib/selfReferral";
@@ -189,12 +190,11 @@ interface MembershipAgreementSectionProps {
 }
 
 function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAgreementSectionProps) {
-  const { data: membershipAgreements, isLoading: agreementsLoading } = useAgreements("membership_agreement");
+  const { data: currentAgreement, isLoading: agreementsLoading } = useCurrentMembershipAgreement();
   const isMobile = useIsMobile();
   
   const getPdfUrls = () => {
-    if (!membershipAgreements || membershipAgreements.length === 0) return [];
-    return membershipAgreements.map((a) => a.pdf_url).filter(Boolean);
+    return currentAgreement?.document_url ? [currentAgreement.document_url] : [];
   };
 
   const pdfUrls = getPdfUrls();
@@ -240,7 +240,7 @@ function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAg
         ) : pdfUrls.length > 0 ? (
           <div className="space-y-3">
             {pdfUrls.map((url, index) => {
-              const resolvedUrl = resolvePdfUrl("membership-agreement-2026-12-20.pdf");
+              const resolvedUrl = resolvePdfUrl(url);
               const filename = typeof url === 'string' ? (url.split('/').pop() || 'membership-agreement.pdf') : `agreement-${index + 1}.pdf`;
               return (
                 <div key={index} className="flex flex-col items-center gap-3 p-5 rounded-lg border bg-muted/30">
@@ -267,12 +267,12 @@ function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAg
             <FileText className="h-10 w-10 text-accent" />
             <p className="text-sm font-medium">Membership Agreement</p>
             <div className={`flex gap-2 w-full ${isMobile ? 'flex-col' : 'flex-row justify-center'}`}>
-              <Button size="lg" className="gap-2" onClick={() => downloadPdf(resolvePdfUrl('membership-agreement-2026-12-20.pdf'), 'membership-agreement.pdf')}>
+              <Button size="lg" className="gap-2" onClick={() => downloadPdf(resolvePdfUrl('SWC_Membership_Agreement.pdf'), 'membership-agreement.pdf')}>
                 <Download className="h-4 w-4" />
                 Download Agreement
               </Button>
               <Button variant="outline" size="lg" className="gap-2" asChild>
-                <a href={resolvePdfUrl('membership-agreement-2026-12-20.pdf')} target="_blank" rel="noopener noreferrer">
+                <a href={resolvePdfUrl('SWC_Membership_Agreement.pdf')} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" />
                   Open in Browser
                 </a>
@@ -580,6 +580,7 @@ function ApplicantPaymentFormInner({
 }
 
 function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
+  const { data: requiredAgreement } = useCurrentMembershipAgreement();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentStepId, setCurrentStepId] = useState("personal");
@@ -827,7 +828,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         card_last4: cardLast4 || null,
         card_exp_month: cardExpMonth || null,
         card_exp_year: cardExpYear || null,
-        application_signing: formData.applicationSigning,
+        application_signing: { ...formData.applicationSigning, membership_agreement_version_id: requiredAgreement?.id },
         one_year_commitment: formData.ackOneYearCommitment,
         membership_agreement_signed: formData.ackMembershipAgreement,
         liability_waiver_signed: formData.ackLiabilityWaiver,
@@ -838,6 +839,8 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         // Private access link granted from the membership interest list.
         ...(inviteToken ? { interest_invite_token: inviteToken } : {}),
       };
+
+      if (!requiredAgreement?.id) throw new Error("The current agreement is still loading. Please try again.");
 
       // Breadcrumb BEFORE the insert so a failed submit is provable afterwards.
       const submitKey = newSubmitKey(formData.email);

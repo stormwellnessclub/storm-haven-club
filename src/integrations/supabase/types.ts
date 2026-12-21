@@ -7594,6 +7594,8 @@ export type Database = {
           activated_at: string | null
           activation_deadline: string | null
           activation_email_sent_at: string | null
+          agreement_source_application_id: string | null
+          agreement_transition_existing: boolean
           annual_fee_paid_at: string | null
           annual_fee_subscription_id: string | null
           approved_at: string | null
@@ -7650,6 +7652,8 @@ export type Database = {
           activated_at?: string | null
           activation_deadline?: string | null
           activation_email_sent_at?: string | null
+          agreement_source_application_id?: string | null
+          agreement_transition_existing?: boolean
           annual_fee_paid_at?: string | null
           annual_fee_subscription_id?: string | null
           approved_at?: string | null
@@ -7705,6 +7709,8 @@ export type Database = {
           activated_at?: string | null
           activation_deadline?: string | null
           activation_email_sent_at?: string | null
+          agreement_source_application_id?: string | null
+          agreement_transition_existing?: boolean
           annual_fee_paid_at?: string | null
           annual_fee_subscription_id?: string | null
           approved_at?: string | null
@@ -7755,6 +7761,133 @@ export type Database = {
           tier_change_used_at?: string | null
           updated_at?: string | null
           user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "members_agreement_source_application_id_fkey"
+            columns: ["agreement_source_application_id"]
+            isOneToOne: false
+            referencedRelation: "membership_applications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      membership_agreement_acceptances: {
+        Row: {
+          acknowledgment_text: string | null
+          application_id: string | null
+          document_sha256: string | null
+          document_url: string | null
+          id: string
+          initials: Json | null
+          member_id: string | null
+          recorded_at: string
+          signature: string | null
+          signature_mode: string | null
+          signed_at: string | null
+          source: string
+          term_due_on: string | null
+          user_id: string | null
+          version_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          acknowledgment_text?: string | null
+          application_id?: string | null
+          document_sha256?: string | null
+          document_url?: string | null
+          id?: string
+          initials?: Json | null
+          member_id?: string | null
+          recorded_at?: string
+          signature?: string | null
+          signature_mode?: string | null
+          signed_at?: string | null
+          source: string
+          term_due_on?: string | null
+          user_id?: string | null
+          version_id?: string | null
+        }
+        Update: {
+          acknowledgment_text?: string | null
+          application_id?: string | null
+          document_sha256?: string | null
+          document_url?: string | null
+          id?: string
+          initials?: Json | null
+          member_id?: string | null
+          recorded_at?: string
+          signature?: string | null
+          signature_mode?: string | null
+          signed_at?: string | null
+          source?: string
+          term_due_on?: string | null
+          user_id?: string | null
+          version_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "membership_agreement_acceptances_application_id_fkey"
+            columns: ["application_id"]
+            isOneToOne: false
+            referencedRelation: "membership_applications"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_agreement_acceptances_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_check_in_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_agreement_acceptances_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_limited_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_agreement_acceptances_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_agreement_acceptances_version_id_fkey"
+            columns: ["version_id"]
+            isOneToOne: false
+            referencedRelation: "membership_agreement_versions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      membership_agreement_versions: {
+        Row: {
+          document_sha256: string
+          document_url: string
+          id: string
+          introduced_at: string
+          is_current: boolean
+          label: string
+        }
+        ComputedFields: never
+        Insert: {
+          document_sha256: string
+          document_url: string
+          id?: string
+          introduced_at?: string
+          is_current?: boolean
+          label: string
+        }
+        Update: {
+          document_sha256?: string
+          document_url?: string
+          id?: string
+          introduced_at?: string
+          is_current?: boolean
+          label?: string
         }
         Relationships: []
       }
@@ -20874,6 +21007,26 @@ export type Database = {
         }
         Returns: boolean
       }
+      membership_agreement_alerts: {
+        Args: { p_filter?: string; p_limit?: number; p_offset?: number }
+        Returns: Json
+      }
+      membership_agreement_current: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      membership_agreement_renewal_due: {
+        Args: { p_member_id: string }
+        Returns: string
+      }
+      membership_agreement_state: {
+        Args: { p_member_id?: string }
+        Returns: Json
+      }
+      membership_agreement_state_internal: {
+        Args: { p_member_id: string }
+        Returns: Json
+      }
       membership_application_access: {
         Args: { p_invite?: string }
         Returns: Json
@@ -22706,6 +22859,17 @@ export type Database = {
           p_note?: string
         }
         Returns: Json
+      }
+      sign_membership_agreement: {
+        Args: {
+          p_acknowledged: boolean
+          p_initials: Json
+          p_member_id: string
+          p_mode: string
+          p_signature: string
+          p_version_id: string
+        }
+        Returns: string
       }
       sms_phone_is_blocked: { Args: { _phone: string }; Returns: boolean }
       spa_assignment_candidates: {

@@ -1933,6 +1933,20 @@
       "when": 1797796639807,
       "tag": "0275_membership_application_signatures",
       "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1797811381858,
+      "tag": "0276_versioned_membership_agreements",
+      "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1797811534945,
+      "tag": "0277_approved_membership_acknowledgment",
+      "breakpoints": true
     }
   ]
 }

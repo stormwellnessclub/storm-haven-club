@@ -1,3 +1,4 @@
+import { MembershipAgreementNotice } from "./MembershipAgreementPanel";
 import { isAccountPaused } from "@/lib/accountPause";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
@@ -203,6 +204,7 @@ export function MemberLayout({ children, title }: MemberLayoutProps) {
             <PWAInstallPrompt />
             <SmsOptInGate />
             <main className="p-4 sm:p-6 pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-6">
+              <div className="mb-4"><MembershipAgreementNotice /></div>
               {children}
             </main>
           </SidebarInset>
