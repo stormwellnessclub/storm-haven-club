@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, Loader2, Sparkles, Trophy, User } from "lucide-react";
+import { CheckCircle2, Loader2, RotateCcw, Sparkles, Trophy, User, UserX } from "lucide-react";
 import { useKioskCheckIn } from "@/hooks/useKioskCheckIn";
 import { toast } from "sonner";
 import { useState } from "react";
@@ -15,6 +15,8 @@ interface RosterEntry {
   status: string;
   checked_in_at: string | null;
   photo_url: string | null;
+  is_admin_hold?: boolean;
+  class_ended?: boolean;
   class_type_name?: string | null;
   is_first_in_type?: boolean;
   is_first_visit?: boolean;
@@ -33,6 +35,7 @@ export function KioskClassRoster({ sessionId, onCheckIn }: KioskClassRosterProps
   const queryClient = useQueryClient();
   const { checkInClass, isCheckingIn } = useKioskCheckIn();
   const [checkingId, setCheckingId] = useState<string | null>(null);
+  const [markingId, setMarkingId] = useState<string | null>(null);
 
   const { data: roster, isLoading } = useQuery({
     queryKey: ["kiosk-class-roster", sessionId],
@@ -59,6 +62,34 @@ export function KioskClassRoster({ sessionId, onCheckIn }: KioskClassRosterProps
     setCheckingId(null);
   };
 
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["kiosk-class-roster", sessionId] });
+    queryClient.invalidateQueries({ queryKey: ["kiosk-todays-classes"] });
+    queryClient.invalidateQueries({ queryKey: ["kiosk-attendance"] });
+  };
+
+  // No-show keeps the credit or pass taken and sends nothing to the client.
+  const setAttendance = async (entry: RosterEntry, mark: "no_show" | "registered") => {
+    setMarkingId(entry.booking_id);
+    const { data, error } = await (supabase.rpc as any)("staff_set_class_booking_attendance", {
+      _booking_id: entry.booking_id,
+      _status: mark,
+    });
+    setMarkingId(null);
+    if (error || !data?.success) {
+      toast.error(error?.message || data?.error || "Could not save attendance");
+      return;
+    }
+    refresh();
+    if (mark === "no_show") {
+      toast.success(`${entry.name} marked as no-show — credit/pass kept`, {
+        action: { label: "Undo", onClick: () => setAttendance(entry, "registered") },
+      });
+    } else {
+      toast.success(`${entry.name} is back to booked`);
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-4">
@@ -73,10 +104,25 @@ export function KioskClassRoster({ sessionId, onCheckIn }: KioskClassRosterProps
     );
   }
 
+  const notMarked = roster.filter(
+    (e) => !e.is_admin_hold && !e.checked_in_at && e.status === "confirmed",
+  ).length;
+  const classEnded = roster.some((e) => e.class_ended);
+
   return (
     <div className="space-y-1 py-2">
+      {classEnded && notMarked > 0 && (
+        <p
+          className="text-xs font-medium text-amber-800 bg-amber-50 border border-amber-300 rounded-md px-3 py-1.5 dark:bg-amber-950/40 dark:text-amber-200"
+          data-testid="not-marked-reminder"
+        >
+          {notMarked} not marked — choose Check In or No show for each person.
+        </p>
+      )}
       {roster.map((entry) => {
         const isCheckedIn = !!entry.checked_in_at;
+        const isNoShow = entry.status === "no_show";
+        const isMarking = markingId === entry.booking_id;
         const isThisLoading = checkingId === entry.booking_id && isCheckingIn;
 
         return (
@@ -137,16 +183,44 @@ export function KioskClassRoster({ sessionId, onCheckIn }: KioskClassRosterProps
               <Badge variant="secondary" className="bg-green-100 text-green-800 dark:bg-green-900/50 dark:text-green-300 gap-1">
                 <CheckCircle2 className="h-3 w-3" /> In
               </Badge>
+            ) : isNoShow ? (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Badge variant="outline" className="text-muted-foreground gap-1">
+                  <UserX className="h-3 w-3" /> No show
+                </Badge>
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="h-7 text-xs px-2"
+                  disabled={isMarking}
+                  onClick={() => setAttendance(entry, "registered")}
+                >
+                  <RotateCcw className="h-3 w-3 mr-1" /> Undo
+                </Button>
+              </div>
             ) : (
-              <Button
-                size="sm"
-                variant="default"
-                className="h-7 text-xs px-3"
-                disabled={isThisLoading}
-                onClick={() => handleCheckIn(entry.booking_id)}
-              >
-                {isThisLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : "Check In"}
-              </Button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <Button
+                  size="sm"
+                  variant="default"
+                  className="h-7 text-xs px-3"
+                  disabled={isThisLoading}
+                  onClick={() => handleCheckIn(entry.booking_id)}
+                >
+                  {isThisLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : "Check In"}
+                </Button>
+                {!entry.is_admin_hold && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-7 text-xs px-2"
+                    disabled={isMarking}
+                    onClick={() => setAttendance(entry, "no_show")}
+                  >
+                    {isMarking ? <Loader2 className="h-3 w-3 animate-spin" /> : "No show"}
+                  </Button>
+                )}
+              </div>
             )}
           </div>
         );

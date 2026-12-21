@@ -165,7 +165,7 @@ export default function InstructorPay() {
                                     <span className="block text-xs text-gray-500">{i.notes}</span>
                                   )}
                                 </td>
-                                <td className="py-2 pr-3 text-center">{i.attendance_count}</td>
+                                <td className="py-2 pr-3 text-center">{i.attendance_count}{i.no_show_count ? ` · ${i.no_show_count} no-show` : ""}</td>
                                 <td className="py-2 pr-3 text-right">{money(Number(i.rate))}</td>
                                 <td className="py-2 text-right font-medium">
                                   {money(Number(i.amount))}

@@ -232,7 +232,7 @@ export default function AdminInstructorPay() {
                           >
                             <td className="py-1.5 pr-3 whitespace-nowrap">{fmtDate(i.item_date)}</td>
                             <td className="py-1.5 pr-3">{i.description}</td>
-                            <td className="py-1.5 pr-3 text-center">{i.attendance_count}</td>
+                            <td className="py-1.5 pr-3 text-center">{i.attendance_count}{i.no_show_count ? ` · ${i.no_show_count} no-show` : ""}</td>
                             <td className="py-1.5 text-right">{money(Number(i.amount))}</td>
                           </tr>
                         ))}

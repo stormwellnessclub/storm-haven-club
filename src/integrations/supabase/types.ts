@@ -5665,6 +5665,7 @@ export type Database = {
           is_manual: boolean
           is_paid_class: boolean
           item_date: string
+          no_show_count: number
           notes: string | null
           period_id: string
           rate: number
@@ -5685,6 +5686,7 @@ export type Database = {
           is_manual?: boolean
           is_paid_class?: boolean
           item_date: string
+          no_show_count?: number
           notes?: string | null
           period_id: string
           rate?: number
@@ -5704,6 +5706,7 @@ export type Database = {
           is_manual?: boolean
           is_paid_class?: boolean
           item_date?: string
+          no_show_count?: number
           notes?: string | null
           period_id?: string
           rate?: number
@@ -19116,6 +19119,10 @@ export type Database = {
         Returns: Json
       }
       _staff_pin_hash: { Args: { _pin: string }; Returns: string }
+      _staff_set_class_booking_attendance_impl: {
+        Args: { _booking_id: string; _status: string }
+        Returns: Json
+      }
       account_credit_balance: { Args: { p_user_id: string }; Returns: number }
       adjust_cafe_credit: {
         Args: { _amount_cents: number; _member_id: string; _reason: string }
@@ -22976,6 +22983,10 @@ export type Database = {
           p_ready_at?: string
         }
         Returns: string
+      }
+      staff_set_class_booking_attendance: {
+        Args: { _booking_id: string; _status: string }
+        Returns: Json
       }
       staff_set_event_intake_portal_open: {
         Args: { _event_id: string; _open: boolean }

@@ -78,12 +78,13 @@ export function SessionPanel({ session, onClose }: Props) {
   };
 
   const setBookingStatus = async (a: RosterAttendee, status: "completed" | "no_show" | "confirmed") => {
-    const patch: Record<string, any> = { status, updated_at: new Date().toISOString() };
-    if (status === "completed") patch.checked_in_at = new Date().toISOString();
-    if (status !== "completed") patch.checked_in_at = null;
-    const { error } = await supabase.from("class_bookings").update(patch).eq("id", a.bookingId);
-    if (error) {
-      toast.error(error.message);
+    const mark = status === "completed" ? "checked_in" : status === "no_show" ? "no_show" : "registered";
+    const { data, error } = await (supabase.rpc as any)("staff_set_class_booking_attendance", {
+      _booking_id: a.bookingId,
+      _status: mark,
+    });
+    if (error || !data?.success) {
+      toast.error(error?.message || data?.error || "Could not save attendance");
       return;
     }
     toast.success(
