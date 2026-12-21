@@ -554,3 +554,8 @@
 ## Mandatory independent membership acknowledgment
 - [x] Exact separate five-paragraph acknowledgment immediately before application/member signing, separately required and saved server-side; application staff view shows saved text.
 - [x] 27 isolated tests passed, including missing independent acceptance refusal and exact saved text; desktop/phone signing checked with isolated responses. Historical records and uploaded PDF unchanged; real member/staff screens remain unverified with preview account.
+
+
+## Jennie class pay log (December 21)
+- [x] Verify all scheduled classes through December 20 under the shared attendance/no-show rules: two payable classes, November 5 and December 8; $90 before deductions at the owner-confirmed $45 rate.
+- [x] Save Jennie’s $45 instructor rate; create staff-facing PDF and internal class reconciliation, visually check the single page and save both in Jennie pay logs. No attendance or payroll payment changed.
