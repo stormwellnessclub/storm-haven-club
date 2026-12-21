@@ -53,6 +53,7 @@ beforeAll(async () => {
       "utf8",
     ),
   );
+  await db.exec(readFileSync("drizzle/migrations/0278_membership_agreement_notice_at_renewal.sql", "utf8"));
   mid = (await db.query<{ id: string }>("select id from members")).rows[0].id;
   legacy = (
     await db.query<{ id: string }>(
@@ -292,4 +293,21 @@ it("restricts history to the linked account and alerts to administrators", async
     db.query("select membership_agreement_alerts()"),
   ).rejects.toThrow("Administrator access");
   await db.exec(`set test.uid='${uid}';set test.staff='yes'`);
+});
+
+it("shows existing-member notice on renewal day, never thirty days early", async () => {
+  const today = (await db.query<any>("select (now() at time zone 'America/Detroit')::date::text today")).rows[0].today;
+  const day = new Date(today + "T12:00:00Z");
+  const month = new Date(day); month.setUTCDate(day.getUTCDate() + 20);
+  const future = month.toISOString().slice(0,10);
+  // Construct a pre-transition member in the isolated database only.
+  await db.exec("alter table members disable trigger enforce_new_member_agreement");
+  const id = (await db.query<any>("insert into members(status,membership_start_date,agreement_transition_existing) values('active',$1::date-interval '1 year',true) returning id", [future])).rows[0].id;
+  await db.exec("alter table members enable trigger enforce_new_member_agreement");
+  let state = (await db.query<any>("select membership_agreement_state_internal($1) s",[id])).rows[0].s;
+  expect(state.notice).toBe(false);
+  await db.query("update members set membership_start_date=$2::date-interval '1 year' where id=$1",[id,today]);
+  state = (await db.query<any>("select membership_agreement_state_internal($1) s",[id])).rows[0].s;
+  expect(state.due_on).toBe(today);
+  expect(state.notice).toBe(true);
 });

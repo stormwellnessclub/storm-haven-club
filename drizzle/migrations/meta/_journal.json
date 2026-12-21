@@ -1947,6 +1947,13 @@
       "when": 1797811534945,
       "tag": "0277_approved_membership_acknowledgment",
       "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1797814202497,
+      "tag": "0278_membership_agreement_notice_at_renewal",
+      "breakpoints": true
     }
   ]
 }

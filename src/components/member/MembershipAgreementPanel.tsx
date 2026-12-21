@@ -24,6 +24,7 @@ export function AgreementHistory({
   return (
     <div className="space-y-3">
       <h3 className="font-semibold">Agreement history</h3>
+      <p className="text-sm">Your previous agreement remains on file. Your newly signed agreement is saved separately in your agreement history.</p>
       {state.history.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No previous agreement acceptance recorded.
