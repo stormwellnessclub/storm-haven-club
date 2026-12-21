@@ -236,6 +236,15 @@ it("refuses new activation without acceptance, carries approved application sign
   ).toBe(true);
   await db.exec(`set test.uid='${uid}'`);
 });
+it("allows initial activation after portal signing without an application-sourced acceptance", async () => {
+  const member = (await db.query<any>("insert into members(user_id) values($1) returning id", [uid])).rows[0].id;
+  await db.query("select sign_membership_agreement($1,$2,'typed','Jane Doe',$3,true)", [member, vid, { commitment: "JD", membership_agreement: "JD", independent_acknowledged: "true" }]);
+  const acceptance = (await db.query<any>("select source,application_id from membership_agreement_acceptances where member_id=$1", [member])).rows[0];
+  expect(acceptance.source).toBe("member_portal");
+  expect(acceptance.application_id).toBeNull();
+  await db.query("update members set status='active' where id=$1", [member]);
+  expect((await db.query<any>("select status from members where id=$1", [member])).rows[0].status).toBe("active");
+});
 it("counts merged actual freeze days, never monthly dues or annual-club-fee dates", async () => {
   const m = (
     await db.query<any>(

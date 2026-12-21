@@ -1,4 +1,4 @@
-import { MEMBERSHIP_AGREEMENT_VERSION_ID } from "@/lib/membershipAgreement";
+import { applicationHasCurrentAgreement } from "@/lib/membershipAgreementActivation";
 import { formatInTimeZone } from "date-fns-tz";
 import { resolvePdfUrl } from "@/lib/pdfAssets";
 import type { ApplicationSigning } from "@/lib/applicationSigning";
@@ -485,9 +485,7 @@ export default function Applications() {
       isPreLaunch?: boolean;
     }) => {
       if (autoActivate) {
-        const { data: acceptance, error: acceptanceError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
-        if (acceptanceError) throw acceptanceError;
-        if (!acceptance?.length) throw new Error("The new Membership Agreement must be signed before activation.");
+        if (!await applicationHasCurrentAgreement(id)) throw new Error("The new Membership Agreement must be signed before activation.");
       }
       const { error } = await supabase
         .from("membership_applications")
@@ -991,9 +989,7 @@ export default function Applications() {
     
     setIsSingleActivating(true);
     try {
-      const { data: accepted, error: acceptedError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", singleActivationTarget.id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
-      if (acceptedError) throw acceptedError;
-      if (!accepted?.length) throw new Error("The new Membership Agreement must be signed before activation.");
+      if (!await applicationHasCurrentAgreement(singleActivationTarget.id)) throw new Error("The new Membership Agreement must be signed before activation.");
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -1153,9 +1149,7 @@ export default function Applications() {
     setIsCharging(true);
     try {
       if (afterChargeOptions.autoActivate) {
-        const { data: accepted, error: acceptedError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", chargeTarget.id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
-        if (acceptedError) throw acceptedError;
-        if (!accepted?.length) throw new Error("The new Membership Agreement must be signed before charging for automatic activation.");
+        if (!await applicationHasCurrentAgreement(chargeTarget.id)) throw new Error("The new Membership Agreement must be signed before charging for automatic activation.");
       }
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
@@ -1860,8 +1854,11 @@ export default function Applications() {
       let failedCharges: string[] = [];
       
       for (const app of applicationsToActivate) {
-        const { data: accepted, error: acceptedError } = await supabase.from("membership_agreement_acceptances").select("id").eq("application_id", app.id).eq("version_id", MEMBERSHIP_AGREEMENT_VERSION_ID).eq("source", "application").limit(1);
-        if (acceptedError || !accepted?.length) { failedCharges.push(`${app.full_name} — new agreement unsigned`); continue; }
+        try {
+          if (!await applicationHasCurrentAgreement(app.id)) { failedCharges.push(`${app.full_name} — new agreement unsigned`); continue; }
+        } catch {
+          failedCharges.push(`${app.full_name} — agreement verification failed`); continue;
+        }
         const needsCharge = app.annual_fee_status !== "paid" && app.stripe_customer_id && chargeUnpaidAnnualFees;
         
         // Charge annual fee if needed
