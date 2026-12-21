@@ -25,15 +25,15 @@ Cancelled classes: excluded
 
 Not yet taught: Mon, Dec 21, 5:30 PM (today, no bookings yet). It is left off the log.
 
-No admin holds and no no-shows are recorded on Jennie's classes.
+No no-shows are recorded. The cancelled December 16, 6:45 PM class has 10 cancelled admin holds; none count toward pay.
 
-## Open point
+## Confirmed pay
 
-No pay rate is saved for Jennie (her record shows $0 per class). I need her per-class rate to put a total on the log.
+The owner confirmed $45 per class. Two payable classes × $45 = **$90.00 before deductions**. The log covers all classes taught to date, November 5–December 20, 2026, rather than only Bea’s November 30–December 13 period.
 
 ## What I will make once you approve
 
-1. A one-page pay log for Jennie in the same layout as Bea's: payable classes with attendance and pay, the not-payable list, the cancelled list and the basis note. It will say it is a payroll calculation, not confirmation of payment.
+1. A one-page pay log for Jennie in the same layout as Bea's: payable classes with attendance and pay ($45 each, $90 total), the not-payable list, the cancelled list and the basis note. It will say it is a payroll calculation, not confirmation of payment.
 2. A separate internal copy (spreadsheet) listing every class with attended, no-show, cancelled and hold counts.
 3. Both saved to your Files in a "Jennie pay logs" group.
 4. Save her rate so future logs use it.
