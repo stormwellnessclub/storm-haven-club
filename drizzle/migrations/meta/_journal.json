@@ -1961,6 +1961,13 @@
       "when": 1797814487690,
       "tag": "0279_independent_membership_commitment_acknowledgment",
       "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1797821636202,
+      "tag": "0280_limit_agreement_versions_read_to_current",
+      "breakpoints": true
     }
   ]
 }
