@@ -4,7 +4,12 @@
 
 Yes, marking a no-show is the better way. Checking someone in when they did not come makes the class look attended, and that is exactly what confuses payroll. A no-show keeps the credit taken, frees nothing back to the client, and shows clearly on the roster and in the pay log as "booked, did not come".
 
-What I found: the No show button already exists, but only in two places: the full class roster page (opened from Admin or from Front Desk with "View roster") and the Class Studio panel. The quick class list on the main Front Desk screen and the kiosk only has "Check In", which is why your team never sees it. It has never been used: there are zero no-show records for classes, ever.
+What I found when I checked why your team cannot see it:
+
+- A No show button was built on the full class roster page, but it sits in the last column of a wide table, to the right of Check In, Move and Remove. On a phone or tablet that column is off the edge of the screen. I could not open the screen as you to confirm exactly what you see, so the first step is to look at it on a phone-size and a desktop-size screen and fix whatever hides it.
+- Front desk accounts are only allowed to view class bookings, not change them. So even where the button appears, a front desk no-show cannot save. That needs fixing.
+- The quick class list on the main Front Desk screen and the kiosk only has "Check In". There is no No show there at all.
+- It has never worked for anyone: there are zero no-show records for classes, ever.
 
 ## Bea's pay for November 30 – December 13, 2026
 
@@ -50,17 +55,21 @@ Your saved rule says no-shows do not make a class payable. December 1 goes the o
 
 No payment will be marked as made.
 
-## No-show button for the front desk
+## Make No show visible and working for admin and front desk
 
-1. Add a "No show" button next to "Check In" on the quick class list on the Front Desk screen and the kiosk, with an Undo. It keeps the credit or pass taken and sends nothing to the client.
-2. Show a "No show" label on that list once marked, the same as the full roster.
-3. After a class ends, show a small "2 not marked" reminder on that class so staff mark each person as checked in or no-show. No automatic marking.
-4. Pay logs will then show attended and no-show counts separately for each class.
+1. Full class roster (admin and front desk): put "Check In" and "No show" side by side as clear buttons on each person's row, visible without scrolling sideways on a phone, tablet or computer. Move and Remove go into a small "more" menu so they stop pushing No show off the screen.
+2. Quick class list on the Front Desk screen and the kiosk: add "No show" next to "Check In", with Undo and a "No show" label once marked.
+3. Let front desk accounts save a no-show (and undo it) through a checked staff action. Right now they can only view.
+4. A no-show keeps the credit or pass taken and sends nothing to the client, as it does today.
+5. After a class ends, show a small "2 not marked" reminder on that class so staff mark each person as checked in or no-show. Nothing is marked automatically.
+6. Pay logs will then show attended and no-show counts separately for each class.
+7. Check it on a phone-size and desktop-size screen, signed in as a staff test account, before telling you it works.
 
 ## Technical details
 
 - Source: `class_sessions` for instructor Bea M (`8a13a628-…`) joined to `class_bookings`, dates 2026-11-30 to 2026-12-13.
 - Payable = session not cancelled and at least one booking with `checked_in_at` set, status confirmed/completed, `is_admin_hold` false.
 - Dec 1 (`eb5442c7-…`) paid by owner decision; its booking and the unattended Dec 13 11:00 booking are set to `no_show` with `checked_in_at` null in build mode.
+- `class_bookings` policies: front desk has SELECT only; admin/manager have ALL. `ClassRoster.tsx` no-show does a direct table update, so it fails for front desk. Fix: one security-definer function `staff_set_class_booking_attendance(booking, status)` checked with `has_any_role` (super_admin, admin, manager, front_desk) plus class instructors for their own sessions; roster and Class Studio call it instead of direct updates.
 - No-show on the quick list: new PIN-checked security-definer function (same pattern as `kiosk_class_roster` / the kiosk check-in), returning status in the roster; `KioskClassRoster.tsx` gets the button, label and undo. The existing in-app pay calculation (`refresh_instructor_pay_period`) already pays a class with any non-cancelled, non-hold booking, so it needs no change if the suggested rule is approved; a test will cover the rule.
 - Files: `/mnt/documents/Bea_M_Pay_Log_2026-11-30_to_2026-12-13.pdf` and a matching internal CSV, built with reportlab and visually checked.
