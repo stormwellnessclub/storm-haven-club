@@ -13891,6 +13891,50 @@ export type Database = {
           },
         ]
       }
+      pt_trainer_waitlist_slots: {
+        Row: {
+          id: string
+          instructor_id: string
+          slot_date: string
+          start_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          instructor_id: string
+          slot_date: string
+          start_time: string
+        }
+        Update: {
+          id?: string
+          instructor_id?: string
+          slot_date?: string
+          start_time?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pt_trainer_waitlist_slots_instructor_id_fkey"
+            columns: ["instructor_id"]
+            isOneToOne: false
+            referencedRelation: "instructor_public_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pt_trainer_waitlist_slots_instructor_id_fkey"
+            columns: ["instructor_id"]
+            isOneToOne: false
+            referencedRelation: "instructors"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pt_trainer_waitlist_slots_instructor_id_fkey"
+            columns: ["instructor_id"]
+            isOneToOne: false
+            referencedRelation: "public_instructors_view"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       pt_waitlist: {
         Row: {
           client_user_id: string
@@ -21406,6 +21450,14 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: Json
       }
+      pt_client_published_day_windows: {
+        Args: { p_date: string; p_trainer: string }
+        Returns: {
+          source: string
+          win_end: string
+          win_start: string
+        }[]
+      }
       pt_client_request_options: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -21439,6 +21491,10 @@ export type Database = {
           p_trainer_id: string
           p_uid: string
         }
+        Returns: boolean
+      }
+      pt_client_time_is_waitlist_only: {
+        Args: { p_end: string; p_start: string; p_trainer: string }
         Returns: boolean
       }
       pt_complete_session: {
@@ -21645,6 +21701,19 @@ export type Database = {
       pt_manual_consume_session: {
         Args: { p_pass_id: string; p_quantity?: number; p_reason?: string }
         Returns: Json
+      }
+      pt_manual_waitlist_slot_eligible: {
+        Args: {
+          p_start: string
+          p_trainer: string
+          p_type: string
+          p_uid: string
+        }
+        Returns: boolean
+      }
+      pt_manual_waitlist_window_valid: {
+        Args: { p_date: string; p_time: string; p_trainer: string }
+        Returns: boolean
       }
       pt_mark_no_show: {
         Args: {

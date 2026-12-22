@@ -1996,6 +1996,20 @@
       "when": 1797908532629,
       "tag": "0284_keep_spa_closure_exception_fixed",
       "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1797912406802,
+      "tag": "0285_pt_manual_waitlist_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1797912545144,
+      "tag": "0286_pt_manual_waitlist_no_blocked_fallback",
+      "breakpoints": true
     }
   ]
 }

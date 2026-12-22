@@ -1,7 +1,7 @@
 import { formatTime12h } from "@/lib/timeFormat";
 import { TimeSelect12h } from "@/components/admin/TimeSelect12h";
 import { PTSchedulingReadiness } from "@/components/admin/pt/PTSchedulingReadiness";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
@@ -401,6 +401,12 @@ function TrainerDetailSheet({
 /* Availability */
 function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!editingId) return;
+    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    editorRef.current?.focus({ preventScroll: true });
+  }, [editingId]);
   const qc = useQueryClient();
   const [weekday, setWeekday] = useState(1);
   const [start, setStart] = useState("08:00");
@@ -482,7 +488,7 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
 
   return (
     <div className="space-y-4">
-      <div className="border rounded-md p-3 space-y-3 bg-muted/30">
+      <div ref={editorRef} tabIndex={-1} aria-label="Weekly hours editor" className="border rounded-md p-3 space-y-3 bg-muted/30 scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <div className="text-xs font-medium">{editingId ? "Edit weekly window" : "Add weekly window"}</div>
         <div className="grid grid-cols-3 gap-2 items-end">
           <div>
@@ -534,7 +540,7 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
               {(grouped[i] ?? []).map((a) => {
                 const st = status(a);
                 return (
-                  <div key={a.id} className={`flex items-center gap-2 text-sm py-1 ${st === "ended" ? "opacity-50" : ""}`}>
+                  <div key={a.id} className={`flex items-center gap-2 text-sm py-1 ${st === "ended" ? "opacity-50" : ""} ${editingId === a.id ? "bg-accent/10 rounded-md" : ""}`}>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="tabular-nums">{formatTime12h(a.start_time)} – {formatTime12h(a.end_time)}</span>
@@ -578,6 +584,12 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
 /* Time off & blocks */
 function OverridesEditor({ trainer }: { trainer: Instructor }) {
   const [editingId, setEditingId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!editingId) return;
+    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    editorRef.current?.focus({ preventScroll: true });
+  }, [editingId]);
   const qc = useQueryClient();
   const [date, setDate] = useState(fmtDate(new Date(), "yyyy-MM-dd"));
   const [endDate, setEndDate] = useState("");
@@ -657,7 +669,7 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
 
   return (
     <div className="space-y-4">
-      <div className="border rounded-md p-3 space-y-3 bg-muted/30">
+      <div ref={editorRef} tabIndex={-1} aria-label="Date exception editor" className="border rounded-md p-3 space-y-3 bg-muted/30 scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
         <div className="text-xs font-medium">{editingId ? "Edit time off or an extra window" : "Add time off or an extra window"}</div>
         <div className="grid grid-cols-2 gap-2">
           <div>
