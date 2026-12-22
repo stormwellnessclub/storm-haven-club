@@ -1975,6 +1975,27 @@
       "when": 1797836201237,
       "tag": "0281_staff_class_no_show",
       "breakpoints": true
+    },
+    {
+      "idx": 282,
+      "version": "7",
+      "when": 1797908360783,
+      "tag": "0282_spa_date_specific_closures",
+      "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1797908453910,
+      "tag": "0283_public_spa_closure_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1797908532629,
+      "tag": "0284_keep_spa_closure_exception_fixed",
+      "breakpoints": true
     }
   ]
 }

@@ -15202,8 +15202,9 @@ export type Database = {
           updated_at: string
           user_id: string | null
           visit_type: string | null
+          spa_closure_schedule: Json | null
         }
-        ComputedFields: never
+        ComputedFields: "spa_closure_schedule"
         Insert: {
           addons?: NonNullable<Json>
           addons_total?: number
@@ -16323,6 +16324,58 @@ export type Database = {
           room_type?: string
         }
         Relationships: []
+      }
+      spa_schedule_closures: {
+        Row: {
+          closure_date: string
+          created_at: string
+          end_time: string
+          exempt_appointment_id: string | null
+          exempt_schedule: Json | null
+          id: string
+          note: string
+          start_time: string
+          therapist_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          closure_date: string
+          created_at?: string
+          end_time?: string
+          exempt_appointment_id?: string | null
+          exempt_schedule?: Json | null
+          id?: string
+          note?: string
+          start_time?: string
+          therapist_id?: string | null
+        }
+        Update: {
+          closure_date?: string
+          created_at?: string
+          end_time?: string
+          exempt_appointment_id?: string | null
+          exempt_schedule?: Json | null
+          id?: string
+          note?: string
+          start_time?: string
+          therapist_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_schedule_closures_exempt_appointment_id_fkey"
+            columns: ["exempt_appointment_id"]
+            isOneToOne: false
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spa_schedule_closures_therapist_id_fkey"
+            columns: ["therapist_id"]
+            isOneToOne: false
+            referencedRelation: "spa_therapists"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       spa_screening_questions: {
         Row: {
@@ -20602,6 +20655,17 @@ export type Database = {
           staff_id: string
         }[]
       }
+      get_spa_closure_slots: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          appointment_time: string
+          cleanup_minutes: number
+          closure_date: string
+          duration_minutes: number
+          room_id: string
+          staff_id: string
+        }[]
+      }
       get_spa_review_token_info: {
         Args: { _token: string }
         Returns: {
@@ -22895,6 +22959,27 @@ export type Database = {
           room_id: string
           therapist_id: string
         }[]
+      }
+      spa_closure_conflict_id: {
+        Args: {
+          p_cleanup: number
+          p_date: string
+          p_duration: number
+          p_exclude?: string
+          p_room: string
+          p_staff: string
+          p_time: string
+        }
+        Returns: string
+      }
+      spa_closure_schedule: {
+        Args: {
+          a: Omit<
+            Database["public"]["Tables"]["spa_appointments"]["Row"],
+            Database["public"]["Tables"]["spa_appointments"]["ComputedFields"]
+          >
+        }
+        Returns: Json
       }
       spa_copy_booking_source: {
         Args: { p_appointment: string; p_capture: string }

@@ -6,7 +6,7 @@ import { useState, useEffect, useMemo, useRef } from "react";
 import { type SpaService } from "@/hooks/useSpaManagement";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNavigate } from "react-router-dom";
-import { useSpaBookAppointment, useSpaBookedSlots } from "@/hooks/useSpaBooking";
+import { useSpaBookAppointment, useSpaBookedSlots, useSpaClosureSlots } from "@/hooks/useSpaBooking";
 import { useUserMembership } from "@/hooks/useUserMembership";
 import { useWellnessCredits } from "@/hooks/useWellnessCredits";
 import { useUserProfile } from "@/hooks/useUserProfile";
@@ -138,6 +138,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   const usingVoucher = !!appliedVoucher;
 
   const { data: bookedSlots } = useSpaBookedSlots(selectedDate);
+  const { data: closureSlots, isLoading: closuresLoading, isError: closuresError } = useSpaClosureSlots();
 
   // Intake form follow-up state (legacy fallback only)
   const [intakeOpen, setIntakeOpen] = useState(false);
@@ -257,7 +258,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   // Compute available start times for this date/service from availability config,
   // filtering out slots already booked (including 15-min cleanup buffer).
   const availableStartTimes = useMemo(() => {
-    if (!service || !selectedDate) return [];
+    if (!service || !selectedDate || closuresLoading || closuresError) return [];
     // For same-day wellness bookings, require ≥ 20 min notice from now
     let minStartTime: string | undefined;
     if (isSameDayEligible && isSameDay(selectedDate, new Date())) {
@@ -271,11 +272,11 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
       selectedDate,
       effectiveDuration,
       service.cleanup_minutes,
-      bookedSlots,
+      [...(bookedSlots || []), ...(closureSlots || []).filter(c => c.closure_date === format(selectedDate, "yyyy-MM-dd"))],
       undefined,
       minStartTime
     );
-  }, [availability, service, selectedDate, bookedSlots, isSameDayEligible, effectiveDuration]);
+  }, [availability, service, selectedDate, bookedSlots, closureSlots, closuresLoading, closuresError, isSameDayEligible, effectiveDuration]);
 
   const coverageOnDate = useMemo(() => {
     if (!service || !selectedDate) return false;
@@ -284,29 +285,37 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
 
   // Next available slot if current date has none
   const nextAvailable = useMemo(() => {
-    if (!service || !selectedDate) return null;
+    if (!service || !selectedDate || closuresLoading || closuresError) return null;
     if (availableStartTimes.length > 0) return null;
     return findNextAvailableSlot(
       availability,
       service.id,
-      selectedDate,
+      addDays(selectedDate, 1),
       effectiveDuration,
-      service.cleanup_minutes
+      service.cleanup_minutes,
+      60,
+      closureSlots || []
     );
-  }, [availability, service, selectedDate, availableStartTimes, effectiveDuration]);
+  }, [availability, service, selectedDate, availableStartTimes, effectiveDuration, closureSlots, closuresLoading, closuresError]);
 
   // Window hint for selected date
   const windowHint = useMemo(() => {
     if (!service || !selectedDate) return null;
     const w = getServiceWindowForDate(availability, service.id, selectedDate);
     if (!w) return null;
+    if (closureSlots?.some(c => c.closure_date === format(selectedDate, "yyyy-MM-dd"))) {
+      if (!availableStartTimes.length) return null;
+      const last = availableStartTimes[availableStartTimes.length - 1];
+      const treatmentEnd = addMinutesFn(new Date(`${format(selectedDate, "yyyy-MM-dd")}T${last}:00`), effectiveDuration);
+      return { start: availableStartTimes[0], end: format(treatmentEnd, "HH:mm"), latestStart: last };
+    }
     const last = latestStartTime(w.end, effectiveDuration, service.cleanup_minutes);
     return {
       start: w.start,
       end: w.end,
       latestStart: last,
     };
-  }, [availability, service, selectedDate, effectiveDuration]);
+  }, [availability, service, selectedDate, effectiveDuration, closureSlots, availableStartTimes]);
 
   // Must stay above the early return below (hooks order).
   const [isProcessing, setIsProcessing] = useState(false);
@@ -934,6 +943,8 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                   onSelect={setSelectedDate}
                   disabled={(date) => {
                     if (date < minDate || date > maxDate) return true;
+                    if (closuresLoading || closuresError) return true;
+                    if (closureSlots?.some(c => c.closure_date === format(date, "yyyy-MM-dd") && !c.staff_id && !c.room_id && c.duration_minutes === 1440)) return true;
                     // Disable dates with no therapist coverage for this service
                     return !hasCoverageOnDate(availability, service.id, date);
                   }}

@@ -311,7 +311,7 @@ export function useSpaBookAppointment() {
       );
 
       // Server-side conflict check (therapist + room aware)
-      if (params.staffId || params.roomId) {
+      {
         const { data: conflictCheck, error: conflictError } = await (supabase.rpc as any)(
           "check_spa_appointment_conflict",
           {
@@ -336,6 +336,9 @@ export function useSpaBookAppointment() {
           }
         } else if (conflictCheck && conflictCheck.length > 0 && conflictCheck[0].has_conflict) {
           const kind = conflictCheck[0].conflict_type;
+          if (kind === "schedule_closed") {
+            throw new Error("The spa schedule is closed during the selected time.");
+          }
           if (kind === "room") {
             throw new Error("This treatment room is already booked at that time. Please choose a different time.");
           }
@@ -454,12 +457,6 @@ export function useCheckSpaAvailability() {
       roomId,
       excludeAppointmentId,
     }: CheckAvailabilityParams) => {
-      // Without resource constraints, treat as available — resource conflicts
-      // are enforced at booking time by the database.
-      if (!staffId && !roomId) {
-        return { available: true, conflictingAppointments: [] };
-      }
-
       const cleanup = cleanupMinutes ?? 15;
       const appointmentTimeStr = format(parse(appointmentTime, "HH:mm", new Date()), "HH:mm:ss");
 
@@ -474,7 +471,8 @@ export function useCheckSpaAvailability() {
           p_room_id: roomId || null,
           p_exclude_appointment_id: excludeAppointmentId || null,
         });
-        if (!error && data && data.length > 0) {
+        if (error) throw error;
+        if (data && data.length > 0) {
           if (data[0].has_conflict) {
             return {
               available: false,
@@ -489,7 +487,8 @@ export function useCheckSpaAvailability() {
           return { available: true, conflictingAppointments: [] };
         }
       } catch {
-        // fall through to client-side check
+        // Never bypass whole-spa closures through the legacy resource-only fallback.
+        throw new Error("Spa availability could not be verified. Please try again.");
       }
 
       // Client-side fallback (legacy path)
@@ -713,7 +712,22 @@ export function useSpaBookedSlots(date: Date | undefined | null) {
 
     },
     enabled: !!date,
-    staleTime: 30_000,
+    staleTime: 0,
+  });
+}
+
+/** Public date/time-only closure data; never exposes notes or existing-booking exceptions. */
+export function useSpaClosureSlots() {
+  const from = format(new Date(), "yyyy-MM-dd");
+  return useQuery({
+    queryKey: ["spa-closure-slots", from],
+    queryFn: async () => {
+      const to = format(addMinutes(new Date(), 120 * 24 * 60), "yyyy-MM-dd");
+      const { data, error } = await supabase.rpc("get_spa_closure_slots", { p_from: from, p_to: to });
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 0,
   });
 }
 

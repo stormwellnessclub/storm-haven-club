@@ -559,3 +559,7 @@
 ## Jennie class pay log (December 21)
 - [x] Verify all scheduled classes through December 20 under the shared attendance/no-show rules: two payable classes, November 5 and December 8; $90 before deductions at the owner-confirmed $45 rate.
 - [x] Save Jennie’s $45 instructor rate; create staff-facing PDF and internal class reconciliation, visually check the single page and save both in Jennie pay logs. No attendance or payroll payment changed.
+
+## Christmas spa booking closures
+- [x] Enforce Teresa’s December 24 cutoff with the one existing 1:30 PM appointment protected, and close all spa bookings December 25; saved live closures and unchanged confirmed appointment verified.
+- [x] Show saved closures in calendars/staff schedule; 27 isolated rule tests passed, desktop/phone public cutoff and disabled Friday checked, live public conflict checks reject Thursday afternoon and therapist-free Friday while Saturday remains open. No appointments, charges or messages created. Real staff schedule visual check remained unavailable because the existing preview account receives Access Denied; staff display added but not exercised with a staff account.

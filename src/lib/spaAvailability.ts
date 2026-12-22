@@ -16,6 +16,10 @@ export interface BookedSlot {
   room_id: string | null;
 }
 
+export interface SpaClosureSlot extends BookedSlot {
+  closure_date: string;
+}
+
 /** Convert "HH:mm" or "HH:mm:ss" to total minutes since midnight. */
 function toMin(t: string): number {
   const [h, m] = t.split(":").map((n) => parseInt(n, 10));
@@ -168,7 +172,8 @@ export function generateAvailableStartTimes(
         if (!(newStart < bEnd && bStart < newEnd)) return false;
         const therapist = resourceFilter?.therapistId !== undefined ? resourceFilter.therapistId : w.therapist_id;
         const room = resourceFilter?.roomId !== undefined ? resourceFilter.roomId : w.room_id;
-        return (!!therapist && therapist === b.staff_id) || (!!room && room === b.room_id);
+        // A block without either resource closes the entire spa, including recovery.
+        return (!b.staff_id && !b.room_id) || (!!therapist && therapist === b.staff_id) || (!!room && room === b.room_id);
       }));
       if (!free) continue;
     }
@@ -193,12 +198,14 @@ export function findNextAvailableSlot(
   fromDate: Date,
   durationMinutes: number,
   cleanupMinutes: number,
-  maxDays = 60
+  maxDays = 60,
+  closures: SpaClosureSlot[] = []
 ): NextAvailable | null {
   if (!availability) return null;
   for (let i = 0; i < maxDays; i++) {
     const d = addDays(fromDate, i);
-    const slots = generateAvailableStartTimes(availability, serviceId, d, durationMinutes, cleanupMinutes);
+    const slots = generateAvailableStartTimes(availability, serviceId, d, durationMinutes, cleanupMinutes,
+      closures.filter(c => c.closure_date === format(d, "yyyy-MM-dd")));
     if (slots.length > 0) {
       return { date: d, time: slots[0] };
     }
