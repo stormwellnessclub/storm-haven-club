@@ -23118,6 +23118,18 @@ export type Database = {
         }
         Returns: Json
       }
+      staff_card_link_status: {
+        Args: { p_user_id: string }
+        Returns: {
+          card_brand: string
+          card_last4: string
+          completed_at: string
+          decline_code: string
+          decline_message: string
+          sent_at: string
+          status: string
+        }[]
+      }
       staff_get_kids_care_children: {
         Args: { _user_id: string }
         Returns: {

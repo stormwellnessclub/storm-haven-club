@@ -4200,7 +4200,7 @@ serve(async (req) => {
                 try {
                   await supabase
                     .from('card_setup_attempts')
-                    .update({ status: 'completed', completed_at: new Date().toISOString() })
+                    .update({ status: 'succeeded', completed_at: new Date().toISOString(), card_brand: cardBrand, card_last4: cardLast4 })
                     .eq('stripe_customer_id', customerId)
                     .eq('status', 'initiated');
                 } catch (attemptErr) {

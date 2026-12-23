@@ -101,6 +101,35 @@ export function spaSetupText(o: {
   return `Storm Wellness Club: Before your ${o.service} on ${o.date}, ${main}${card} Reply STOP to opt out.`;
 }
 
+/**
+ * Which links the "before your visit" text carries. The main link (account set-up or the booking's
+ * forms) goes out whenever an account, waiver or intake is still open; the card link whenever an
+ * existing account has no saved card.
+ */
+export function spaSetupLinks(o: {
+  confirm: boolean; isGuest: boolean; waiverPending: boolean; needsIntake: boolean; needsCard: boolean;
+  setupUrlPath: string | null; bookingsPath: string; cardUrlPath: string; appointmentId: string;
+}): { main: string | null; card: string | null } {
+  if (!o.confirm) return { main: null, card: null };
+  const forms = `${o.bookingsPath}?intake=${o.appointmentId}`;
+  const main = o.isGuest ? o.setupUrlPath || forms : o.waiverPending || o.needsIntake ? forms : null;
+  const card = o.needsCard && !o.isGuest ? o.cardUrlPath : null;
+  return { main, card };
+}
+
+/** True when this appointment already has its signed intake; lookup problems count as "not done". */
+async function spaIntakeAlreadyDone(appointmentId: string, category?: string | null, name?: string | null): Promise<boolean> {
+  const cat = (category || "").toLowerCase();
+  const wrap = /wrap/.test(`${cat} ${(name || "").toLowerCase()}`);
+  const table = wrap ? "spa_body_wrap_intakes" : cat.includes("facial") ? "spa_facial_intakes" : "spa_intake_forms";
+  try {
+    let q = (supabase.from as any)(table).select("id").eq("appointment_id", appointmentId).limit(1);
+    q = table === "spa_intake_forms" ? q.eq("consent_signed", true) : q.not("signed_at", "is", null);
+    const { data, error } = await q;
+    return !error && (data?.length ?? 0) > 0;
+  } catch { return false; }
+}
+
 export async function sendSpaNotifications(args: {
   appointment: SpaAppointment;
   kind: "confirmation" | "cancellation";
@@ -205,16 +234,13 @@ export async function sendSpaNotifications(args: {
     isGuest && args.kind === "confirmation"
       ? `/auth?mode=signup${email ? `&email=${encodeURIComponent(email)}` : ""}&redirect=${encodeURIComponent(`/portal/bookings?intake=${a.id}`)}`
       : null;
-  // One link for the text: new clients create their account; existing accounts open the booking
-  // (portal asks for the waiver, then the intake).
   const confirm = args.kind === "confirmation";
-  const textLinkPath =
-    confirm && (isGuest || args.waiverPending)
-      ? setupUrlPath || `${bookingsPath}?intake=${a.id}`
-      : null;
-  // Existing account with no saved card: the text links to their payment methods.
-  const cardTextPath = confirm && needsCard && !isGuest ? cardUrlPath : null;
-  const mainTextPath = textLinkPath || (needsIntake && cardTextPath ? `${bookingsPath}?intake=${a.id}` : null);
+  // Per-appointment forms: don't ask again when this appointment's intake is already signed.
+  if (confirm && needsIntake && !isSculpt) needsIntake = !(await spaIntakeAlreadyDone(a.id, a.service_category, a.service_name));
+  const { main: mainTextPath, card: cardTextPath } = spaSetupLinks({
+    confirm, isGuest, waiverPending: !!args.waiverPending, needsIntake, needsCard,
+    setupUrlPath, bookingsPath, cardUrlPath, appointmentId: a.id,
+  });
   const setupText = mainTextPath || cardTextPath
     ? spaSetupText({
         service: a.service_name,
@@ -224,7 +250,7 @@ export async function sendSpaNotifications(args: {
         intake: needsIntake,
         card: confirm && needsCard,
         link: `https://stormwellnessclub.com${mainTextPath || cardTextPath}`,
-        cardLink: mainTextPath && cardTextPath ? `https://stormwellnessclub.com${cardTextPath}` : null,
+        cardLink: mainTextPath && cardTextPath && !isGuest ? `https://stormwellnessclub.com${cardTextPath}` : null,
       })
     : null;
 

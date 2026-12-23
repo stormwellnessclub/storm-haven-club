@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback, useEffect } from "react";
+import { CardLinkStatus, cardLinkStatusKey } from "@/components/admin/CardLinkStatus";
 
 const BODY_WRAP_ROOMS = ["Spa Room 6"];
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
@@ -927,11 +928,13 @@ export function AdminSpaBookingModal({ open, onOpenChange, defaultDate, prefill,
                       });
                       if (error || data?.error) toast.error("Could not send card link");
                       else toast.success(data?.emailSent ? `Card link emailed to ${data.recipient}` : "Link created but email failed");
+                      queryClient.invalidateQueries({ queryKey: cardLinkStatusKey(selectedCustomer.userId) });
                     }}
                   >
                     Email card link
                   </Button>
                 )}
+                {selectedCustomer.type === "non_member" && <CardLinkStatus userId={selectedCustomer.userId} />}
               </AlertDescription>
             </Alert>
           )}

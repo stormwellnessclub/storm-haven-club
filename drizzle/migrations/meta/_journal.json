@@ -2010,6 +2010,13 @@
       "when": 1797912545144,
       "tag": "0286_pt_manual_waitlist_no_blocked_fallback",
       "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1797989623619,
+      "tag": "0287_track_emailed_card_links",
+      "breakpoints": true
     }
   ]
 }
