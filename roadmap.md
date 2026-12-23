@@ -585,5 +585,5 @@
 
 ## Daughter’s initiation-fee gift voucher (December 23)
 - [x] Reserved and read back $300 inactive code STORM-D9PF-7HQJ; recipient fields blank, no account linked, no delivery email. Prior payment noted with method unspecified; no charge or messages.
-- [ ] Record the payment method once the owner answers the open question.
+- [x] Updated the same reserved voucher to MEM-87901 and recorded prior Clover payment; verified $300 balance, pending status and blank recipient details. No additional charge or message.
 - [ ] Add the daughter’s name/email and arrange staff initiation-fee redemption when the owner supplies them; do not promise automatic online initiation checkout support.
