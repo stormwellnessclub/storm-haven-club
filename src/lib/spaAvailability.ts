@@ -9,6 +9,7 @@ export interface AvailabilitySlotMatch {
 }
 
 export interface BookedSlot {
+  closure_date?: string; // Only populated by the dedicated closure calendar.
   appointment_time: string; // "HH:mm" or "HH:mm:ss"
   duration_minutes: number;
   cleanup_minutes: number;
@@ -172,8 +173,8 @@ export function generateAvailableStartTimes(
         if (!(newStart < bEnd && bStart < newEnd)) return false;
         const therapist = resourceFilter?.therapistId !== undefined ? resourceFilter.therapistId : w.therapist_id;
         const room = resourceFilter?.roomId !== undefined ? resourceFilter.roomId : w.room_id;
-        // A block without either resource closes the entire spa, including recovery.
-        return (!b.staff_id && !b.room_id) || (!!therapist && therapist === b.staff_id) || (!!room && room === b.room_id);
+        // Only an explicit closure can block every resource. Unassigned bookings cannot.
+        return (!!b.closure_date && !b.staff_id && !b.room_id) || (!!therapist && therapist === b.staff_id) || (!!room && room === b.room_id);
       }));
       if (!free) continue;
     }

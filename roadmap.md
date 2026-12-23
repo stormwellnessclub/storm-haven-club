@@ -568,3 +568,7 @@
 - [x] Weekly-hours and date-exception Edit bring the correct filled-in form into view; phone/desktop changing and intercepted saving verified. Real staff access remains unverified because the preview account has no staff permissions; isolated staff responses were used.
 - [x] Saved only Storm’s December 23 5:30 PM and 6:30 PM waitlist markers. Live client reads for both Personal Training and Semi-Private return exactly those two times as full; hidden hours stay hidden.
 - [x] Nine isolated safety tests pass (joining/deduplication, ordinary request and change refusal, blocks/classes, privacy). Client desktop/phone show Waitlist and open review without joining; all three existing appointments have identical before/after record hashes. Latest build OK; no messages, charges, real requests or waitlist entries created.
+
+## Unassigned spa bookings and closures
+- [x] Distinguish unassigned appointments from explicit whole-spa closures in shared public/member, Sculpt and staff availability; preserve resource conflicts and holiday closures.
+- [x] 23 regression/closure tests pass and build OK. Browser with isolated busy/closure responses confirms unassigned 1 PM stays open, assigned bookings retain cleanup conflicts and December 25 stays disabled. Read public/member booking, Sculpt, staff booking/rescheduling, guest checkout and the live shared conflict/closure functions; no background path uses this time-list rule. No client bookings, records, charges, permissions or messages changed.

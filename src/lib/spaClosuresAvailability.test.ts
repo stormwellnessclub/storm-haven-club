@@ -21,3 +21,27 @@ it('next-available suggestion skips the closed Friday',()=>{
  const next=findNextAvailableSlot([{...window,day_of_week:5},{...window,day_of_week:6}],'massage',new Date(2026,11,25),60,15,60,[friday]);
  expect(next?.date.getDate()).toBe(26); expect(next?.time).toBe('10:00');
 });
+it('does not treat an unassigned appointment as a whole-spa closure',()=>{
+ const unassigned={appointment_time:'13:00',duration_minutes:60,cleanup_minutes:15,staff_id:null,room_id:null};
+ expect(generateAvailableStartTimes([window],'massage',new Date(2026,11,24),60,15,[unassigned])).toContain('13:00');
+});
+it('still blocks assigned resources including cleanup, but keeps another resource free',()=>{
+ const assigned={appointment_time:'13:00',duration_minutes:60,cleanup_minutes:15,staff_id:'teresa',room_id:'room'};
+ const slots=generateAvailableStartTimes([window],'massage',new Date(2026,11,24),60,15,[assigned]);
+ expect(slots).not.toContain('14:00'); expect(slots).toContain('14:15');
+ expect(generateAvailableStartTimes([{...window,therapist_id:'other',room_id:'other-room'}],'massage',new Date(2026,11,24),60,15,[assigned])).toContain('13:00');
+});
+it('keeps a real whole-spa closure blocked when mixed with unassigned appointments',()=>{
+ const unassigned={appointment_time:'13:00',duration_minutes:60,cleanup_minutes:15,staff_id:null,room_id:null};
+ expect(generateAvailableStartTimes([{...window,day_of_week:5}],'massage',new Date(2026,11,25),60,15,[unassigned,friday])).toEqual([]);
+});
+it('does not hide unassigned recovery windows, but still blocks a matching room',()=>{
+ const recovery={...window,therapist_id:null,room_id:null};
+ const unassigned={appointment_time:'13:00',duration_minutes:60,cleanup_minutes:15,staff_id:null,room_id:null};
+ expect(generateAvailableStartTimes([recovery],'massage',new Date(2026,11,24),10,0,[unassigned])).toContain('13:00');
+ expect(generateAvailableStartTimes([window],'massage',new Date(2026,11,24),60,15,[{...unassigned,room_id:'room'}])).not.toContain('13:00');
+});
+it('respects staff-selected resources without making an unassigned booking global',()=>{
+ const booking={appointment_time:'13:00',duration_minutes:60,cleanup_minutes:15,staff_id:'other',room_id:null};
+ expect(generateAvailableStartTimes([window],'massage',new Date(2026,11,24),60,15,[booking],{therapistId:'other'})).not.toContain('13:00');
+});

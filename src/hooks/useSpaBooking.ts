@@ -682,34 +682,28 @@ export function useSpaBookedSlots(date: Date | undefined | null) {
     queryKey: ["spa-booked-slots", date ? format(date, "yyyy-MM-dd") : null],
     queryFn: async (): Promise<BookedSlot[]> => {
       if (!date) return [];
-      try {
-        // Uses a SECURITY DEFINER RPC so customers (who cannot read other people's
-        // appointments under RLS) still see accurate busy blocks — no personal data.
-        const { data, error } = await (supabase as any).rpc("get_spa_busy_slots", {
-          p_date: format(date, "yyyy-MM-dd"),
-        });
-
-        if (error) {
-          if (error.code === "42883" || error.code === "42P01" || error.message?.includes("does not exist")) {
-            return [];
-          }
-          throw error;
-        }
-
-        return (data || []).map((d: any) => ({
+      const day = format(date, "yyyy-MM-dd");
+      // The legacy busy RPC has no source tag: a null-resource booking and a
+      // whole-spa closure look identical. Read the dedicated closure calendar too,
+      // retaining its closure_date so all consumers can distinguish them safely.
+      const [busy, closures] = await Promise.all([
+        (supabase as any).rpc("get_spa_busy_slots", { p_date: day }),
+        supabase.rpc("get_spa_closure_slots", { p_from: day, p_to: day }),
+      ]);
+      if (closures.error) throw closures.error;
+      if (busy.error && !(busy.error.code === "42883" || busy.error.code === "42P01" || busy.error.message?.includes("does not exist"))) {
+        throw busy.error;
+      }
+      return [
+        ...(busy.data || []).map((d: any) => ({
           appointment_time: d.appointment_time,
           duration_minutes: d.duration_minutes ?? 60,
           cleanup_minutes: d.cleanup_minutes ?? 15,
           staff_id: d.staff_id,
           room_id: d.room_id,
-        }));
-      } catch (error: any) {
-        if (error?.code === "42883" || error?.code === "42P01" || error?.message?.includes("does not exist")) {
-          return [];
-        }
-        throw error;
-      }
-
+        })),
+        ...(closures.data || []),
+      ];
     },
     enabled: !!date,
     staleTime: 0,
