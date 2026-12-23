@@ -577,3 +577,8 @@
 - [x] Cancelled only Sahar Durant’s December 23 1 PM test facial, with reason Test booking; no refund, charge or cancellation message.
 - [x] Accepted Jaime Brining’s December 26 1:30 PM Detoxifying Purity Facial with Teresa Tyler in Spa Room 5, $165 unpaid/in-person; working hours and live conflict check required in the same atomic write, request linked as Booked.
 - [ ] Jaime’s confirmation email waits on a staff sign-in: available preview account stormfitnessllc@gmail.com has no staff role. Do not report sent; owner can send from the appointment. No text consent recorded, so no client text requested.
+
+## Restore non-member payment actions (December 23)
+- [x] Confirm and restore the deleted ten payment/card actions from the last intact version, preserving current card-link tracking and existing authorization/ownership checks.
+- [x] 26 isolated payment, card-link and spa-setup tests pass; restored function deployed. Tests execute the actual action switch with stand-in services; no real charges, card setup links, messages or client records were created.
+- [ ] Full real-card payment and staff email delivery were intentionally not tested; require an owner-authorized transaction.

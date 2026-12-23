@@ -7908,6 +7908,686 @@ serve(async (req) => {
         });
 
         // Audit log
+        try {
+          await supabase.from('card_setup_attempts').insert({
+            member_id: null,
+            stripe_customer_id: nmCustomerId,
+            stripe_setup_intent: nmSetupIntent.id,
+            source: 'nonmember_portal',
+            status: 'initiated',
+            metadata: { user_id: user?.id ?? null },
+          });
+        } catch (auditErr) {
+          logStep("Warning: Failed to log non-member card setup attempt", { error: String(auditErr) });
+        }
+
+        return new Response(
+          JSON.stringify({
+            clientSecret: nmSetupIntent.client_secret,
+            customerId: nmCustomerId,
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'sync_nonmember_card_metadata': {
+        logStep("Syncing non-member card metadata", { userId: user.id });
+
+        const { data: nmProfile } = await supabase
+          .from('non_member_profiles')
+          .select('stripe_customer_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        // Command 0A: never trust a caller-supplied Stripe customer ID here.
+        const nmCustId = nmProfile?.stripe_customer_id;
+        if (!nmCustId) {
+          return new Response(
+            JSON.stringify({ success: false, message: "No Stripe customer ID on file" }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+          );
+        }
+
+        // Get default payment method
+        const nmCustomer = await stripe.customers.retrieve(nmCustId);
+        const nmDefaultPmId = !nmCustomer.deleted
+          ? nmCustomer.invoice_settings?.default_payment_method as string | null
+          : null;
+
+        const nmPaymentMethods = await stripe.paymentMethods.list({
+          customer: nmCustId,
+          type: 'card',
+          limit: 10,
+        });
+
+        if (nmPaymentMethods.data.length === 0) {
+          return new Response(
+            JSON.stringify({ success: false, message: "No payment methods on file" }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+          );
+        }
+
+        let nmCardToSync = nmPaymentMethods.data.find((pm: { id: string }) => pm.id === nmDefaultPmId);
+        if (!nmCardToSync) nmCardToSync = nmPaymentMethods.data[0];
+
+        // Set as customer default
+        if (!nmCustomer.deleted) {
+          await stripe.customers.update(nmCustId, {
+            invoice_settings: { default_payment_method: nmCardToSync.id },
+          });
+        }
+
+        const nmCardDetails = {
+          card_brand: nmCardToSync.card?.brand || null,
+          card_last4: nmCardToSync.card?.last4 || null,
+          card_exp_month: nmCardToSync.card?.exp_month || null,
+          card_exp_year: nmCardToSync.card?.exp_year || null,
+          stripe_customer_id: nmCustId,
+        };
+
+        const { error: nmSyncErr } = await supabase
+          .from('non_member_profiles')
+          .update(nmCardDetails)
+          .eq('user_id', user.id);
+
+        if (nmSyncErr) {
+          throw new Error("Failed to update non-member card metadata");
+        }
+
+        logStep("Non-member card metadata synced", {
+          userId: user.id,
+          cardBrand: nmCardDetails.card_brand,
+          cardLast4: nmCardDetails.card_last4,
+        });
+
+        return new Response(
+          JSON.stringify({ success: true, ...nmCardDetails }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'charge_nonmember_saved_card': {
+        const {
+          amount: nmAmount,
+          description: nmDesc,
+          paymentMethodId: nmPmId,
+          processingFee: nmFee,
+          taxAmount: nmTax,
+          subtotal: nmSub,
+          chargeType: nmChargeType,
+        } = body;
+
+        if (!nmAmount || !nmDesc) {
+          throw new Error("Amount and description are required");
+        }
+        if (nmAmount < 50) {
+          throw new Error("Minimum charge amount is $0.50");
+        }
+
+        const { data: nmProfileForCharge } = await supabase
+          .from('non_member_profiles')
+          .select('stripe_customer_id, first_name, last_name')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!nmProfileForCharge?.stripe_customer_id) {
+          throw new Error("No payment method on file. Please add a card first.");
+        }
+
+        const nmCustomerId = nmProfileForCharge.stripe_customer_id;
+        const nmCustomerName = `${nmProfileForCharge.first_name || ''} ${nmProfileForCharge.last_name || ''}`.trim() || (user.email || 'Non-member');
+
+        // Determine payment method. Command 0A: a caller-supplied payment
+        // method must be attached to THIS profile's Stripe customer.
+        let nmPaymentMethodId = nmPmId as string | undefined;
+        if (nmPaymentMethodId) {
+          let nmPmCustomer: string | undefined;
+          try {
+            const nmPm = await stripe.paymentMethods.retrieve(nmPaymentMethodId);
+            nmPmCustomer = typeof nmPm.customer === 'string' ? nmPm.customer : nmPm.customer?.id;
+          } catch {
+            throw new Error("Payment method could not be verified");
+          }
+          if (nmPmCustomer !== nmCustomerId) {
+            logStep("DENIED non-member charge: payment method not owned", { userId: user?.id ?? null });
+            await auditPrivileged('stripe_authz_denied', {
+              action: 'charge_nonmember_saved_card',
+              reason: 'payment_method_customer_mismatch',
+            });
+            throw new Error("Payment profile mismatch. Please contact the club.");
+          }
+        } else {
+          // No card chosen: use the customer's main (default) card, then newest.
+          const nmChosen = await selectChargePaymentMethod(stripe, nmCustomerId, null);
+          if (!nmChosen) {
+            throw new Error("No payment method on file. Please add a card first.");
+          }
+          nmPaymentMethodId = nmChosen.id;
+        }
+
+
+        // For POS charges, the frontend has already grossed-up the fee into amount.
+        const nmIsPos = nmChargeType === 'pos';
+        const nmProcessingFeeCents = nmIsPos
+          ? (nmFee || 0)
+          : calculateProcessingFee(nmAmount);
+        const nmTotal = nmIsPos ? nmAmount : nmAmount + nmProcessingFeeCents;
+
+        try {
+          const nmPaymentIntent = await stripe.paymentIntents.create({
+            amount: nmTotal,
+            currency: 'usd',
+            customer: nmCustomerId,
+            payment_method: nmPaymentMethodId,
+            off_session: true,
+            confirm: true,
+            description: nmDesc,
+            metadata: {
+              type: nmIsPos ? 'pos' : 'nonmember_charge',
+              user_id: user?.id ?? null,
+              customer_name: nmCustomerName,
+              base_amount: nmIsPos ? String(nmAmount - nmProcessingFeeCents) : String(nmAmount),
+              processing_fee: String(nmProcessingFeeCents),
+              ...(nmTax ? { tax_amount: String(nmTax) } : {}),
+              ...(nmSub ? { subtotal: String(nmSub) } : {}),
+            },
+          });
+
+          logStep("Non-member POS payment intent created", {
+            paymentIntentId: nmPaymentIntent.id,
+            status: nmPaymentIntent.status,
+            userId: user.id,
+          });
+
+          return new Response(
+            JSON.stringify({
+              success: nmPaymentIntent.status === 'succeeded',
+              paymentIntentId: nmPaymentIntent.id,
+              status: nmPaymentIntent.status,
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+          );
+        } catch (chargeErr: any) {
+          const nmDeclineCode = chargeErr?.decline_code || chargeErr?.code || null;
+          const nmFailedPiId = chargeErr?.payment_intent?.id || null;
+          let nmBrand: string | null = null;
+          let nmLast4: string | null = null;
+          try {
+            const usedPm = await stripe.paymentMethods.retrieve(nmPaymentMethodId!);
+            nmBrand = usedPm.card?.brand ? usedPm.card.brand.charAt(0).toUpperCase() + usedPm.card.brand.slice(1) : null;
+            nmLast4 = usedPm.card?.last4 || null;
+          } catch { /* ignore */ }
+          logStep("Non-member charge failed", { error: chargeErr.message, declineCode: nmDeclineCode, last4: nmLast4 });
+          await recordFailedPosCharge({
+            supabase,
+            memberIdForLog: null,
+            userIdForLog: null,
+            applicationIdForLog: null,
+            stripeCustomerId: nmCustomerId,
+            chargedByUserId: user?.id ?? null,
+            amountCents: nmTotal,
+            description: nmDesc,
+            isPosCharge: nmIsPos,
+            paymentType: 'nonmember_charge',
+            taxCents: nmTax ?? null,
+            subtotalCents: nmSub ?? null,
+            processingFeeCents: nmProcessingFeeCents,
+            paymentIntentId: nmFailedPiId,
+            declineCode: nmDeclineCode,
+            declineReason: chargeErr?.message || null,
+            cardBrand: nmBrand,
+            cardLast4: nmLast4,
+          });
+          return new Response(
+            JSON.stringify({
+              success: false,
+              error: formatDeclineMessage(chargeErr?.message, nmDeclineCode, nmBrand, nmLast4),
+              decline_code: nmDeclineCode,
+              card_brand: nmBrand,
+              card_last4: nmLast4,
+              payment_intent_id: nmFailedPiId,
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+          );
+        }
+      }
+
+      case 'list_nonmember_payment_methods': {
+        logStep("Listing non-member payment methods", { userId: user.id });
+
+        const { data: nmProf } = await supabase
+          .from('non_member_profiles')
+          .select('stripe_customer_id')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!nmProf?.stripe_customer_id) {
+          return new Response(
+            JSON.stringify({ paymentMethods: [], hasPaymentMethod: false }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+          );
+        }
+
+        const nmCust = await stripe.customers.retrieve(nmProf.stripe_customer_id);
+        const nmDefPm = !nmCust.deleted
+          ? nmCust.invoice_settings?.default_payment_method as string | null
+          : null;
+
+        const nmPms = await stripe.paymentMethods.list({
+          customer: nmProf.stripe_customer_id,
+          type: 'card',
+        });
+
+        const nmFormatted = nmPms.data.map((pm: any) => ({
+          id: pm.id,
+          brand: pm.card?.brand || 'unknown',
+          last4: pm.card?.last4 || '****',
+          expMonth: pm.card?.exp_month,
+          expYear: pm.card?.exp_year,
+          isDefault: pm.id === nmDefPm,
+          nickname: pm.metadata?.nickname || null,
+        }));
+
+        return new Response(
+          JSON.stringify({ paymentMethods: nmFormatted, hasPaymentMethod: nmFormatted.length > 0 }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'create_recovery_checkout': {
+        const { serviceName, embedded } = body;
+        logStep("Creating recovery checkout", { userId: user.id, serviceName, embedded });
+
+        if (!serviceName) {
+          throw new Error("Service name is required");
+        }
+
+        // Map service to price ID (pre-created Stripe products)
+        const recoveryPriceMap: Record<string, string> = {
+          'rlt20': STRIPE_PRODUCTS.guestAddons.rlt20,
+          'cryo': STRIPE_PRODUCTS.guestAddons.cryo,
+        };
+
+        // Some recovery services are priced inline (no pre-created Stripe product).
+        // Map by service key -> { name, unit_amount_cents }
+        const inlineRecoveryMap: Record<string, { name: string; unit_amount: number }> = {
+          'ozone': { name: 'Ozone Sauna — Single Session', unit_amount: 8500 },
+        };
+
+        const recoveryPriceId = recoveryPriceMap[serviceName];
+        const inlineItem = inlineRecoveryMap[serviceName];
+        if (!recoveryPriceId && !inlineItem) {
+          throw new Error(`Unknown recovery service: ${serviceName}`);
+        }
+
+        const recoveryCustomerId = await getOrCreateCustomer();
+
+        // Save stripe_customer_id to non_member_profiles
+        await supabase.from('non_member_profiles').upsert({
+          user_id: user?.id ?? null,
+          email: user.email,
+          stripe_customer_id: recoveryCustomerId,
+        }, { onConflict: 'user_id' });
+
+        // Build line items (pre-created price OR inline price_data)
+        let recoveryBaseAmount = 0;
+        const recoveryLineItems: any[] = [];
+        if (recoveryPriceId) {
+          const recoveryPrice = await stripe.prices.retrieve(recoveryPriceId);
+          recoveryBaseAmount = recoveryPrice.unit_amount || 0;
+          recoveryLineItems.push({ price: recoveryPriceId, quantity: 1 });
+        } else if (inlineItem) {
+          recoveryBaseAmount = inlineItem.unit_amount;
+          recoveryLineItems.push({
+            price_data: {
+              currency: 'usd',
+              product_data: { name: inlineItem.name },
+              unit_amount: inlineItem.unit_amount,
+            },
+            quantity: 1,
+          });
+        }
+        const recoveryFeeItem = await createProcessingFeeLineItem(stripe, recoveryBaseAmount);
+        if (recoveryFeeItem) recoveryLineItems.push(recoveryFeeItem);
+
+        if (embedded) {
+          // Embedded checkout mode - returns client_secret instead of URL
+          const embeddedSession = await stripe.checkout.sessions.create({
+            customer: recoveryCustomerId,
+            line_items: recoveryLineItems,
+            mode: 'payment',
+            ui_mode: 'embedded',
+            return_url: `${req.headers.get('origin') || ''}/portal/wellness?session_id={CHECKOUT_SESSION_ID}`,
+          });
+
+          logStep("Embedded recovery checkout session created", { sessionId: embeddedSession.id });
+
+          return new Response(
+            JSON.stringify({ clientSecret: embeddedSession.client_secret }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+          );
+        }
+
+        const recoverySession = await stripe.checkout.sessions.create({
+          customer: recoveryCustomerId,
+          line_items: recoveryLineItems,
+          mode: 'payment',
+          success_url: `${req.headers.get('origin') || ''}/portal?recovery=success`,
+          cancel_url: `${req.headers.get('origin') || ''}/portal/wellness?recovery=cancelled`,
+        });
+
+        logStep("Recovery checkout session created", { sessionId: recoverySession.id });
+
+        return new Response(
+          JSON.stringify({ url: recoverySession.url }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'create_wellness_credit_checkout': {
+        const { creditType, quantity } = body;
+        logStep("Creating wellness credit checkout", { userId: user.id, creditType, quantity });
+
+        if (!creditType || !quantity) {
+          throw new Error("creditType and quantity are required");
+        }
+
+        // Ozone Sauna uses bundle pricing (pay-in-full packs), not single-price * qty.
+        // 6 sessions = $450, 20 sessions = $1300.
+        const ozoneBundlePrice: Record<number, number> = {
+          6: 45000,
+          20: 130000,
+        };
+
+        const wellnessCustomerId = await getOrCreateCustomer();
+
+        // Save stripe_customer_id to non_member_profiles
+        await supabase.from('non_member_profiles').upsert({
+          user_id: user?.id ?? null,
+          email: user.email,
+          stripe_customer_id: wellnessCustomerId,
+        }, { onConflict: 'user_id' });
+
+        let wellnessLineItems: any[] = [];
+        let totalAmount = 0;
+
+        if (creditType === 'ozone') {
+          const bundleAmount = ozoneBundlePrice[quantity];
+          if (!bundleAmount) {
+            throw new Error(`Ozone Sauna is only sold as 6-pack or 20-pack (got ${quantity})`);
+          }
+          totalAmount = bundleAmount;
+          wellnessLineItems.push({
+            price_data: {
+              currency: 'usd',
+              product_data: {
+                name: `Ozone Sauna ${quantity}-Session Pack`,
+                description: `${quantity} Ozone Sauna sessions (60 min each, Spa Room 3)`,
+              },
+              unit_amount: bundleAmount,
+            },
+            quantity: 1,
+          });
+        } else {
+          // Existing red_light / dry_cryo path: single-session price × quantity
+          const singlePriceId = creditType === 'red_light'
+            ? STRIPE_PRODUCTS.guestAddons.rlt20
+            : STRIPE_PRODUCTS.guestAddons.cryo;
+          const wellnessPrice = await stripe.prices.retrieve(singlePriceId);
+          totalAmount = (wellnessPrice.unit_amount || 0) * quantity;
+          wellnessLineItems.push({ price: singlePriceId, quantity });
+        }
+
+        const wellnessFeeItem = await createProcessingFeeLineItem(stripe, totalAmount);
+        if (wellnessFeeItem) wellnessLineItems.push(wellnessFeeItem);
+
+        const wellnessSession = await stripe.checkout.sessions.create({
+          customer: wellnessCustomerId,
+          line_items: wellnessLineItems,
+          mode: 'payment',
+          ui_mode: 'embedded',
+          return_url: `${req.headers.get('origin') || ''}/portal/wellness?session_id={CHECKOUT_SESSION_ID}`,
+          metadata: {
+            type: 'wellness_credit_purchase',
+            credit_type: creditType,
+            quantity: quantity.toString(),
+            user_id: user?.id ?? null,
+          },
+        });
+
+        logStep("Wellness credit checkout session created", { sessionId: wellnessSession.id });
+
+        return new Response(
+          JSON.stringify({ clientSecret: wellnessSession.client_secret }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'admin_refresh_nonmember_card': {
+        logStep("Admin refreshing non-member card", { userId: body.userId });
+
+        // Verify admin role
+        const { data: adminRefreshRoles } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id);
+        const adminRefreshRoleNames = (adminRefreshRoles || []).map((r: any) => r.role);
+        if (!['super_admin', 'admin', 'manager', 'front_desk'].some(r => adminRefreshRoleNames.includes(r))) {
+          throw new Error('Unauthorized: admin role required');
+        }
+
+        const targetUserId = body.userId;
+        if (!targetUserId) throw new Error('userId is required');
+
+        // Get non-member profile to find email
+        const { data: nmProfile } = await supabase
+          .from('non_member_profiles')
+          .select('email, stripe_customer_id')
+          .eq('user_id', targetUserId)
+          .maybeSingle();
+
+        if (!nmProfile?.email) throw new Error('Non-member profile not found');
+
+        let nmCustomerId = nmProfile.stripe_customer_id;
+        if (!nmCustomerId) {
+          // Try to find by email in Stripe
+          const nmCustomers = await stripe.customers.list({ email: nmProfile.email, limit: 1 });
+          if (nmCustomers.data.length === 0) throw new Error('No Stripe customer found for this email');
+          nmCustomerId = nmCustomers.data[0].id;
+        }
+
+        // Get default payment method
+        const nmCustomer = await stripe.customers.retrieve(nmCustomerId);
+        if (nmCustomer.deleted) throw new Error('Stripe customer has been deleted');
+
+        const nmDefaultPmId = nmCustomer.invoice_settings?.default_payment_method as string | null;
+        let cardUpdate: Record<string, any> = { stripe_customer_id: nmCustomerId };
+
+        if (nmDefaultPmId) {
+          const nmPm = await stripe.paymentMethods.retrieve(nmDefaultPmId);
+          cardUpdate.card_brand = nmPm.card?.brand || null;
+          cardUpdate.card_last4 = nmPm.card?.last4 || null;
+          cardUpdate.card_exp_month = nmPm.card?.exp_month || null;
+          cardUpdate.card_exp_year = nmPm.card?.exp_year || null;
+        } else {
+          // Try listing payment methods
+          const nmPms = await stripe.paymentMethods.list({ customer: nmCustomerId, type: 'card', limit: 1 });
+          if (nmPms.data.length > 0) {
+            const firstPm = nmPms.data[0];
+            cardUpdate.card_brand = firstPm.card?.brand || null;
+            cardUpdate.card_last4 = firstPm.card?.last4 || null;
+            cardUpdate.card_exp_month = firstPm.card?.exp_month || null;
+            cardUpdate.card_exp_year = firstPm.card?.exp_year || null;
+          }
+        }
+
+        await supabase.from('non_member_profiles').update(cardUpdate).eq('user_id', targetUserId);
+
+        return new Response(
+          JSON.stringify({ success: true, ...cardUpdate }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'admin_create_nonmember_setup_intent': {
+        // Staff type in a card the non-member gave them (manager+ only). Saves the card only; never charges.
+        const { data: entryRoles } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
+        const entryRoleNames = (entryRoles || []).map((r: any) => r.role);
+        if (!['super_admin', 'admin', 'manager'].some(r => entryRoleNames.includes(r))) {
+          throw new Error('Unauthorized: manager or admin role required');
+        }
+        const entryUserId = typeof body.userId === 'string' ? body.userId : '';
+        if (!/^[0-9a-f-]{36}$/i.test(entryUserId)) throw new Error('userId is required');
+
+        const { data: entryProfile } = await supabase
+          .from('non_member_profiles')
+          .select('email, first_name, last_name, stripe_customer_id')
+          .eq('user_id', entryUserId)
+          .maybeSingle();
+        if (!entryProfile?.email) throw new Error('Non-member profile has no email');
+
+        let entryCustomerId = entryProfile.stripe_customer_id;
+        if (!entryCustomerId) {
+          const found = await stripe.customers.list({ email: entryProfile.email, limit: 1 });
+          if (found.data.length > 0) {
+            entryCustomerId = found.data[0].id;
+          } else {
+            const created = await stripe.customers.create({
+              email: entryProfile.email,
+              name: [entryProfile.first_name, entryProfile.last_name].filter(Boolean).join(' ') || undefined,
+              metadata: { user_id: entryUserId, source: 'admin_nonmember_card_entry' },
+            });
+            entryCustomerId = created.id;
+          }
+          await supabase.from('non_member_profiles').update({ stripe_customer_id: entryCustomerId }).eq('user_id', entryUserId);
+        }
+
+        const entryIntent = await stripe.setupIntents.create({
+          customer: entryCustomerId,
+          payment_method_types: ['card'],
+          usage: 'off_session',
+          metadata: { user_id: entryUserId, source: 'admin_nonmember_card_entry', added_by: user.id },
+        });
+
+        try {
+          await supabase.from('card_setup_attempts').insert({
+            member_id: null,
+            stripe_customer_id: entryCustomerId,
+            stripe_setup_intent: entryIntent.id,
+            source: 'admin_nonmember_entry',
+            status: 'initiated',
+            metadata: { user_id: entryUserId, initiated_by: user.id },
+          });
+        } catch (_e) { /* non-fatal */ }
+
+        return new Response(
+          JSON.stringify({ success: true, clientSecret: entryIntent.client_secret, customerId: entryCustomerId }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'admin_finish_nonmember_card_entry': {
+        // After staff save a card: make it the default and copy its details to the profile.
+        const { data: finRoles } = await supabase.from('user_roles').select('role').eq('user_id', user.id);
+        const finRoleNames = (finRoles || []).map((r: any) => r.role);
+        if (!['super_admin', 'admin', 'manager'].some(r => finRoleNames.includes(r))) {
+          throw new Error('Unauthorized: manager or admin role required');
+        }
+        const finUserId = typeof body.userId === 'string' ? body.userId : '';
+        const finSetupIntentId = typeof body.setupIntentId === 'string' ? body.setupIntentId : '';
+        if (!finUserId || !finSetupIntentId.startsWith('seti_')) throw new Error('userId and setupIntentId are required');
+
+        const { data: finProfile } = await supabase
+          .from('non_member_profiles').select('stripe_customer_id').eq('user_id', finUserId).maybeSingle();
+        const finCustomerId = finProfile?.stripe_customer_id;
+        if (!finCustomerId) throw new Error('No Stripe customer on file');
+
+        const finIntent = await stripe.setupIntents.retrieve(finSetupIntentId);
+        if (finIntent.status !== 'succeeded' || finIntent.customer !== finCustomerId || !finIntent.payment_method) {
+          throw new Error('Card was not saved');
+        }
+        const finPmId = typeof finIntent.payment_method === 'string' ? finIntent.payment_method : finIntent.payment_method.id;
+        await stripe.customers.update(finCustomerId, { invoice_settings: { default_payment_method: finPmId } });
+        const finPm = await stripe.paymentMethods.retrieve(finPmId);
+        const finUpdate = {
+          stripe_customer_id: finCustomerId,
+          card_brand: finPm.card?.brand || null,
+          card_last4: finPm.card?.last4 || null,
+          card_exp_month: finPm.card?.exp_month || null,
+          card_exp_year: finPm.card?.exp_year || null,
+        };
+        await supabase.from('non_member_profiles').update(finUpdate).eq('user_id', finUserId);
+        try {
+          await supabase.from('card_setup_attempts')
+            .update({ status: 'completed', completed_at: new Date().toISOString() })
+            .eq('stripe_setup_intent', finSetupIntentId);
+        } catch (_e) { /* non-fatal */ }
+
+        return new Response(
+          JSON.stringify({ success: true, ...finUpdate }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+        );
+      }
+
+      case 'admin_send_nonmember_card_setup_link': {
+        logStep("Admin sending non-member card setup link", { userId: body.userId });
+
+        // Verify admin role
+        const { data: sendLinkRoles } = await supabase
+          .from('user_roles')
+          .select('role')
+          .eq('user_id', user.id);
+        const sendLinkRoleNames = (sendLinkRoles || []).map((r: any) => r.role);
+        if (!['super_admin', 'admin', 'manager', 'front_desk'].some(r => sendLinkRoleNames.includes(r))) {
+          throw new Error('Unauthorized: admin role required');
+        }
+
+        const targetUserId = body.userId;
+        const sendEmailFlag = body.sendEmail !== false; // default true
+        if (!targetUserId) throw new Error('userId is required');
+
+        const { data: nmProfile } = await supabase
+          .from('non_member_profiles')
+          .select('email, first_name, last_name, stripe_customer_id')
+          .eq('user_id', targetUserId)
+          .maybeSingle();
+
+        if (!nmProfile?.email) throw new Error('Non-member profile has no email');
+
+        // Get or create Stripe customer
+        let nmCustomerId = nmProfile.stripe_customer_id;
+        if (!nmCustomerId) {
+          const found = await stripe.customers.list({ email: nmProfile.email, limit: 1 });
+          if (found.data.length > 0) {
+            nmCustomerId = found.data[0].id;
+          } else {
+            const created = await stripe.customers.create({
+              email: nmProfile.email,
+              name: [nmProfile.first_name, nmProfile.last_name].filter(Boolean).join(' ') || undefined,
+              metadata: { user_id: targetUserId, source: 'admin_nonmember_card_link' },
+            });
+            nmCustomerId = created.id;
+          }
+          await supabase
+            .from('non_member_profiles')
+            .update({ stripe_customer_id: nmCustomerId })
+            .eq('user_id', targetUserId);
+        }
+
+        const origin = req.headers.get('origin') || 'https://stormwellnessclub.com';
+        const setupSession = await stripe.checkout.sessions.create({
+          customer: nmCustomerId,
+          mode: 'setup',
+          payment_method_types: ['card'],
+          metadata: {
+            purpose: 'nonmember_card_on_file',
+            user_id: targetUserId,
+            initiated_by: user.id,
+          },
+          success_url: `${origin}/card-added`,
+          cancel_url: `${origin}/card-added?status=cancelled`,
+        });
+
         // Keep a record of the link so staff can see whether the card was saved or declined.
         // Stored under the SetupIntent id, which is what the bank's answer arrives with.
         const linkSetupIntentId = typeof setupSession.setup_intent === 'string'
