@@ -572,3 +572,8 @@
 ## Unassigned spa bookings and closures
 - [x] Distinguish unassigned appointments from explicit whole-spa closures in shared public/member, Sculpt and staff availability; preserve resource conflicts and holiday closures.
 - [x] 23 regression/closure tests pass and build OK. Browser with isolated busy/closure responses confirms unassigned 1 PM stays open, assigned bookings retain cleanup conflicts and December 25 stays disabled. Read public/member booking, Sculpt, staff booking/rescheduling, guest checkout and the live shared conflict/closure functions; no background path uses this time-list rule. No client bookings, records, charges, permissions or messages changed.
+
+## Cancel test facial and accept Jaime’s request
+- [x] Cancelled only Sahar Durant’s December 23 1 PM test facial, with reason Test booking; no refund, charge or cancellation message.
+- [x] Accepted Jaime Brining’s December 26 1:30 PM Detoxifying Purity Facial with Teresa Tyler in Spa Room 5, $165 unpaid/in-person; working hours and live conflict check required in the same atomic write, request linked as Booked.
+- [ ] Jaime’s confirmation email waits on a staff sign-in: available preview account stormfitnessllc@gmail.com has no staff role. Do not report sent; owner can send from the appointment. No text consent recorded, so no client text requested.
