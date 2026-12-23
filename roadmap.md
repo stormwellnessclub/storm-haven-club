@@ -582,3 +582,8 @@
 - [x] Confirm and restore the deleted ten payment/card actions from the last intact version, preserving current card-link tracking and existing authorization/ownership checks.
 - [x] 26 isolated payment, card-link and spa-setup tests pass; restored function deployed. Tests execute the actual action switch with stand-in services; no real charges, card setup links, messages or client records were created.
 - [ ] Full real-card payment and staff email delivery were intentionally not tested; require an owner-authorized transaction.
+
+## Daughter’s initiation-fee gift voucher (December 23)
+- [x] Reserved and read back $300 inactive code STORM-D9PF-7HQJ; recipient fields blank, no account linked, no delivery email. Prior payment noted with method unspecified; no charge or messages.
+- [ ] Record the payment method once the owner answers the open question.
+- [ ] Add the daughter’s name/email and arrange staff initiation-fee redemption when the owner supplies them; do not promise automatic online initiation checkout support.
