@@ -607,6 +607,7 @@
 ## Christmas gift-card email (December 23)
 - [x] Owner chose members and non-members, email only, Christmas Eve pickup 9 AM–1 PM; plan approved for preparation, not sending.
 - [x] Saved bespoke Christmas draft 8dfb4627-c900-4f9e-8988-f909a1f0e72b; live gift amount choice verified, desktop/phone design and links checked. Campaign Studio custom-design preview exercised with isolated responses; real requester has no staff access, no roles changed. Both tracked links preserve #gift-cards; open pixel and unsubscribe checked without requests or sends.
-- [ ] Show finished preview and obtain owner's approval plus explicit send instruction; no tests to customer addresses.
-- [ ] Send once through existing marketing service and verify results after authorization.
+- [x] Owner approved the exact finished email and sending tonight; email only. No tests to customer addresses.
+- [ ] Send started once from Sahar Durant’s authorized account; Campaign Studio continues the large list in rounds. Verify final counts and suppression overlap when it finishes.
+- [x] Pre-send roster: 3,230 unique addresses, 49 suppressed and excluded, 3,181 eligible. Account-only unsubscribes are recorded in the same suppression table. Live staff screen confirmed delivery and opens recording; tracked gift links preserve the gift-card section.
 - [ ] Approve unfinished gift-card checkout follow-up wording separately; existing other-purchase wording is blank and off.
