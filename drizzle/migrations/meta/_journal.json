@@ -2017,6 +2017,13 @@
       "when": 1797989623619,
       "tag": "0287_track_emailed_card_links",
       "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1798070777401,
+      "tag": "0288_pt_trainer_schedule_history",
+      "breakpoints": true
     }
   ]
 }

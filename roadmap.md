@@ -587,3 +587,10 @@
 - [x] Reserved and read back $300 inactive code STORM-D9PF-7HQJ; recipient fields blank, no account linked, no delivery email. Prior payment noted with method unspecified; no charge or messages.
 - [x] Updated the same reserved voucher to MEM-87901 and recorded prior Clover payment; verified $300 balance, pending status and blank recipient details. No additional charge or message.
 - [ ] Add the daughter’s name/email and arrange staff initiation-fee redemption when the owner supplies them; do not promise automatic online initiation checkout support.
+
+## Trainer schedule undo, previous hours and past waitlist requests (December 23)
+- [x] Removing trainer hours or time off asks first, shows Undo in the panel, and records every edit/removal; staff-only restore, refused twice and for non-staff (5 database tests).
+- [x] Ended hours and passed time off move to a closed Previous section with Add again; removed ones also have Restore. Checked on desktop and phone sizes with stand-in data only.
+- [x] Past-dated waitlist requests move to a closed Past requests section on the desktop Requests page (phone tab and calendar already show only today onward). Rule tested; this screen was not opened in a browser.
+- [x] Klaudia's 13 November one-day hours the owner removed before the record existed were saved into Previous hours from an earlier lookup. Her current hours were not changed.
+- [ ] Owner to try it on her own phone after publishing.

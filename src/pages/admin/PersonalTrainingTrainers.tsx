@@ -29,6 +29,8 @@ import { format as fmtDate, parseISO } from "date-fns";
 import { Link } from "react-router-dom";
 import { PT_FORMAT_LABEL, PT_FORMATS, PtFormat } from "@/lib/ptFormat";
 import { TrainerFormDialog, TrainerFormValues } from "@/components/admin/pt/TrainerFormDialog";
+import { PreviousRow, PreviousSection, UndoBar, removedLine, useRemovedSchedule, useScheduleRemoval } from "@/components/admin/pt/TrainerScheduleHistory";
+import { detroitDay, exceptionPassed, hoursEnded, splitPast } from "@/lib/ptPastSchedule";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -461,10 +463,20 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
       cancelEdit();
     } catch (e: any) { toast.error(e?.message ?? "Failed"); } finally { setSaving(false); }
   }
-  async function remove(id: string) {
-    const { error } = await (supabase as any).from("pt_trainer_availability").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["pt-availability", trainer.id] });
+  const { remove, restore, justRemoved } = useScheduleRemoval(trainer.id, "pt_trainer_availability");
+  const { data: removed = [] } = useRemovedSchedule<Availability>(trainer.id, "pt_trainer_availability");
+  const hoursText = (a: Pick<Availability, "weekday" | "start_time" | "end_time">) =>
+    `${WEEKDAYS[a.weekday]} ${formatTime12h(a.start_time)} – ${formatTime12h(a.end_time)}`;
+  const datesText = (a: Pick<Availability, "effective_start" | "effective_end">) =>
+    a.effective_start || a.effective_end
+      ? `${a.effective_start ? fmtDate(parseISO(a.effective_start), "MMM d, yyyy") : "Always"} – ${a.effective_end ? fmtDate(parseISO(a.effective_end), "MMM d, yyyy") : "ongoing"}`
+      : "Ongoing";
+  function addAgain(a: Availability) {
+    setEditingId(null); setWeekday(a.weekday); setStart(a.start_time.slice(0, 5)); setEnd(a.end_time.slice(0, 5));
+    setEffStart(""); setEffEnd(""); setLabel(a.label ?? ""); setIsPublic(a.is_public);
+    editorRef.current?.scrollIntoView({ block: "start" });
+    editorRef.current?.focus({ preventScroll: true });
+    toast("Times filled in above. Choose the dates, then tap Add window.");
   }
   async function togglePublic(a: Availability, next: boolean) {
     const { error } = await (supabase as any).from("pt_trainer_availability")
@@ -473,13 +485,14 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
     qc.invalidateQueries({ queryKey: ["pt-availability", trainer.id] });
   }
 
+  const today = detroitDay();
+  const { current, past: ended } = useMemo(() => splitPast(rows, (r) => hoursEnded(r, today)), [rows, today]);
   const grouped = useMemo(() => {
     const m: Record<number, Availability[]> = {};
-    rows.forEach((r) => { (m[r.weekday] ||= []).push(r); });
+    current.forEach((r) => { (m[r.weekday] ||= []).push(r); });
     return m;
-  }, [rows]);
+  }, [current]);
 
-  const today = fmtDate(new Date(), "yyyy-MM-dd");
   function status(a: Availability): "active" | "scheduled" | "ended" {
     if (a.effective_end && a.effective_end < today) return "ended";
     if (a.effective_start && a.effective_start > today) return "scheduled";
@@ -531,8 +544,9 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
         </div>
       </div>
 
+      <UndoBar removed={justRemoved} onUndo={restore} />
       {isLoading ? <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin" /></div> :
-        rows.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No availability set.</div> :
+        current.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No current availability set.</div> :
         <div className="border rounded-md divide-y">
           {WEEKDAYS.map((d, i) => (grouped[i] ?? []).length === 0 ? null : (
             <div key={i} className="px-3 py-2">
@@ -569,7 +583,7 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
                     <Switch checked={a.is_public} onCheckedChange={(v) => togglePublic(a, v)}
                       aria-label="Visible to public" />
                     <Button size="sm" variant="outline" disabled={saving} onClick={() => edit(a)} aria-label={`Edit ${WEEKDAYS[a.weekday]} ${formatTime12h(a.start_time)} weekly hours`}><Pencil className="h-3 w-3 mr-1" />Edit</Button>
-                    <Button size="sm" variant="ghost" disabled={saving || editingId === a.id} onClick={() => remove(a.id)}><Trash2 className="h-3 w-3" /></Button>
+                    <Button size="sm" variant="ghost" disabled={saving || editingId === a.id} onClick={() => remove(a.id, `${hoursText(a)} (${datesText(a)})`)} aria-label={`Remove ${hoursText(a)} weekly hours`}><Trash2 className="h-3 w-3" /></Button>
                   </div>
                 );
               })}
@@ -577,6 +591,18 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
           ))}
         </div>
       }
+      <PreviousSection title="Previous hours" count={ended.length + removed.length}>
+        {removed.map((r) => (
+          <PreviousRow key={r.historyId} primary={hoursText(r.row)}
+            secondary={`${datesText(r.row)} · ${r.row.is_public ? "Public" : "Internal"} · ${removedLine(r)}`}
+            onAddAgain={() => addAgain(r.row)} onRestore={() => restore(r.historyId)} />
+        ))}
+        {[...ended].sort((a, z) => (z.effective_end ?? "").localeCompare(a.effective_end ?? "")).map((a) => (
+          <PreviousRow key={a.id} primary={hoursText(a)}
+            secondary={`${datesText(a)} · ${a.is_public ? "Public" : "Internal"}${a.label ? ` · ${a.label}` : ""} · Ended`}
+            onAddAgain={() => addAgain(a)} />
+        ))}
+      </PreviousSection>
     </div>
   );
 }
@@ -655,10 +681,23 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
       cancelEdit();
     } catch (e: any) { toast.error(e?.message ?? "Failed"); } finally { setSaving(false); }
   }
-  async function remove(id: string) {
-    const { error } = await (supabase as any).from("pt_trainer_overrides").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["pt-overrides", trainer.id] });
+  const { remove, restore, justRemoved } = useScheduleRemoval(trainer.id, "pt_trainer_overrides");
+  const { data: removed = [] } = useRemovedSchedule<Override>(trainer.id, "pt_trainer_overrides");
+  const today = detroitDay();
+  const { current, past: passed } = useMemo(() => splitPast(rows, (o) => exceptionPassed(o, today)), [rows, today]);
+  const kindText = (o: Pick<Override, "kind">) => o.kind === "block" ? "Blocked" : o.kind === "replace" ? "Changed hours" : "Extra";
+  const whenText = (o: Pick<Override, "date" | "end_date">) =>
+    `${fmtDate(parseISO(o.date), "EEE, MMM d, yyyy")}${o.end_date && o.end_date !== o.date ? ` – ${fmtDate(parseISO(o.end_date), "EEE, MMM d, yyyy")}` : ""}`;
+  const timeText = (o: Pick<Override, "kind" | "start_time" | "end_time">) =>
+    o.start_time && o.end_time ? `${formatTime12h(o.start_time)} – ${formatTime12h(o.end_time)}` : "All day";
+  function addAgain(o: Override) {
+    setEditingId(null); setDate(today); setEndDate(""); setKind(o.kind);
+    setAllDay(!o.start_time || !o.end_time); setStart(o.start_time?.slice(0, 5) ?? "08:00");
+    setEnd(o.end_time?.slice(0, 5) ?? "12:00"); setNote(o.note ?? "");
+    setPublicReason(o.is_public_reason); setIsPublic(o.is_public);
+    editorRef.current?.scrollIntoView({ block: "start" });
+    editorRef.current?.focus({ preventScroll: true });
+    toast("Details filled in above. Choose the dates, then tap Add.");
   }
   async function toggleReason(o: Override, next: boolean) {
     const { error } = await (supabase as any).from("pt_trainer_overrides")
@@ -735,10 +774,11 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
         </div>
       </div>
 
+      <UndoBar removed={justRemoved} onUndo={restore} />
       {isLoading ? <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin" /></div> :
-        rows.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No time off or extra windows.</div> :
+        current.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No upcoming time off or extra windows.</div> :
         <div className="border rounded-md divide-y">
-          {rows.map((o) => (
+          {current.map((o) => (
             <div key={o.id} className="px-3 py-2 flex items-center gap-2">
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium flex items-center gap-2 flex-wrap">
@@ -769,11 +809,23 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
                 </div>
               )}
               <Button size="sm" variant="outline" disabled={saving} onClick={() => edit(o)} aria-label={`Edit ${fmtDate(parseISO(o.date), "MMM d, yyyy")} exception`}><Pencil className="h-3 w-3 mr-1" />Edit</Button>
-              <Button size="sm" variant="ghost" disabled={saving || editingId === o.id} onClick={() => remove(o.id)}><Trash2 className="h-3 w-3" /></Button>
+              <Button size="sm" variant="ghost" disabled={saving || editingId === o.id} onClick={() => remove(o.id, `${kindText(o)} ${whenText(o)} (${timeText(o)})`)} aria-label={`Remove ${fmtDate(parseISO(o.date), "MMM d, yyyy")} exception`}><Trash2 className="h-3 w-3" /></Button>
             </div>
           ))}
         </div>
       }
+      <PreviousSection title="Previous time off and extra windows" count={passed.length + removed.length}>
+        {removed.map((r) => (
+          <PreviousRow key={r.historyId} primary={`${kindText(r.row)} · ${whenText(r.row)}`}
+            secondary={`${timeText(r.row)}${r.row.note ? ` · ${r.row.note}` : ""} · ${removedLine(r)}`}
+            onAddAgain={() => addAgain(r.row)} onRestore={() => restore(r.historyId)} />
+        ))}
+        {[...passed].sort((a, z) => z.date.localeCompare(a.date)).map((o) => (
+          <PreviousRow key={o.id} primary={`${kindText(o)} · ${whenText(o)}`}
+            secondary={`${timeText(o)}${o.note ? ` · ${o.note}` : ""} · Passed`}
+            onAddAgain={() => addAgain(o)} />
+        ))}
+      </PreviousSection>
     </div>
   );
 }

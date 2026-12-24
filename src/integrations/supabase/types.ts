@@ -13843,6 +13843,49 @@ export type Database = {
           },
         ]
       }
+      pt_trainer_schedule_history: {
+        Row: {
+          action: string
+          changed_at: string
+          changed_by: string | null
+          changed_by_name: string | null
+          id: string
+          instructor_id: string
+          restored_at: string | null
+          restored_by: string | null
+          row_data: NonNullable<Json>
+          row_id: string
+          source_table: string
+        }
+        ComputedFields: never
+        Insert: {
+          action: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string | null
+          id?: string
+          instructor_id: string
+          restored_at?: string | null
+          restored_by?: string | null
+          row_data: NonNullable<Json>
+          row_id: string
+          source_table: string
+        }
+        Update: {
+          action?: string
+          changed_at?: string
+          changed_by?: string | null
+          changed_by_name?: string | null
+          id?: string
+          instructor_id?: string
+          restored_at?: string | null
+          restored_by?: string | null
+          row_data?: NonNullable<Json>
+          row_id?: string
+          source_table?: string
+        }
+        Relationships: []
+      }
       pt_trainer_services: {
         Row: {
           created_at: string
@@ -22490,6 +22533,10 @@ export type Database = {
           p_outcome: string
           p_use_package?: boolean
         }
+        Returns: Json
+      }
+      pt_restore_trainer_schedule_row: {
+        Args: { p_history_id: string }
         Returns: Json
       }
       pt_sale_payment_record: {
