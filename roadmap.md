@@ -603,3 +603,10 @@
 - [x] Verified live public busy slots hold both appointments including 15-minute cleanup, and the live public checker refuses a third room booking. Separate account/intake/card links and private-note exclusion tested without sends; card setup-only flow exercised with mocked Stripe, never real cards or new accounts.
 - [x] Sent both guests' confirmation email, confirmation text and separate account/intake/card setup text using the owner-selected Sahar Durant administrator account. All four texts are marked delivered; both emails are recorded sent (inbox delivery not confirmed). Private guest-pass note excluded; no charges.
 - [x] Verified both guests appear on December 26 in the real staff calendar using Sahar Durant's authorized account; no staff roles changed.
+
+## Christmas gift-card email (December 23)
+- [x] Owner chose members and non-members, email only, Christmas Eve pickup 9 AM–1 PM; plan approved for preparation, not sending.
+- [x] Saved bespoke Christmas draft 8dfb4627-c900-4f9e-8988-f909a1f0e72b; live gift amount choice verified, desktop/phone design and links checked. Campaign Studio custom-design preview exercised with isolated responses; real requester has no staff access, no roles changed. Both tracked links preserve #gift-cards; open pixel and unsubscribe checked without requests or sends.
+- [ ] Show finished preview and obtain owner's approval plus explicit send instruction; no tests to customer addresses.
+- [ ] Send once through existing marketing service and verify results after authorization.
+- [ ] Approve unfinished gift-card checkout follow-up wording separately; existing other-purchase wording is blank and off.

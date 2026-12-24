@@ -1,0 +1,33 @@
+{
+  "name": "Christmas gifts — December 23, 2026",
+  "event_tag": "general",
+  "send_email": true,
+  "send_sms": false,
+  "status": "draft",
+  "subject": "A thoughtful gift, still in time for Christmas",
+  "preheader": "Storm Wellness Club gift cards, online or picked up in person.",
+  "audience_key": "all_accounts_and_contacts",
+  "blocks": [
+    {
+      "type": "heading",
+      "text": "There’s still time to give something thoughtful."
+    },
+    {
+      "type": "text",
+      "text": "For someone you love, a little time to take care of themselves. Storm Wellness Club gift cards are available online, or you can stop in and pick one up in person before Christmas."
+    },
+    {
+      "type": "text",
+      "text": "Christmas Eve pickup: Thursday, December 24, 9 AM–1 PM."
+    },
+    {
+      "type": "button",
+      "label": "Choose a gift card",
+      "url": "https://stormwellnessclub.com/shop#gift-cards"
+    },
+    {
+      "type": "signature"
+    }
+  ],
+  "custom_html": "<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>A thoughtful gift, still in time for Christmas</title><style>@media(max-width:600px){.inset{padding-left:26px!important;padding-right:26px!important}.headline{font-size:38px!important}.gift{padding:28px 20px!important}.shell{width:100%!important}}</style></head>\n<body style=\"margin:0;padding:0;background:#ffffff;color:#35251f;\">\n<div style=\"display:none;max-height:0;overflow:hidden;opacity:0;\">Storm Wellness Club gift cards, online or picked up in person.</div>\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#ffffff;\"><tr><td align=\"center\">\n<table role=\"presentation\" width=\"600\" class=\"shell\" cellspacing=\"0\" cellpadding=\"0\" style=\"width:600px;max-width:100%;background:#f8f3eb;\">\n<tr><td class=\"inset\" align=\"center\" style=\"padding:32px 48px 30px;border-bottom:1px solid #d7c8b6;font:11px Arial,sans-serif;letter-spacing:3px;color:#554236;\">STORM WELLNESS CLUB</td></tr>\n<tr><td class=\"inset\" style=\"padding:42px 48px 30px;\"><h1 class=\"headline\" style=\"font:normal 46px/1.13 Georgia,'Times New Roman',serif;letter-spacing:-1px;margin:0;color:#35251f;\">There’s still time to give something thoughtful.</h1></td></tr>\n<tr><td class=\"inset\" style=\"padding:0 48px 32px;\">\n<table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\" style=\"background:#30211c;border:1px solid #a88e64;\"><tr><td align=\"center\" class=\"gift\" style=\"padding:26px 24px 36px;\">\n<a href=\"https://stormwellnessclub.com/shop#gift-cards\" style=\"text-decoration:none;display:block;\"><img src=\"https://stormwellnessclub.com/storm-logo-gold.png\" alt=\"Storm Wellness Club\" width=\"232\" style=\"display:block;width:232px;max-width:100%;height:auto;border:0;margin:0 auto;\"><p style=\"font:normal 34px/1.2 Georgia,'Times New Roman',serif;color:#f8f3eb;margin:0;\">Gift cards</p></a>\n</td></tr></table>\n</td></tr>\n<tr><td class=\"inset\" style=\"padding:0 48px 26px;\"><p style=\"font:normal 22px/1.5 Georgia,'Times New Roman',serif;margin:0 0 16px;color:#35251f;\">For someone you love, a little time to take care of themselves.</p><p style=\"font:15px/1.8 Arial,sans-serif;margin:0;color:#655347;\">Storm Wellness Club gift cards are available online, or you can stop in and pick one up in person before Christmas.</p></td></tr>\n<tr><td class=\"inset\" style=\"padding:0 48px 30px;\"><table role=\"presentation\" width=\"100%\" cellspacing=\"0\" cellpadding=\"0\"><tr><td style=\"border-top:1px solid #d7c8b6;border-bottom:1px solid #d7c8b6;padding:20px 0;font:15px/1.75 Arial,sans-serif;color:#35251f;\">Christmas Eve pickup:<br><strong style=\"font-weight:600;\">Thursday, December 24, 9 AM–1 PM.</strong></td></tr></table></td></tr>\n<tr><td class=\"inset\" align=\"center\" style=\"padding:0 48px 32px;\"><table role=\"presentation\" cellspacing=\"0\" cellpadding=\"0\"><tr><td align=\"center\" bgcolor=\"#35251f\" style=\"background:#35251f;\"><a href=\"https://stormwellnessclub.com/shop#gift-cards\" style=\"display:inline-block;padding:18px 30px;color:#fffaf3;text-decoration:none;font:14px Arial,sans-serif;\">Choose a gift card</a></td></tr></table></td></tr>\n<tr><td class=\"inset\" style=\"padding:0 48px 32px;font:16px/1.65 Georgia,'Times New Roman',serif;color:#554236;\">With warmth,<br>The Storm Wellness Club Team</td></tr>\n<tr><td class=\"inset\" align=\"center\" style=\"padding:25px 36px;background:#30211c;color:#c9b99d;font:12px/1.8 Arial,sans-serif;\">Built with intention. Guided by science.<br>Questions? <a href=\"mailto:admin@stormwellnessclub.com\" style=\"color:#e9dbc4;\">admin@stormwellnessclub.com</a></td></tr>\n<tr><td class=\"inset\" align=\"center\" style=\"padding:22px 32px;background:#f8f3eb;color:#79685b;font:11px/1.75 Arial,sans-serif;\">Storm Wellness Club · 18340 Middlebelt Rd, Livonia, MI 48152<br>You're receiving this because you joined the Storm Wellness Club list.<br><a href=\"%%UNSUB_URL%%\" style=\"color:#79685b;text-decoration:underline;\">Unsubscribe</a></td></tr>\n</table></td></tr></table></body></html>\n"
+}
