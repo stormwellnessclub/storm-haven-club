@@ -594,3 +594,12 @@
 - [x] Past-dated waitlist requests move to a closed Past requests section on the desktop Requests page (phone tab and calendar already show only today onward). Rule tested; this screen was not opened in a browser.
 - [x] Klaudia's 13 November one-day hours the owner removed before the record existed were saved into Previous hours from an earlier lookup. Her current hours were not changed.
 - [ ] Owner to try it on her own phone after publishing.
+
+
+## December 26 shared-room massages
+- [x] Add a staff-approved exact two-appointment room-sharing exception; preserve therapist clashes, closures, cleanup and third-booking protection; atomic failure tested.
+- [x] Booked Unique Hill with Teresa and Janeir Hartsfield with Arleacia, December 26 at 11 AM, 60-minute Storm Signature Massage in Spa Room 4; private $60 guest-pass note, $155 service price each, both unpaid with no payment intent. No recurring hours or existing appointments changed.
+- [x] Recorded the owner's report of verbal text consent on both phones, preserving STOP/account opt-outs and a per-appointment audit trail.
+- [x] Verified live public busy slots hold both appointments including 15-minute cleanup, and the live public checker refuses a third room booking. Separate account/intake/card links and private-note exclusion tested without sends; card setup-only flow exercised with mocked Stripe, never real cards or new accounts.
+- [ ] Send both guests' confirmation text/email plus their own account/intake/card setup text and verify each channel. Waiting for owner to choose an authorized staff sending account; no client messages are recorded yet.
+- [ ] Verify the real staff calendar after the sending account is authorized. Current requester account reaches Access Denied in the running app; no staff roles granted or impersonation.

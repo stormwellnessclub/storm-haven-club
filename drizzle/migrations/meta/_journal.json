@@ -2024,6 +2024,20 @@
       "when": 1798070777401,
       "tag": "0288_pt_trainer_schedule_history",
       "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1798071653619,
+      "tag": "0289_spa_exact_room_pair",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1798071680207,
+      "tag": "0290_spa_room_pair_policy_cached_identity",
+      "breakpoints": true
     }
   ]
 }

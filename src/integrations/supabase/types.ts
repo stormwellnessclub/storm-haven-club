@@ -16384,6 +16384,91 @@ export type Database = {
           },
         ]
       }
+      spa_room_pairs: {
+        Row: {
+          appointment_a: string
+          appointment_b: string
+          appointment_date: string
+          appointment_time: string
+          approval_note: string
+          approved_by: string | null
+          cleanup_minutes: number
+          created_at: string
+          duration_minutes: number
+          id: string
+          room_id: string
+          staff_a: string
+          staff_b: string
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_a: string
+          appointment_b: string
+          appointment_date: string
+          appointment_time: string
+          approval_note: string
+          approved_by?: string | null
+          cleanup_minutes?: number
+          created_at?: string
+          duration_minutes: number
+          id?: string
+          room_id: string
+          staff_a: string
+          staff_b: string
+        }
+        Update: {
+          appointment_a?: string
+          appointment_b?: string
+          appointment_date?: string
+          appointment_time?: string
+          approval_note?: string
+          approved_by?: string | null
+          cleanup_minutes?: number
+          created_at?: string
+          duration_minutes?: number
+          id?: string
+          room_id?: string
+          staff_a?: string
+          staff_b?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "spa_room_pairs_appointment_a_fkey"
+            columns: ["appointment_a"]
+            isOneToOne: true
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spa_room_pairs_appointment_b_fkey"
+            columns: ["appointment_b"]
+            isOneToOne: true
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spa_room_pairs_room_id_fkey"
+            columns: ["room_id"]
+            isOneToOne: false
+            referencedRelation: "spa_rooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spa_room_pairs_staff_a_fkey"
+            columns: ["staff_a"]
+            isOneToOne: false
+            referencedRelation: "spa_therapists"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spa_room_pairs_staff_b_fkey"
+            columns: ["staff_b"]
+            isOneToOne: false
+            referencedRelation: "spa_therapists"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       spa_rooms: {
         Row: {
           created_at: string
@@ -23110,6 +23195,19 @@ export type Database = {
         }
         Returns: string
       }
+      spa_pair_allows_room: {
+        Args: {
+          _candidate: string
+          _cleanup: number
+          _date: string
+          _duration: number
+          _existing: string
+          _room: string
+          _staff: string
+          _time: string
+        }
+        Returns: boolean
+      }
       spa_sculpt_form_status: {
         Args: { p_appointment_ids: string[] }
         Returns: {
@@ -23154,6 +23252,21 @@ export type Database = {
       staff_apply_spa_gift_card: {
         Args: { p_apply?: boolean; p_appointment_id: string; p_code: string }
         Returns: Json
+      }
+      staff_book_spa_room_pair: {
+        Args: {
+          _approval: string
+          _date: string
+          _guest_a: Json
+          _guest_b: Json
+          _notes: string
+          _room: string
+          _service: string
+          _staff_a: string
+          _staff_b: string
+          _time: string
+        }
+        Returns: string[]
       }
       staff_book_wellness_appointment: {
         Args: {
