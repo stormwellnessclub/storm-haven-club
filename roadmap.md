@@ -617,3 +617,7 @@
 - [x] Prepared text-only campaign 993014cd-75e5-4faa-a916-a9b308c27506 using Sahar Durant’s authorized account; no email resend. Started the existing paced Campaign Studio sender.
 - [ ] Verify final sent/failed/skipped totals and carrier delivery after paced sending completes; do not resend handled phones.
 - [ ] Follow-up wording requires separate owner approval; follow-ups remain off.
+
+## Duma parent massage gifts (December 24)
+- [x] Save two separate active $155 Storm Signature Massage — 60 gift vouchers, Emanoil Duma and Ecaterina Duma; Clover recorded as owner-reported payment, full-treatment coverage, no expiry or messages, no charge or booking.
+- [x] Read back separate codes, recipient names, balances, treatment coverage and Clover method before returning the codes.
