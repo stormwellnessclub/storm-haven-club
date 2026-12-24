@@ -608,6 +608,12 @@
 - [x] Owner chose members and non-members, email only, Christmas Eve pickup 9 AM–1 PM; plan approved for preparation, not sending.
 - [x] Saved bespoke Christmas draft 8dfb4627-c900-4f9e-8988-f909a1f0e72b; live gift amount choice verified, desktop/phone design and links checked. Campaign Studio custom-design preview exercised with isolated responses; real requester has no staff access, no roles changed. Both tracked links preserve #gift-cards; open pixel and unsubscribe checked without requests or sends.
 - [x] Owner approved the exact finished email and sending tonight; email only. No tests to customer addresses.
-- [ ] Send started once from Sahar Durant’s authorized account; Campaign Studio continues the large list in rounds. Verify final counts and suppression overlap when it finishes.
+- [x] Email completed: 3,177 sent, 49 skipped, 1 failed; verified campaign status sent. No Christmas texts were part of that email campaign.
 - [x] Pre-send roster: 3,230 unique addresses, 49 suppressed and excluded, 3,181 eligible. Account-only unsubscribes are recorded in the same suppression table. Live staff screen confirmed delivery and opens recording; tracked gift links preserve the gift-card section.
 - [ ] Approve unfinished gift-card checkout follow-up wording separately; existing other-purchase wording is blank and off.
+
+## Approved Christmas gift-card text (December 23 evening)
+- [x] Owner approved exact text and sending once to eligible members/non-members, with consent, opt-out and duplicate protection.
+- [x] Prepared text-only campaign 993014cd-75e5-4faa-a916-a9b308c27506 using Sahar Durant’s authorized account; no email resend. Started the existing paced Campaign Studio sender.
+- [ ] Verify final sent/failed/skipped totals and carrier delivery after paced sending completes; do not resend handled phones.
+- [ ] Follow-up wording requires separate owner approval; follow-ups remain off.
