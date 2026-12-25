@@ -1,3 +1,4 @@
+import { useFounderStatus } from "@/hooks/useFounder";
 import { useNewSpaRequestCount } from "@/hooks/useSpaServiceRequests";
 import { NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -252,6 +253,7 @@ export function AdminSidebar() {
   const invitationRequestCount = useMembershipInterestCount();
   const newPrivateEventRequests = useNewPrivateEventRequestCount() ?? 0;
   const newSpaRequests = useNewSpaRequestCount();
+  const { data: founder } = useFounderStatus();
 
   const { data: abandonedData } = useAbandonedApplications();
   const abandonedHiddenCount =
@@ -360,6 +362,18 @@ export function AdminSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="px-2">
+        {(founder?.side || founder?.can_claim) && (
+          <SidebarMenu className="pt-3">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Founder dashboard" className="h-11 bg-foreground text-background font-semibold hover:bg-foreground/90 hover:text-background">
+                <NavLink to="/admin/founder">
+                  <Sparkles className="h-4 w-4" />
+                  <span>Founder dashboard</span>
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
         {departments.map((dept) => {
           if (!canSeeDepartment(dept)) return null;
           const visibleItems = filterItems(dept.items);

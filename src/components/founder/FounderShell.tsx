@@ -1,0 +1,48 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { useFounder } from "@/hooks/useFounder";
+import { isLate, type PageKey, type Side } from "@/lib/founder";
+import { ItemSheet, Sheet, type Editing } from "./bits";
+import { TodayPage } from "./TodayPage";
+import { CalendarPage } from "./CalendarPage";
+import { ListPage } from "./ListPage";
+import { EventsPage } from "./EventsPage";
+import { BrandPage } from "./BrandPage";
+import { RayPage } from "./RayPage";
+import { PayrollPage } from "./PayrollPage";
+
+function AssistantSheet({ onClose, refresh }: { onClose: () => void; refresh: () => void }) {
+  const db = supabase as any, [saving, setSaving] = useState(""), [problem, setProblem] = useState("");
+  const staff = useQuery({ queryKey: ["founder", "staff"], queryFn: async () => { const { data, error } = await db.rpc("founder_staff_options"); if (error) throw new Error(error.message); return data as { user_id: string; name: string; is_assistant: boolean }[]; } });
+  const choose = async (id: string | null) => { setSaving(id ?? "none"); setProblem(""); const { error } = await db.rpc("founder_set_assistant", { p_user: id }); if (error) setProblem(error.message); else { await staff.refetch(); refresh(); } setSaving(""); };
+  return <Sheet title="Ray’s access" about="Choose Ray’s staff login. She opens this same page and sees only the shared side: never your list, your brand or payroll." onClose={onClose}>
+    {staff.isLoading && <p>Loading your staff.</p>}{(staff.error || problem) && <p role="alert">{problem || (staff.error as Error).message}</p>}
+    <ul className="fd-plain fd-staff">{staff.data?.map((p) => <li key={p.user_id} className="fd-between"><strong>{p.name || "No name on file"}</strong>{p.is_assistant ? <button disabled={!!saving} onClick={() => void choose(null)}>Remove access</button> : <button disabled={!!saving} onClick={() => void choose(p.user_id)}>{saving === p.user_id ? "Saving" : "This is Ray"}</button>}</li>)}</ul>
+    <p>Not listed? Add a staff login in <Link to="/admin/staff-roles">Staff Management</Link> first.</p></Sheet>;
+}
+
+export function FounderShell({ side, assistantSet, refreshStatus }: { side: Side; assistantSet: boolean; refreshStatus: () => void }) {
+  const f = useFounder(side), nav = useNavigate(), [params, setParams] = useSearchParams(), [editing, setEditing] = useState<Editing | null>(null), [access, setAccess] = useState(false), [menu, setMenu] = useState(false), main = useRef<HTMLElement>(null);
+  const owner = side === "owner", d = f.data, today = f.today;
+  const mineDue = d.mine.filter((x) => x.kind === "task" && !x.done_at && x.item_date && x.item_date <= today).length + d.shared.filter((x) => x.assigned === "owner" && x.kind !== "note" && !x.done_at && x.item_date && x.item_date <= today && (x.kind === "task" || x.event_key)).length;
+  const rayLate = d.shared.filter((x) => x.assigned === "assistant" && x.kind === "task" && isLate(x, today)).length, hot = d.shared.filter((x) => x.kind === "event" && x.event_key && x.urgent && !x.done_at).length;
+  const pages: { key: PageKey; label: string; badge?: string }[] = owner
+    ? [{ key: "today", label: "Today" }, { key: "calendar", label: "Calendar" }, { key: "list", label: "My list", badge: mineDue ? String(mineDue) : "" }, { key: "events", label: "Events", badge: hot ? `${hot} urgent` : "" }, { key: "brand", label: "My brand" }, { key: "ray", label: "Ray", badge: rayLate ? `${rayLate} late` : "" }, { key: "payroll", label: "Payroll" }]
+    : [{ key: "ray", label: "Today", badge: rayLate ? `${rayLate} late` : "" }, { key: "calendar", label: "Calendar" }, { key: "events", label: "Events", badge: hot ? `${hot} urgent` : "" }];
+  const asked = params.get("page") as PageKey | null, page = pages.some((p) => p.key === asked) ? asked! : pages[0].key, focus = params.get("event") ?? undefined;
+  const go = useCallback((p: PageKey, event?: string) => { setParams(event ? { page: p, event } : { page: p }); setMenu(false); }, [setParams]);
+  const first = useRef(true);
+  useEffect(() => { if (first.current) { first.current = false; return; } if (!focus) window.scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (!menu) return; const k = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [menu]);
+  const phone = owner ? ["today", "calendar", "list", "brand"] : ["ray", "calendar", "events"];
+  return <div className="fd"><aside className="fd-menu" data-open={menu || undefined} id="fd-menu"><p className="fd-brand">Founder dashboard</p>
+      <nav aria-label="Dashboard">{pages.map((p) => <button key={p.key} aria-current={p.key === page ? "page" : undefined} onClick={() => go(p.key)}><span>{p.label}</span>{p.badge && <b>{p.badge}</b>}</button>)}</nav>
+      <div className="fd-foot">{owner && <button onClick={() => { setMenu(false); setAccess(true); }}>{assistantSet ? "Ray’s access" : "Give Ray access"}</button>}<Link to="/admin/operations">Staff duties</Link><Link to="/admin">Back to admin</Link></div></aside>
+    {menu && <button className="fd-shade" aria-label="Close the menu" onClick={() => setMenu(false)} />}
+    <main ref={main} tabIndex={-1}>{f.loading ? <div className="fd-page"><p role="status">Opening your dashboard.</p></div> : f.error ? <div className="fd-page"><h1>That didn’t open</h1><p role="alert">{(f.error as Error).message}</p><button className="fd-go" onClick={f.retry}>Try again</button></div>
+      : page === "today" ? <TodayPage f={f} go={go} onEdit={setEditing} onLink={(to) => nav(to)} /> : page === "calendar" ? <CalendarPage f={f} go={go} onEdit={setEditing} /> : page === "list" ? <ListPage f={f} onEdit={setEditing} /> : page === "events" ? <EventsPage f={f} onEdit={setEditing} focus={focus} /> : page === "brand" ? <BrandPage f={f} /> : page === "payroll" ? <PayrollPage f={f} /> : <RayPage f={f} onEdit={setEditing} go={go} />}</main>
+    <nav className="fd-phone" aria-label="Quick menu">{pages.filter((p) => phone.includes(p.key)).map((p) => <button key={p.key} aria-current={p.key === page ? "page" : undefined} onClick={() => go(p.key)}>{p.label}</button>)}<button aria-expanded={menu} aria-controls="fd-menu" onClick={() => setMenu(!menu)}>More</button></nav>
+    {editing && <ItemSheet f={f} editing={editing} onClose={() => setEditing(null)} />}{access && <AssistantSheet onClose={() => setAccess(false)} refresh={refreshStatus} />}</div>;
+}

@@ -221,6 +221,7 @@ const SiteAudit = lazyPage(() => import("./pages/SiteAudit"));
 const GuestFeedback = lazyPage(() => import("./pages/GuestFeedback"));
 const SpaReview = lazyPage(() => import("./pages/SpaReview"));
 const FrontDeskKiosk = lazyPage(() => import("./pages/FrontDesk"));
+const FounderDashboard = lazyPage(() => import("./pages/admin/FounderDashboard"));
 const FrontDeskOperations = lazyPage(() => import("./pages/frontdesk/Operations"));
 const AdminOperations = lazyPage(() => import("./pages/admin/Operations"));
 const FrontDeskReception = lazyPage(() => import("./pages/frontdesk/Reception"));
@@ -429,6 +430,8 @@ export const AppRoutes = () => (
       <Route path="/frontdesk/pos" element={<ProtectedFrontDeskRoute><FrontDeskPOSPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/schedule" element={<ProtectedFrontDeskRoute><FrontDeskSchedule /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/operations" element={<ProtectedFrontDeskRoute><FrontDeskOperations /></ProtectedFrontDeskRoute>} />
+      {/* The database decides who opens this (owner and their chosen assistant), so it has its own gate. */}
+      <Route path="/admin/founder" element={<FounderDashboard />} />
       <Route path="/admin/operations" element={<ProtectedAdminRoute><AdminOperations /></ProtectedAdminRoute>} />
       <Route path="/frontdesk/shift" element={<ProtectedFrontDeskRoute><FrontDeskShiftPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/members" element={<ProtectedFrontDeskRoute><FrontDeskMembersPage /></ProtectedFrontDeskRoute>} />

@@ -60,4 +60,4 @@
 - Dues and annual-fee receipts go out once per invoice (`sendInvoiceReceiptOnce`); $0 bills from a billing-date change grant no credits and send no receipt. Why: Stripe sends two paid events per payment.
 - Every refund is copied to payment records by `_shared/refundSync.ts` (webhook, admin refunds, nightly check); it never reopens a month as owed. Why: refunds made in Stripe or on the spa screens were invisible.
 - Changing a dues billing date never moves the annual fee unless staff tick it. Why: it would charge the yearly fee early.
-
+- The Founder dashboard (`/admin/founder`) opens by linked user id in `founder_access` (one owner, one assistant), never by staff role or email. `founder_private_items`/`founder_settings` are owner-only and `founder_shared_items` is the only data the assistant shares; rules live in `src/lib/founder.ts`, and personal plans are pasted into the page, never put in code. Why: other admins must not see the owner's private list, and site files are public.
