@@ -8688,6 +8688,329 @@ export type Database = {
         }
         Relationships: []
       }
+      operations_actions: {
+        Row: {
+          action_kind: string
+          id: string
+          initials: string
+          note: string | null
+          recorded_at: string
+          round_id: string
+          staff_name: string | null
+          staff_user_id: string | null
+          status: string
+          submitted_by: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          action_kind?: string
+          id?: string
+          initials: string
+          note?: string | null
+          recorded_at?: string
+          round_id: string
+          staff_name?: string | null
+          staff_user_id?: string | null
+          status: string
+          submitted_by: string
+          task_id: string
+        }
+        Update: {
+          action_kind?: string
+          id?: string
+          initials?: string
+          note?: string | null
+          recorded_at?: string
+          round_id?: string
+          staff_name?: string | null
+          staff_user_id?: string | null
+          status?: string
+          submitted_by?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_actions_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "operations_rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_actions_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "operations_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operations_inspections: {
+        Row: {
+          id: string
+          inspector_id: string
+          inspector_name: string | null
+          note: string
+          outcome: string
+          recorded_at: string
+          task_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: string
+          inspector_id: string
+          inspector_name?: string | null
+          note: string
+          outcome: string
+          recorded_at?: string
+          task_id: string
+        }
+        Update: {
+          id?: string
+          inspector_id?: string
+          inspector_name?: string | null
+          note?: string
+          outcome?: string
+          recorded_at?: string
+          task_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_inspections_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "operations_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operations_rounds: {
+        Row: {
+          appointment_id: string | null
+          completed_at: string | null
+          due_at: string
+          id: string
+          kind: string
+          label: string
+          round_number: number
+          shift_id: string
+          started_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          appointment_id?: string | null
+          completed_at?: string | null
+          due_at: string
+          id?: string
+          kind: string
+          label: string
+          round_number?: number
+          shift_id: string
+          started_at?: string | null
+        }
+        Update: {
+          appointment_id?: string | null
+          completed_at?: string | null
+          due_at?: string
+          id?: string
+          kind?: string
+          label?: string
+          round_number?: number
+          shift_id?: string
+          started_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_rounds_appointment_id_fkey"
+            columns: ["appointment_id"]
+            isOneToOne: false
+            referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_rounds_shift_id_fkey"
+            columns: ["shift_id"]
+            isOneToOne: false
+            referencedRelation: "operations_shifts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operations_shifts: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string
+          id: string
+          operation_date: string
+          shift_kind: string
+          starts_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at: string
+          id?: string
+          operation_date: string
+          shift_kind: string
+          starts_at: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string
+          id?: string
+          operation_date?: string
+          shift_kind?: string
+          starts_at?: string
+        }
+        Relationships: []
+      }
+      operations_tasks: {
+        Row: {
+          area: string
+          completed_at: string | null
+          department: string
+          id: string
+          initials: string | null
+          issue_note: string | null
+          label: string
+          round_id: string
+          sort_order: number
+          staff_name: string | null
+          staff_user_id: string | null
+          status: string
+          template_id: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          area: string
+          completed_at?: string | null
+          department: string
+          id?: string
+          initials?: string | null
+          issue_note?: string | null
+          label: string
+          round_id: string
+          sort_order?: number
+          staff_name?: string | null
+          staff_user_id?: string | null
+          status?: string
+          template_id: string
+          version?: number
+        }
+        Update: {
+          area?: string
+          completed_at?: string | null
+          department?: string
+          id?: string
+          initials?: string | null
+          issue_note?: string | null
+          label?: string
+          round_id?: string
+          sort_order?: number
+          staff_name?: string | null
+          staff_user_id?: string | null
+          status?: string
+          template_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_tasks_round_id_fkey"
+            columns: ["round_id"]
+            isOneToOne: false
+            referencedRelation: "operations_rounds"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "operations_tasks_template_id_fkey"
+            columns: ["template_id"]
+            isOneToOne: false
+            referencedRelation: "operations_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operations_templates: {
+        Row: {
+          active: boolean
+          area: string
+          created_at: string
+          created_by: string | null
+          department: string
+          frequency: string
+          id: string
+          label: string
+          replaces_id: string | null
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          area: string
+          created_at?: string
+          created_by?: string | null
+          department: string
+          frequency?: string
+          id?: string
+          label: string
+          replaces_id?: string | null
+          sort_order?: number
+        }
+        Update: {
+          active?: boolean
+          area?: string
+          created_at?: string
+          created_by?: string | null
+          department?: string
+          frequency?: string
+          id?: string
+          label?: string
+          replaces_id?: string | null
+          sort_order?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "operations_templates_replaces_id_fkey"
+            columns: ["replaces_id"]
+            isOneToOne: false
+            referencedRelation: "operations_templates"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      operations_timetables: {
+        Row: {
+          end_time: string | null
+          round_times: string[] | null
+          shift_kind: string
+          start_time: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          end_time?: string | null
+          round_times?: string[] | null
+          shift_kind: string
+          start_time?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          end_time?: string | null
+          round_times?: string[] | null
+          shift_kind?: string
+          start_time?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       payment_attempts: {
         Row: {
           amount: number
@@ -21316,6 +21639,83 @@ export type Database = {
       offer_event_waitlist_seat: {
         Args: { _waitlist_id: string }
         Returns: Json
+      }
+      operations_add_round: {
+        Args: { p_due: string; p_shift: string }
+        Returns: string
+      }
+      operations_begin_round: { Args: { p_round: string }; Returns: undefined }
+      operations_can_manage: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      operations_can_work: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      operations_day: {
+        Args: { p_date: string; p_kind: string }
+        Returns: Json
+      }
+      operations_fill_round: {
+        Args: { p_frequency: string; p_round: string }
+        Returns: undefined
+      }
+      operations_history: {
+        Args: { p_limit?: number; p_offset?: number; p_task?: string }
+        Returns: Json
+      }
+      operations_inspect_task: {
+        Args: {
+          p_note: string
+          p_outcome: string
+          p_task: string
+          p_version: number
+        }
+        Returns: undefined
+      }
+      operations_open_shift: {
+        Args: { p_date: string; p_kind: string }
+        Returns: string
+      }
+      operations_record_task: {
+        Args: {
+          p_initials: string
+          p_note?: string
+          p_staff?: string
+          p_status: string
+          p_task: string
+          p_version: number
+        }
+        Returns: undefined
+      }
+      operations_report: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      operations_save_template: {
+        Args: {
+          p_active?: boolean
+          p_area: string
+          p_department: string
+          p_frequency: string
+          p_id: string
+          p_label: string
+        }
+        Returns: string
+      }
+      operations_save_timetable: {
+        Args: {
+          p_end: string
+          p_kind: string
+          p_rounds: string[]
+          p_start: string
+        }
+        Returns: undefined
+      }
+      operations_sync_appointments: {
+        Args: { p_shift: string }
+        Returns: undefined
       }
       phone_sms_consent: { Args: { _phone: string }; Returns: boolean }
       phone_tail: { Args: { _p: string }; Returns: string }

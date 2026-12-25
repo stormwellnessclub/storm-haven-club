@@ -221,6 +221,8 @@ const SiteAudit = lazyPage(() => import("./pages/SiteAudit"));
 const GuestFeedback = lazyPage(() => import("./pages/GuestFeedback"));
 const SpaReview = lazyPage(() => import("./pages/SpaReview"));
 const FrontDeskKiosk = lazyPage(() => import("./pages/FrontDesk"));
+const FrontDeskOperations = lazyPage(() => import("./pages/frontdesk/Operations"));
+const AdminOperations = lazyPage(() => import("./pages/admin/Operations"));
 const FrontDeskReception = lazyPage(() => import("./pages/frontdesk/Reception"));
 const FrontDeskPOSPage = lazyPage(() => import("./pages/frontdesk/POS"));
 const FrontDeskSchedule = lazyPage(() => import("./pages/frontdesk/Schedule"));
@@ -426,6 +428,8 @@ export const AppRoutes = () => (
       <Route path="/frontdesk" element={<ProtectedFrontDeskRoute><FrontDeskReception /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/pos" element={<ProtectedFrontDeskRoute><FrontDeskPOSPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/schedule" element={<ProtectedFrontDeskRoute><FrontDeskSchedule /></ProtectedFrontDeskRoute>} />
+      <Route path="/frontdesk/operations" element={<ProtectedFrontDeskRoute><FrontDeskOperations /></ProtectedFrontDeskRoute>} />
+      <Route path="/admin/operations" element={<ProtectedAdminRoute><AdminOperations /></ProtectedAdminRoute>} />
       <Route path="/frontdesk/shift" element={<ProtectedFrontDeskRoute><FrontDeskShiftPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/members" element={<ProtectedFrontDeskRoute><FrontDeskMembersPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/non-members" element={<ProtectedFrontDeskRoute><FrontDeskNonMembersPage /></ProtectedFrontDeskRoute>} />

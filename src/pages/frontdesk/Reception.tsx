@@ -1,3 +1,4 @@
+import { OperationsSummary } from "@/components/operations/OperationsSummary";
 import { FrontDeskShell } from "./FrontDeskShell";
 import { BareAdminLayoutProvider } from "@/components/admin/BareAdminLayoutContext";
 import FrontDeskKioskInner from "@/pages/FrontDesk";
@@ -11,6 +12,7 @@ import FrontDeskKioskInner from "@/pages/FrontDesk";
 export default function FrontDeskReception() {
   return (
     <FrontDeskShell>
+      <OperationsSummary />
       <BareAdminLayoutProvider>
         <FrontDeskKioskInner />
       </BareAdminLayoutProvider>

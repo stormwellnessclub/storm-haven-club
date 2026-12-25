@@ -621,3 +621,11 @@
 ## Duma parent massage gifts (December 24)
 - [x] Save two separate active $155 Storm Signature Massage — 60 gift vouchers, Emanoil Duma and Ecaterina Duma; Clover recorded as owner-reported payment, full-treatment coverage, no expiry or messages, no charge or booking.
 - [x] Read back separate codes, recipient names, balances, treatment coverage and Clover method before returning the codes.
+
+## Duties & Operations (December 25)
+- [x] Add permanent operations storage, safe staff actions, management configuration and preserved history.
+- [x] Add Front Desk department checklists, independent rounds, opening/closing, spa appointment workflow and handoff.
+- [x] Add management templates, timetable, inspections, history and completion trends.
+- [x] Verify rules with 20 isolated tests and desktop/phone workflows using intercepted test records; live database has 165 duties, zero staff completion records and explicit protected grants. Latest build OK.
+- [ ] Authorized management saves actual opening/closing timetables and additional opening/closing-only/service-specific therapist duties. No hours or treatment protocols invented.
+- [ ] Live staff/management saving and real cross-device synchronization check waits for a staff-enabled preview account; the current requester-matched account shows Access Denied. No roles granted or real staff performance records created.

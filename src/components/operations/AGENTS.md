@@ -1,0 +1,1 @@
+- Duties & Operations lives in src/components/operations with staff and management page wrappers; operational shifts are distinct from payroll clocks, writes use checked operations RPCs, and task initials are recorded claims separate from the submitting account. Why: shared logins must preserve task-level accountability without granting personal access or altering payroll.

@@ -33,6 +33,7 @@ export const ROLE_DESCRIPTIONS: Record<AppRole, string> = {
 // Define which roles can access which pages
 // Patterns with :param segments match any value in that position
 export const PAGE_PERMISSIONS: Record<string, AppRole[]> = {
+  "/admin/operations": ["super_admin", "admin", "manager"],
   '/admin': ['super_admin', 'admin', 'manager', 'front_desk', 'spa_staff', 'class_instructor', 'cafe_staff', 'childcare_staff'],
   '/admin/pt/m': ['super_admin', 'admin', 'manager', 'class_instructor'],
   '/admin/pt/m/clients': ['super_admin', 'admin', 'manager', 'class_instructor'],

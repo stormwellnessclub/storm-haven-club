@@ -31,6 +31,7 @@ interface ShiftState {
 }
 
 const TABS = [
+  { key: "operations", label: "Duties & Operations", to: "/frontdesk/operations", icon: ClipboardList },
   { key: "reception",   label: "Reception",    to: "/frontdesk",              icon: UserCheck },
   { key: "members",     label: "Member Lookup", to: "/frontdesk/members",     icon: Users },
   { key: "non-members", label: "Non-Members",  to: "/frontdesk/non-members",  icon: UserSearch },
@@ -130,12 +131,12 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
               </span>
             </div>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2 min-w-0 max-w-full flex-wrap justify-end">
               <ChimeSoundControls compact />
-              <Badge variant="secondary" className="gap-1.5">
+              <Badge variant="secondary" className="gap-1.5 min-w-0 max-w-[180px] sm:max-w-none">
 
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="font-medium">{shift.staffName}</span>
+                <span className="font-medium truncate">{shift.staffName}</span>
                 <span className="text-muted-foreground">· {shiftDuration}</span>
               </Badge>
               {isAdminHere && (

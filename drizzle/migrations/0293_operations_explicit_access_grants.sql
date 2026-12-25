@@ -1,0 +1,3 @@
+REVOKE ALL ON public.operations_templates, public.operations_timetables, public.operations_shifts, public.operations_rounds, public.operations_tasks, public.operations_actions, public.operations_inspections FROM PUBLIC, anon, authenticated;
+GRANT SELECT ON public.operations_templates, public.operations_timetables, public.operations_shifts, public.operations_rounds, public.operations_tasks, public.operations_actions, public.operations_inspections TO authenticated;
+GRANT ALL ON public.operations_templates, public.operations_timetables, public.operations_shifts, public.operations_rounds, public.operations_tasks, public.operations_actions, public.operations_inspections TO service_role;

@@ -2038,6 +2038,27 @@
       "when": 1798071680207,
       "tag": "0290_spa_room_pair_policy_cached_identity",
       "breakpoints": true
+    },
+    {
+      "idx": 291,
+      "version": "7",
+      "when": 1798176114685,
+      "tag": "0291_daily_operations_accountability",
+      "breakpoints": true
+    },
+    {
+      "idx": 292,
+      "version": "7",
+      "when": 1798176390038,
+      "tag": "0292_operations_handoff_inspection_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1798176640376,
+      "tag": "0293_operations_explicit_access_grants",
+      "breakpoints": true
     }
   ]
 }

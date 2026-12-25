@@ -63,7 +63,8 @@ export default {
           letter: 'hsl(var(--blueprint-letter))',
           white: 'hsl(var(--blueprint-white))'
         },
-  			border: 'hsl(var(--border))',
+  			ops: { paper: 'hsl(var(--ops-paper))', card: 'hsl(var(--ops-card))', tint: 'hsl(var(--ops-tint))', line: 'hsl(var(--ops-line))', ink: 'hsl(var(--ops-ink))', brown: 'hsl(var(--ops-brown))', success: 'hsl(var(--ops-success))', warning: 'hsl(var(--ops-warning))', danger: 'hsl(var(--ops-danger))' },
+            border: 'hsl(var(--border))',
   			trainer: {
   				deep: 'hsl(var(--trainer-deep))',
   				'deep-foreground': 'hsl(var(--trainer-deep-foreground))',
