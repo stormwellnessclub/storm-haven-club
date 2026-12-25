@@ -22,12 +22,19 @@ function Steps({ f, e, onEdit }: { f: Founder; e: ClubEvent; onEdit: (x: Editing
   return <div className="fd-steps"><AddStep f={f} e={e} />{s.steps.length ? <ul className="fd-items">{s.steps.map(row)}</ul> : <div className="fd-row"><button className="fd-go" onClick={() => void f.act.startList(e)}>Start with the usual steps</button></div>}</div>;
 }
 
+/** Names are read for the owner only and shown only when asked for. */
+function People({ p }: { p: NonNullable<EventNumbers["people"]> }) {
+  const [on, setOn] = useState(false), groups = ([["Going", p.going], ["No answer yet", p.waiting], ["Can’t make it", p.cannot]] as [string, string[]][]).filter(([, l]) => l.length);
+  if (!groups.length) return null;
+  return <><button className="fd-text" aria-expanded={on} onClick={() => setOn(!on)}>{on ? "Hide names" : "See who"}</button>{on && <div className="fd-people">{groups.map(([t, l]) => <div key={t}><strong>{t}</strong><p>{l.join(", ")}</p></div>)}</div>}</>;
+}
+
 /** What the Events portal knows right now: replies, places, the book and the vote. */
 function Now({ f, e, n }: { f: Founder; e: ClubEvent; n: EventNumbers }) {
   const figures = eventFigures(e, n), v = n.vote, open = (d?: string | null) => !!d && d >= f.today;
   const lines = [n.book && `Reading ${n.book}.`, v && (v.total ? `Book vote: ${v.title ? `${v.title} leads with ${v.votes} of ${plural(v.total, "vote")}` : `tied, ${plural(v.total, "vote")} so far`}.` : "Book vote: no votes yet."), v && open(v.closes) && `Voting closes ${dayWord(v.closes, f.today)}.`, open(e.replyBy) && `Replies close ${dayWord(e.replyBy!, f.today)}.`].filter(Boolean);
   if (!figures.length && !lines.length) return null;
-  return <div className="fd-now">{figures.length > 0 && <ul>{figures.map((x) => <li key={x.label}><b>{x.n}</b> {x.label}</li>)}</ul>}{lines.length > 0 && <p>{lines.join(" ")}</p>}</div>;
+  return <div className="fd-now">{figures.length > 0 && <ul>{figures.map((x) => <li key={x.label}><b>{x.n}</b> {x.label}</li>)}</ul>}{lines.length > 0 && <p>{lines.join(" ")}</p>}{f.owner && n.people && <People p={n.people} />}</div>;
 }
 
 export function EventsPage({ f, onEdit, focus }: { f: Founder; onEdit: (e: Editing) => void; focus?: string }) {

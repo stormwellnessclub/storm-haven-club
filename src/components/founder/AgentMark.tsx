@@ -1,0 +1,14 @@
+import type { AgentKey } from "@/lib/founderAgents";
+
+const GLYPH: Record<AgentKey, JSX.Element> = {
+  chief: <><path d="M32 17l5 15-5 15-5-15z" /><path d="M17 32h7M40 32h7" /></>,
+  events: <><path d="M32 17c6 7 8 11 8 15a8 8 0 0 1-16 0c0-4 2-8 8-15z" /><path d="M32 40v8" /></>,
+  marketing: <><circle cx="24" cy="40" r="3" /><path d="M24 29a11 11 0 0 1 11 11M24 19a21 21 0 0 1 21 21" /></>,
+  brand: <><rect x="26" y="16" width="12" height="20" rx="6" /><path d="M20 31a12 12 0 0 0 24 0M32 43v6" /></>,
+  members: <><circle cx="26" cy="32" r="10" /><circle cx="38" cy="32" r="10" /></>,
+  operations: <><circle cx="32" cy="32" r="15" /><path d="M32 22v10l7 5" /></>,
+};
+/** An agent's sign. The ring turns while it works, beats when its area needs someone, and fills when work is ready. */
+export function AgentMark({ k, state = "calm", size = 56 }: { k: AgentKey; state?: "calm" | "needs" | "working" | "ready"; size?: number }) {
+  return <svg className="fd-mark" data-agent={k} data-state={state} width={size} height={size} viewBox="0 0 64 64" aria-hidden="true"><circle className="fd-mark-ring" cx="32" cy="32" r="29" /><g>{GLYPH[k]}</g></svg>;
+}

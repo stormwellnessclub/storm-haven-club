@@ -18,6 +18,7 @@ export type ClubEvent = { key: string; title: string; date: string; start: numbe
 /** What is happening with an event right now, from the same records the Events portal reads. */
 export type EventNumbers = {
   going?: number; cannot?: number; waiting?: number; sold?: number; waitlist?: number; requests?: number; portalOpen?: number; portalTotal?: number;
+  people?: { going: string[]; waiting: string[]; cannot: string[] };
   book?: string | null; vote?: { title: string | null; votes: number; total: number; closes: string } | null;
 };
 export type FounderSettings = { payday_offset_days: number | null; brand_start: string | null };
@@ -251,7 +252,7 @@ export const notAddedYet = (plan: NewBrandItem[], have: PrivateItem[]) => {
 };
 
 /* ------------------------------------------------------------ what needs you */
-export type PageKey = "today" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll";
+export type PageKey = "today" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll";
 export type Action =
   | { do: "open"; page: PageKey; event?: string }
   | { do: "link"; to: string }
