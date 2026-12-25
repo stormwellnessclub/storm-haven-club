@@ -29,7 +29,7 @@ const CLASS_COLUMNS = "id,session_date,start_time,end_time,current_enrollment,ma
 export type ClubClass = { id: string; date: string; start: number; end: number; name: string; teacher: string | null; booked: number; spots: number };
 export function useClubClasses(from: string, to: string) {
   return useQuery({
-    queryKey: ["founder", "classes", from, to],
+    queryKey: ["founder", "classes", from, to], staleTime: 60_000, refetchOnWindowFocus: true,
     queryFn: async (): Promise<ClubClass[]> =>
       (await read<any[]>(db.from("class_sessions").select(CLASS_COLUMNS).gte("session_date", from).lte("session_date", to).eq("is_cancelled", false).eq("is_hidden", false).order("session_date").order("start_time")))
         .map((c) => ({ id: c.id, date: c.session_date, start: toMinutes(c.start_time)!, end: toMinutes(c.end_time)!, name: c.class_type?.name ?? "Class", teacher: c.instructor?.first_name ?? null, booked: c.current_enrollment, spots: c.max_capacity })),
@@ -44,17 +44,17 @@ export function useFounder(side: Side) {
   const settings = useQuery({ queryKey: ["founder", "settings"], enabled: owner, queryFn: () => read<FounderSettings>(db.from("founder_settings").select("payday_offset_days,brand_start").single()) });
   const payroll = useQuery({ queryKey: ["founder", "payroll", today], enabled: owner, queryFn: () => read<PayrollRecord[]>(db.from("payroll_periods").select("start_date,end_date,status,sent_at").gte("end_date", addDays(today, -60))) });
   const club = useQuery({
-    queryKey: ["founder", "events", today, side],
+    queryKey: ["founder", "events", today, side], staleTime: 60_000, refetchOnWindowFocus: true,
     queryFn: async (): Promise<ClubEvent[]> => {
       const [ev, pv] = await Promise.all([
-        read<any[]>(db.from("events").select("id,title,starts_at,duration_minutes,venue,status").gte("starts_at", `${addDays(today, -2)}T00:00:00Z`).lte("starts_at", `${to}T00:00:00Z`).order("starts_at")),
+        read<any[]>(db.from("events").select("id,slug,title,starts_at,duration_minutes,venue,status,capacity,round_key,rsvp_closes_at").gte("starts_at", `${addDays(today, -2)}T00:00:00Z`).lte("starts_at", `${to}T00:00:00Z`).order("starts_at")),
         // Private events stay hidden for logins that cannot read them; that must not hide the rest.
-        read<any[]>(db.from("private_events").select("id,title,event_date,start_time,stage").gte("event_date", addDays(today, -2)).lte("event_date", to)).catch(() => []),
+        read<any[]>(db.from("private_events").select("id,title,event_date,start_time,stage,guest_count").gte("event_date", addDays(today, -2)).lte("event_date", to)).catch(() => []),
       ]);
       const gone = /draft|cancel|archiv|lost|declin/i;
       return [
-        ...ev.filter((e) => !gone.test(e.status)).map((e) => { const p = detroitParts(e.starts_at); return { key: `event:${e.id}`, title: e.title, date: p.date, start: p.minutes, minutes: e.duration_minutes ?? 90, place: e.venue, source: "club" as const, link: "/events-portal" }; }),
-        ...pv.filter((e) => !gone.test(e.stage)).map((e) => ({ key: `private:${e.id}`, title: owner ? e.title : "Private event", date: e.event_date, start: toMinutes(e.start_time), minutes: 120, place: null, source: "private" as const, link: owner ? "/admin/private-events" : null })),
+        ...ev.filter((e) => !gone.test(e.status)).map((e) => { const p = detroitParts(e.starts_at); return { key: `event:${e.id}`, title: e.title, date: p.date, start: p.minutes, minutes: e.duration_minutes ?? 90, place: e.venue, source: "club" as const, link: e.round_key ? `/events-portal/society?round=${e.round_key}` : `/events-portal/events/${e.slug}`, round: e.round_key, places: e.capacity || null, replyBy: e.rsvp_closes_at ? detroitParts(e.rsvp_closes_at).date : null }; }),
+        ...pv.filter((e) => !gone.test(e.stage)).map((e) => ({ key: `private:${e.id}`, title: owner ? e.title : "Private event", date: e.event_date, start: toMinutes(e.start_time), minutes: 120, place: null, source: "private" as const, link: owner ? "/admin/private-events" : null, guests: e.guest_count })),
       ];
     },
   });

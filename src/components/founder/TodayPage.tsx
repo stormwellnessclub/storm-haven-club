@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useClubClasses, type Founder } from "@/hooks/useFounder";
+import { useEventNumbers } from "@/hooks/useEventNumbers";
 import { useNewSpaRequestCount } from "@/hooks/useSpaServiceRequests";
 import { useMembershipInterestCount } from "@/components/admin/MembershipInterestTab";
 import { useNewPrivateEventRequestCount } from "@/hooks/usePrivateEvents";
 import { useUnresolvedFailedCount } from "@/hooks/useUnresolvedFailedCount";
 import { operationsRpc } from "@/hooks/useOperations";
-import { clock, dayWord, eventState, isLate, longDay, plural, readQuick, suggestions, toMinutes, toTime, withRay, type Action, type PageKey } from "@/lib/founder";
+import { clock, dayWord, eventFigures, eventState, isLate, longDay, plural, readQuick, suggestions, toMinutes, toTime, withRay, type Action, type PageKey } from "@/lib/founder";
 import { cap, dueText, Section, type Editing } from "./bits";
 
 type Go = (page: PageKey, event?: string) => void;
@@ -68,10 +69,11 @@ function ClubCounts() {
 }
 
 export function NextEvents({ f, go, n = 3 }: { f: Founder; go: Go; n?: number }) {
-  const list = f.data.events.filter((e) => e.date >= f.today).slice(0, n);
+  const list = f.data.events.filter((e) => e.date >= f.today).slice(0, n), numbers = useEventNumbers(f).data ?? {};
   return <Section title="Next at the club" action={<button className="fd-text" onClick={() => go("events")}>All events</button>}><div className="fd-next">{list.map((e) => {
     const s = eventState(f.data.shared, e, f.today), hot = s.urgent.length > 0 || (s.late.length > 0 && s.days <= 3);
-    return <button key={e.key} data-hot={hot || undefined} onClick={() => go("events", e.key)}><b>{s.days === 0 ? "Today" : plural(s.days, "day")}</b><span><strong>{e.title}</strong><small>{cap(dayWord(e.date, f.today))}{e.start != null ? ` at ${clock(e.start)}` : ""}. {s.urgent.length ? plural(s.urgent.length, "urgent step") : s.steps.length ? `${s.done} of ${s.steps.length} steps done` : "No list yet"}</small><i><u style={{ width: s.steps.length ? `${(s.done / s.steps.length) * 100}%` : 0 }} /></i></span></button>;
+    const now = numbers[e.key] ? eventFigures(e, numbers[e.key]).slice(0, 2).map((x) => `${x.n} ${x.label}`).join(", ") : "";
+    return <button key={e.key} data-hot={hot || undefined} onClick={() => go("events", e.key)}><b>{s.days === 0 ? "Today" : plural(s.days, "day")}</b><span><strong>{e.title}</strong><small>{cap(dayWord(e.date, f.today))}{e.start != null ? ` at ${clock(e.start)}` : ""}. {now && `${now}. `}{s.urgent.length ? plural(s.urgent.length, "urgent step") : s.steps.length ? `${s.done} of ${s.steps.length} steps done` : "No list yet"}</small><i><u style={{ width: s.steps.length ? `${(s.done / s.steps.length) * 100}%` : 0 }} /></i></span></button>;
   })}</div>{!list.length && <p>No club events are coming up.</p>}</Section>;
 }
 

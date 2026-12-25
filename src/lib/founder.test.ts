@@ -130,3 +130,11 @@ describe("my brand", () => {
     expect(f.currentRoadmap(items, now.date)?.topic).toBe("January to March");
   });
 });
+describe("event figures", () => {
+  const e = { key: "event:1", title: "Evening", date: "2027-01-14", start: 1140, minutes: 120, place: null, source: "club" as const, link: null, places: 30 };
+  it("shows replies for a society night and places for a ticketed one, and skips what is empty", () => {
+    expect(f.eventFigures(e, { going: 12, waiting: 8, cannot: 3, waitlist: 0, requests: 0 }).map((x) => `${x.n} ${x.label}`)).toEqual(["12 going", "8 no answer yet", "3 can’t make it"]);
+    expect(f.eventFigures(e, { sold: 0, waitlist: 2, requests: 1 }).map((x) => `${x.n} ${x.label}`)).toEqual(["0 of 30 places taken", "2 on the waitlist", "1 guest request to answer"]);
+    expect(f.eventFigures({ ...e, source: "private", guests: 40 }, { portalOpen: 2, portalTotal: 6 }).map((x) => `${x.n} ${x.label}`)).toEqual(["40 guests expected", "2 of 6 portal tasks open"]);
+  });
+});

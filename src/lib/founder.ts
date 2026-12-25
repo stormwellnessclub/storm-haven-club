@@ -14,7 +14,12 @@ export type SharedItem = {
   item_date: string | null; start_time: string | null; minutes: number | null; assigned: Side; urgent: boolean;
   done_at: string | null; done_by: Side | null; created_by: Side | null; created_at: string;
 };
-export type ClubEvent = { key: string; title: string; date: string; start: number | null; minutes: number; place: string | null; source: "club" | "private" | "own"; link: string | null };
+export type ClubEvent = { key: string; title: string; date: string; start: number | null; minutes: number; place: string | null; source: "club" | "private" | "own"; link: string | null; round?: string | null; places?: number | null; replyBy?: string | null; guests?: number | null };
+/** What is happening with an event right now, from the same records the Events portal reads. */
+export type EventNumbers = {
+  going?: number; cannot?: number; waiting?: number; sold?: number; waitlist?: number; requests?: number; portalOpen?: number; portalTotal?: number;
+  book?: string | null; vote?: { title: string | null; votes: number; total: number; closes: string } | null;
+};
 export type FounderSettings = { payday_offset_days: number | null; brand_start: string | null };
 export type PayrollRecord = { start_date: string; end_date: string; status: string; sent_at: string | null };
 export type Busy = { date: string; start: number; minutes: number };
@@ -147,6 +152,18 @@ export const starterSteps = (e: ClubEvent, today: string) =>
 export const stepsFor = (s: SharedItem[], key: string) =>
   s.filter((x) => x.kind === "event" && x.event_key === key).sort((a, b) =>
     Number(!!a.done_at) - Number(!!b.done_at) || Number(b.urgent) - Number(a.urgent) || (a.item_date ?? "9").localeCompare(b.item_date ?? "9") || a.created_at.localeCompare(b.created_at));
+/** The figures to show for an event, in the order they matter. */
+export function eventFigures(e: ClubEvent, n: EventNumbers): { n: number; label: string }[] {
+  const out: { n: number; label: string }[] = [];
+  if (n.going != null) out.push({ n: n.going, label: "going" }, { n: n.waiting ?? 0, label: "no answer yet" }, { n: n.cannot ?? 0, label: "can’t make it" });
+  if (n.sold != null) out.push({ n: n.sold, label: e.places ? `of ${e.places} places taken` : "places taken" });
+  if (n.waitlist) out.push({ n: n.waitlist, label: "on the waitlist" });
+  if (n.requests) out.push({ n: n.requests, label: n.requests === 1 ? "guest request to answer" : "guest requests to answer" });
+  if (e.guests != null) out.push({ n: e.guests, label: "guests expected" });
+  if (n.portalOpen) out.push({ n: n.portalOpen, label: `of ${n.portalTotal} portal tasks open` });
+  return out;
+}
+
 export function eventState(s: SharedItem[], e: ClubEvent, today: string) {
   const steps = stepsFor(s, e.key), open = steps.filter(isOpen);
   return { steps, open, done: steps.length - open.length, urgent: open.filter((x) => x.urgent), late: open.filter((x) => isLate(x, today)), days: daysUntil(e.date, today) };
