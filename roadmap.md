@@ -623,6 +623,8 @@
 - [x] Read back separate codes, recipient names, balances, treatment coverage and Clover method before returning the codes.
 
 ## Duties & Operations (December 25)
+- [x] Make Reception task-list banner and admin Front Desk entry clear, with separate-tab opening; display missing timetable hours and an authorised management setup link.
+- [x] Check both separate-tab destinations, original tabs staying open, missing-hours message, management-only setup link and existing progress at 1280px/402px using simulated responses; latest build OK. Live staff checks unavailable because the requester account has no staff role; no live records or permissions changed.
 - [x] Add permanent operations storage, safe staff actions, management configuration and preserved history.
 - [x] Add Front Desk department checklists, independent rounds, opening/closing, spa appointment workflow and handoff.
 - [x] Add management templates, timetable, inspections, history and completion trends.

@@ -58,6 +58,7 @@ import {
   UserMinus,
   Bell,
   Phone,
+  ExternalLink,
 } from "lucide-react";
 import {
   Sidebar,
@@ -122,7 +123,7 @@ const departments: DepartmentSection[] = [
       { title: "Phone Messages", url: "/admin/phone-messages", icon: Phone, highlight: true },
       { title: "Staff Hub", url: "/admin/staff-hub", icon: MessagesSquare, highlight: true },
       { title: "Staff Schedule", url: "/schedule/today", icon: CalendarDays, highlight: true },
-      { title: "Front Desk Mode", url: "/front-desk", icon: Monitor, highlight: true },
+      { title: "Open Front Desk Portal", url: "/front-desk", icon: Monitor, highlight: true },
     ],
   },
   {
@@ -404,8 +405,8 @@ export function AdminSidebar() {
                           <SidebarMenuButton
                             asChild
                             isActive={isActive(item.url)}
-                            tooltip={item.url === "/front-desk" ? "Opens in a new window (keeps you signed into Admin)" : item.title}
-                            className={item.highlight && !isActive(item.url) ? "bg-accent/20 hover:bg-accent/30" : ""}
+                            tooltip={item.url === "/front-desk" ? "Open Front Desk Portal in a separate tab (Admin stays open)" : item.title}
+                            className={item.url === "/front-desk" ? "h-auto min-h-12 border border-primary/40 bg-primary/10 font-semibold hover:bg-primary/20 group-data-[collapsible=icon]:border-0" : item.highlight && !isActive(item.url) ? "bg-accent/20 hover:bg-accent/30" : ""}
                           >
                             {item.url === "/front-desk" ? (
                               <a
@@ -414,7 +415,8 @@ export function AdminSidebar() {
                                 rel="noopener noreferrer"
                               >
                                 <item.icon className="h-4 w-4" />
-                                <span>{item.title}</span>
+                                <span className="min-w-0 whitespace-normal"><span className="block">{item.title}</span><span className="block text-[10px] font-normal text-muted-foreground">Separate tab · Admin stays open</span></span>
+                                <ExternalLink aria-hidden="true" className="ml-auto h-3.5 w-3.5 shrink-0" />
                               </a>
                             ) : (
                             <NavLink to={item.url} end={item.url === "/admin"}>
