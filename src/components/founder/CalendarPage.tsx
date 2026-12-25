@@ -17,7 +17,7 @@ export function CalendarPage({ f, onEdit, go }: { f: Founder; onEdit: (e: Editin
       const items = [
         ...data.events.filter((e) => e.date === d).map((e) => ({ k: e.key, at: e.start, t: e.title, c: "ev", on: () => go("events", e.key) })),
         ...data.mine.filter((x) => x.kind === "task" && x.item_date === d).map((x) => ({ k: x.id, at: toMinutes(x.start_time), t: x.title, c: x.done_at ? "done" : "me", on: () => onEdit({ table: "mine", item: x }) })),
-        ...data.shared.filter((x) => x.kind === "task" && x.item_date === d).map((x) => ({ k: x.id, at: toMinutes(x.start_time), t: `${x.assigned === f.side ? "" : f.owner ? "Ray: " : "The owner: "}${x.title}`, c: x.done_at ? "done" : x.urgent ? "hot" : "sh", on: () => onEdit({ table: "shared", item: x }) })),
+        ...data.shared.filter((x) => x.kind === "task" && x.item_date === d).map((x) => ({ k: x.id, at: toMinutes(x.start_time), t: `${x.assigned === f.side ? "" : f.owner ? "Assistant: " : "The owner: "}${x.title}`, c: x.done_at ? "done" : x.urgent ? "hot" : "sh", on: () => onEdit({ table: "shared", item: x }) })),
         ...(f.owner ? [] : data.busy.filter((b) => b.date === d && !data.events.some((e) => e.date === d && e.start === b.start)).map((b, i) => ({ k: `b${i}`, at: b.start, t: "The owner is busy", c: "off", on: undefined }))),
       ].sort((a, b) => (a.at ?? -1) - (b.at ?? -1));
       return <section key={d} className="fd-day" data-today={d === f.today || undefined} data-over={over === d || undefined} aria-label={longDay(d)}

@@ -3,8 +3,9 @@ import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/compone
 import type { Founder } from "@/hooks/useFounder";
 import { clock, dayWord, isLate, toMinutes, toTime, type PrivateItem, type SharedItem, type Side } from "@/lib/founder";
 
-export const who = (f: Founder, s: Side | null) => (s === f.side ? "you" : s === "owner" ? "the owner" : "Ray");
-export const Who = (f: Founder, s: Side) => { const w = who(f, s); return w[0].toUpperCase() + w.slice(1); };
+export const who = (f: Founder, s: Side | null) => (s === f.side ? "you" : s === "owner" ? "the owner" : "your assistant");
+/** The short form for buttons and menus. */
+export const Who = (f: Founder, s: Side) => (s === f.side ? "You" : s === "owner" ? "The owner" : "Assistant");
 export const cap = (s: string) => s[0].toUpperCase() + s.slice(1);
 /** "Was due Friday", "Tomorrow at 3 pm", "No day yet" */
 export function dueText(x: { item_date: string | null; start_time?: string | null; done_at: string | null }, today: string) {
@@ -48,8 +49,8 @@ export function ItemSheet({ f, editing, onClose }: { f: Founder; editing: Editin
       onClose();
     } catch { setSaving(false); }
   };
-  const heading = giving ? "Give this to Ray" : isEvent ? (isNew ? "Add an event" : "Change this event") : isNew ? "Add something" : "Change this";
-  return <Sheet title={heading} about={giving ? "Ray will see exactly these words. Your own note stays with you." : editing.table === "shared" && !isEvent ? "You both see this." : undefined} onClose={onClose}>
+  const heading = giving ? "Give this to your assistant" : isEvent ? (isNew ? "Add an event" : "Change this event") : isNew ? "Add something" : "Change this";
+  return <Sheet title={heading} about={giving ? "Your assistant will see exactly these words. Your own note stays with you." : editing.table === "shared" && !isEvent ? "You both see this." : undefined} onClose={onClose}>
     <form className="fd-form" onSubmit={submit}>
       <label>{isEvent ? "Name" : "What needs to happen"}<input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={300} required autoFocus /></label>
       <div className="fd-fields">
@@ -57,10 +58,10 @@ export function ItemSheet({ f, editing, onClose }: { f: Founder; editing: Editin
         {!giving && !isStep && <label>Time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>}
         {!giving && !isStep && time && <label>How long<select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>{[...new Set([15, 30, 45, 60, 75, 90, 120, 180, 240, minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>)}</select></label>}
       </div>
-      <label>{isEvent ? "Where" : giving ? "Anything Ray should know" : "Note"}<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={isEvent ? 1 : 3} maxLength={8000} /></label>
+      <label>{isEvent ? "Where" : giving ? "Anything your assistant should know" : "Note"}<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={isEvent ? 1 : 3} maxLength={8000} /></label>
       {editing.table === "shared" && !isEvent && <label>Who has it<select value={assigned} onChange={(e) => setAssigned(e.target.value as Side)}><option value="assistant">{Who(f, "assistant")}</option><option value="owner">{Who(f, "owner")}</option></select></label>}
       {(giving || (editing.table === "shared" && !isEvent)) && <label className="fd-check"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} />Urgent</label>}
-      <div className="fd-row"><button className="fd-go" disabled={saving}>{saving ? "Saving" : giving ? "Give it to Ray" : isNew ? "Add it" : "Save"}</button>
+      <div className="fd-row"><button className="fd-go" disabled={saving}>{saving ? "Saving" : giving ? "Give it to your assistant" : isNew ? "Add it" : "Save"}</button>
         {!isNew && !giving && <button type="button" onClick={() => { void f.act.remove(editing.table, { id: x.id! }); onClose(); }}>Remove</button>}</div>
     </form></Sheet>;
 }

@@ -27,7 +27,7 @@ export function QuickAdd({ f }: { f: Founder }) {
   };
   return <form className="fd-quick" onSubmit={add}>
     <input aria-label="Add something" placeholder="Get it out of your head: call the florist tomorrow at 3pm" value={text} onChange={(e) => setText(e.target.value)} maxLength={300} />
-    <div className="fd-switch" role="group" aria-label="Who is it for"><button type="button" aria-pressed={mine} onClick={() => setMine(true)}>For me</button><button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>{f.owner ? "For Ray" : "For the owner"}</button></div>
+    <div className="fd-switch" role="group" aria-label="Who is it for"><button type="button" aria-pressed={mine} onClick={() => setMine(true)}>For me</button><button type="button" aria-pressed={!mine} onClick={() => setMine(false)}>{f.owner ? "For assistant" : "For the owner"}</button></div>
     <button className="fd-go" disabled={!got || saving}>Add</button>
     {got?.date && <p className="fd-heard" aria-live="polite">{cap(dayWord(got.date, f.today))}{got.start != null ? ` at ${clock(got.start)}` : ""}: {got.title}</p>}
   </form>;
@@ -38,7 +38,7 @@ export function DayLine({ f, onEdit, go }: { f: Founder; onEdit: (e: Editing) =>
   const rows = [
     ...data.events.filter((e) => e.date === f.today).map((e) => ({ k: e.key, at: e.start, end: (e.start ?? 0) + e.minutes, t: e.title, s: e.place ?? "Club event", c: "ev", open: () => go("events", e.key) })),
     ...data.mine.filter((x) => x.kind === "task" && x.item_date === f.today && !x.done_at).map((x) => ({ k: x.id, at: toMinutes(x.start_time), end: (toMinutes(x.start_time) ?? 0) + (x.minutes ?? 30), t: x.title, s: x.start_time ? plural(x.minutes ?? 30, "minute") : "Any time today", c: "me", open: () => onEdit({ table: "mine", item: x }) })),
-    ...data.shared.filter((x) => x.kind === "task" && x.assigned === f.side && x.item_date === f.today && !x.done_at).map((x) => ({ k: x.id, at: toMinutes(x.start_time), end: (toMinutes(x.start_time) ?? 0) + (x.minutes ?? 30), t: x.title, s: x.urgent ? "Urgent" : f.owner ? "Shared with Ray" : "On your list", c: "sh", open: () => onEdit({ table: "shared", item: x }) })),
+    ...data.shared.filter((x) => x.kind === "task" && x.assigned === f.side && x.item_date === f.today && !x.done_at).map((x) => ({ k: x.id, at: toMinutes(x.start_time), end: (toMinutes(x.start_time) ?? 0) + (x.minutes ?? 30), t: x.title, s: x.urgent ? "Urgent" : f.owner ? "Shared with your assistant" : "On your list", c: "sh", open: () => onEdit({ table: "shared", item: x }) })),
   ].sort((a, b) => (a.at ?? -1) - (b.at ?? -1));
   const list = classes.data ?? [], left = list.filter((c) => c.end > now);
   return <Section title="Your day" action={<button className="fd-text" onClick={() => go("calendar")}>Open the calendar</button>}>
@@ -90,14 +90,14 @@ export function TodayPage({ f, go, onEdit, onLink }: { f: Founder; go: Go; onEdi
     <header className="fd-hello"><p>{longDay(f.today)}</p><h1>{h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}</h1></header>
     <QuickAdd f={f} />
     <div className="fd-two"><div className="fd-stack">
-      {notes.map((n) => <article className="fd-note" key={n.id}><h3>A note from Ray</h3><p>{n.title}</p><button onClick={() => void f.act.changeWithUndo("shared", n, { done_at: new Date().toISOString() }, "Got it")}>Got it</button></article>)}
+      {notes.map((n) => <article className="fd-note" key={n.id}><h3>A note from your assistant</h3><p>{n.title}</p><button onClick={() => void f.act.changeWithUndo("shared", n, { done_at: new Date().toISOString() }, "Got it")}>Got it</button></article>)}
       <div className="fd-needs"><h2 ref={top} tabIndex={-1}>{list.length ? "What needs you" : "You are caught up"}</h2><p>{list.length ? "Start at the top. The gold button is what I would do." : "Nothing is waiting on you. Anything new shows up here by itself."}</p></div>
       {list.slice(0, all ? undefined : 3).map((s, i) => <article key={s.key} className="fd-do" data-first={i === 0 || undefined}><h3>{s.title}</h3><p>{s.why}</p>{s.list.length > 0 && <ul>{s.list.map((t, j) => <li key={j}>{t}</li>)}</ul>}
         <div className="fd-row">{s.actions.map((a, j) => <button key={a.label} className={j ? "" : "fd-go"} disabled={busy === s.key} onClick={() => void act(s.key, a.action)}>{a.label}</button>)}<button className="fd-text" onClick={() => skip(s.key)}>Not today</button></div></article>)}
       {list.length > 3 && <button className="fd-text fd-start" onClick={() => setAll(!all)}>{all ? "Show only the first three" : `Show ${list.length - 3} more`}</button>}
     </div><div className="fd-stack fd-side">
       <DayLine f={f} onEdit={onEdit} go={go} /><NextEvents f={f} go={go} />
-      <Section title="With Ray" action={<button className="fd-text" onClick={() => go("ray")}>Open Ray’s page</button>}>{ray.length ? <><p>{plural(ray.length, "task")} open{late.length ? `, ${late.length} late` : ""}</p><ul className="fd-plain">{[...ray].sort((a, b) => (a.item_date ?? "9").localeCompare(b.item_date ?? "9")).slice(0, 4).map((x) => <li key={x.id}><button className="fd-open" onClick={() => onEdit({ table: "shared", item: x })}><strong>{x.title}</strong><small>{dueText(x, f.today)}</small></button></li>)}</ul></> : <p>Nothing is open with Ray.</p>}</Section>
+      <Section title="With your assistant" action={<button className="fd-text" onClick={() => go("assistant")}>Open their page</button>}>{ray.length ? <><p>{plural(ray.length, "task")} open{late.length ? `, ${late.length} late` : ""}</p><ul className="fd-plain">{[...ray].sort((a, b) => (a.item_date ?? "9").localeCompare(b.item_date ?? "9")).slice(0, 4).map((x) => <li key={x.id}><button className="fd-open" onClick={() => onEdit({ table: "shared", item: x })}><strong>{x.title}</strong><small>{dueText(x, f.today)}</small></button></li>)}</ul></> : <p>Nothing is open with your assistant.</p>}</Section>
       <ClubCounts />
     </div></div></div>;
 }

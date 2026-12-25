@@ -139,7 +139,7 @@ export function useFounder(side: Side) {
         undo(`On your calendar ${dayWord(a.date, today)}`, async () => { await change("mine", [id], { removed_at: new Date().toISOString() }); await Promise.all(was.map((x) => change("mine", [x.id], pick(x, [film ? "stage" : "item_date"])))); });
       } else if (a.do === "rayDates") {
         await Promise.all(a.dates.map((x) => change("shared", [x.id], { item_date: x.date })));
-        undo("Ray can see the dates now", () => change("shared", a.dates.map((x) => x.id), { item_date: null }));
+        undo("Your assistant can see the dates now", () => change("shared", a.dates.map((x) => x.id), { item_date: null }));
       } else if (a.do === "startList") await act.startList(a.event);
       else if (a.do === "finish") { await change("mine", [a.id], { done_at: new Date().toISOString() }); undo("Done", () => change("mine", [a.id], { done_at: null })); }
     } catch { /* shown by save */ }

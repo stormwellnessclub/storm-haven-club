@@ -8,7 +8,7 @@ import { useFounderStatus } from "@/hooks/useFounder";
 import { FounderShell } from "@/components/founder/FounderShell";
 import "@/components/founder/founder.css";
 
-/** Access is decided by founder_status in the database, not by staff role, so Ray needs no admin role to open it. */
+/** Access is decided by founder_status in the database, not by staff role, so the assistant needs no admin role to open it. */
 export default function FounderDashboard() {
   const { user, loading, authReady } = useAuth(), location = useLocation(), qc = useQueryClient(), status = useFounderStatus(), [problem, setProblem] = useState(""), [saving, setSaving] = useState(false);
   const refresh = () => { void qc.invalidateQueries({ queryKey: ["founder", "status"] }); };
@@ -18,7 +18,7 @@ export default function FounderDashboard() {
   return <div className="fd fd-gate"><NoIndex /><main>
     {loading || !authReady || status.isLoading ? <p role="status">Opening your dashboard.</p>
       : status.isError ? <><h1>That didn’t open</h1><p role="alert">{(status.error as Error).message}</p><button className="fd-go" onClick={() => status.refetch()}>Try again</button></>
-      : status.data?.can_claim ? <><h1>Make this your dashboard</h1><p>The login you are using now becomes the owner’s side. Your list, your brand and payroll will open only for this login. You choose Ray’s login next.</p>{problem && <p role="alert">{problem}</p>}<button className="fd-go" disabled={saving} onClick={() => void claim()}>{saving ? "Setting it up" : "This is me, set it up"}</button></>
+      : status.data?.can_claim ? <><h1>Make this your dashboard</h1><p>The login you are using now becomes the owner’s side. Your list, your brand and payroll will open only for this login. You choose your assistant’s login next.</p>{problem && <p role="alert">{problem}</p>}<button className="fd-go" disabled={saving} onClick={() => void claim()}>{saving ? "Setting it up" : "This is me, set it up"}</button></>
       : <><h1>This page is private</h1><p>It opens only for the owner and the assistant they choose.</p><Link className="fd-button" to="/admin">Back to admin</Link></>}
   </main></div>;
 }

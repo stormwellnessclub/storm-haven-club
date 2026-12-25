@@ -24,7 +24,7 @@ function Steps({ f, e, onEdit }: { f: Founder; e: ClubEvent; onEdit: (x: Editing
 export function EventsPage({ f, onEdit, focus }: { f: Founder; onEdit: (e: Editing) => void; focus?: string }) {
   const list = f.data.events.filter((e) => e.date >= addDays(f.today, -1)), [open, setOpen] = useState<string | null>(focus ?? list[0]?.key ?? null), ref = useRef<HTMLElement>(null);
   useEffect(() => { if (focus) { setOpen(focus); requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "start" })); } }, [focus]);
-  return <div className="fd-page fd-narrow"><PageHead title="Events" action={<button className="fd-go" onClick={() => onEdit({ table: "shared", item: { title: "", kind: "event", item_date: addDays(f.today, 7) } })}>Add an event</button>}>{f.owner ? "You and Ray" : "You and the owner"} share these lists. What one of you adds, finishes or marks urgent shows for the other right away.</PageHead>
+  return <div className="fd-page fd-narrow"><PageHead title="Events" action={<button className="fd-go" onClick={() => onEdit({ table: "shared", item: { title: "", kind: "event", item_date: addDays(f.today, 7) } })}>Add an event</button>}>{f.owner ? "You and your assistant" : "You and the owner"} share these lists. What one of you adds, finishes or marks urgent shows for the other right away.</PageHead>
     {f.clubError && <p role="alert">Club events didn’t load. <button className="fd-text" onClick={f.retry}>Try again</button></p>}
     {!list.length && !f.clubError && <p>No events are coming up. Add one here, or publish one in the Events portal and it appears by itself.</p>}
     <div className="fd-events">{list.map((e) => {

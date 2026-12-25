@@ -108,7 +108,7 @@ export const slipped = (list: PrivateItem[], now: { date: string; minutes: numbe
 export const undated = (list: PrivateItem[], g: Group) => myTasks(list).filter((x) => !x.item_date && groupOf(x.title) === g);
 export const sittingLength = (n: number, each = 10) => Math.min(120, Math.max(30, Math.ceil((n * each) / 30) * 30));
 
-/* ------------------------------------------------------------ Ray */
+/* ------------------------------------------------------------ assistant */
 export const isLate = (x: { done_at: string | null; item_date: string | null }, today: string) => isOpen(x) && !!x.item_date && x.item_date < today;
 export const withRay = (s: SharedItem[]) => s.filter((x) => x.kind === "task" && x.assigned === "assistant" && isOpen(x));
 /** Undated work: replies first, schedules next, one each working day, keeping club event days clear. */
@@ -234,7 +234,7 @@ export const notAddedYet = (plan: NewBrandItem[], have: PrivateItem[]) => {
 };
 
 /* ------------------------------------------------------------ what needs you */
-export type PageKey = "today" | "calendar" | "list" | "events" | "brand" | "ray" | "payroll";
+export type PageKey = "today" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll";
 export type Action =
   | { do: "open"; page: PageKey; event?: string }
   | { do: "link"; to: string }
@@ -270,7 +270,7 @@ export function suggestions(d: FounderData): Suggestion[] {
   for (const e of d.events) {
     const s = eventState(d.shared, e, today);
     if (s.days < 0 || s.days > 21) continue;
-    if (!s.steps.length) { if (s.days <= 14 || e.source !== "own") add(s.days <= 7 ? 84 : 56, `start-${e.key}`, `${e.title} has no list yet`, `It is ${dayWord(e.date, today)}. I can start one with the usual steps and dates, and Ray will see it right away.`, [], [{ label: "Start the list", action: { do: "startList", event: e } }, go("events", "Look at the event", e.key)]); continue; }
+    if (!s.steps.length) { if (s.days <= 14 || e.source !== "own") add(s.days <= 7 ? 84 : 56, `start-${e.key}`, `${e.title} has no list yet`, `It is ${dayWord(e.date, today)}. I can start one with the usual steps and dates, and your assistant will see it right away.`, [], [{ label: "Start the list", action: { do: "startList", event: e } }, go("events", "Look at the event", e.key)]); continue; }
     if (!s.open.length || !(s.urgent.length || s.late.length || s.days <= 3)) continue;
     const first = [...s.urgent, ...s.late.filter((x) => !x.urgent), ...s.open.filter((x) => !x.urgent && !s.late.includes(x))];
     add(s.urgent.length || s.days <= 3 ? 90 : 66, `event-${e.key}`, `${e.title} is ${dayWord(e.date, today)}`,
@@ -278,7 +278,7 @@ export function suggestions(d: FounderData): Suggestion[] {
   }
 
   const asked = d.shared.filter((x) => x.kind === "task" && x.assigned === "owner" && isOpen(x) && (x.urgent || (x.item_date && x.item_date <= today)));
-  if (asked.length) add(asked.some((x) => x.urgent) ? 92 : 74, `asked-${asked.map((x) => x.id).join()}`, asked.length === 1 ? `Ray needs you: ${asked[0].title}` : `Ray needs ${asked.length} things from you`, "Answer these first so Ray can keep moving.", asked.length === 1 ? [] : asked.slice(0, 5).map((x) => x.title), [go("list", "Open my list")]);
+  if (asked.length) add(asked.some((x) => x.urgent) ? 92 : 74, `asked-${asked.map((x) => x.id).join()}`, asked.length === 1 ? `Your assistant needs you: ${asked[0].title}` : `Your assistant needs ${asked.length} things from you`, "Answer these first so they can keep moving.", asked.length === 1 ? [] : asked.slice(0, 5).map((x) => x.title), [go("list", "Open my list")]);
 
   const late = slipped(d.mine, d.now), to = firstFreeDay(d.now);
   if (late.length) add(70, `late-${late.length}-${today}`, late.length === 1 ? `“${late[0].title}” is still open` : `${late.length} things you planned are still open`, "Tick off what got done and move the rest.", late.length === 1 ? [] : late.slice(0, 4).map((x) => x.title),
@@ -291,8 +291,8 @@ export function suggestions(d: FounderData): Suggestion[] {
   }
 
   const dates = suggestDates(d.shared, d.events, today);
-  if (dates.length) add(62, `ray-${dates.length}`, `Give Ray ${dates.length === 1 ? "a date" : "dates"} for ${plural(dates.length, "task")}`, "Work without a date slips. This is the order I suggest.", dates.map((x) => `${x.item.title}: ${dayWord(x.date, today)}`),
-    [{ label: dates.length === 1 ? "Use this date" : "Use these dates", action: { do: "rayDates", dates: dates.map((x) => ({ id: x.item.id, date: x.date })) } }, go("ray", "Choose my own")]);
+  if (dates.length) add(62, `ray-${dates.length}`, `Give your assistant ${dates.length === 1 ? "a date" : "dates"} for ${plural(dates.length, "task")}`, "Work without a date slips. This is the order I suggest.", dates.map((x) => `${x.item.title}: ${dayWord(x.date, today)}`),
+    [{ label: dates.length === 1 ? "Use this date" : "Use these dates", action: { do: "rayDates", dates: dates.map((x) => ({ id: x.item.id, date: x.date })) } }, go("assistant", "Choose my own")]);
 
   if (d.classesThrough && daysUntil(d.classesThrough, today) < 14) add(daysUntil(d.classesThrough, today) < 7 ? 86 : 72, `classes-${d.classesThrough}`, d.classesThrough < today ? "There are no upcoming classes on the schedule" : `Classes are only on the schedule through ${shortDay(d.classesThrough)}`, "Members can’t book past that day until more classes are added.", [], [{ label: "Open class schedules", action: { do: "link", to: "/admin/class-schedules" } }]);
 

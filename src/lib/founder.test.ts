@@ -56,7 +56,7 @@ describe("what needs you", () => {
     expect(f.starterSteps(e, now.date).every((s) => s.item_date >= now.date)).toBe(true);
     expect(new Set(f.starterSteps(e, now.date).map((s) => s.template_key)).size).toBe(10);
   });
-  it("dates Ray's work on working days clear of events, urgent and replies first", () => {
+  it("dates the assistant's work on working days clear of events, urgent and replies first", () => {
     const l = [shared({ title: "Draft January class schedule" }), shared({ title: "Reply to careers email" }), shared({ title: "Tidy the shelf", urgent: true }), shared({ title: "Done", done_at: "x" })];
     expect(f.suggestDates(l, [event({ date: "2027-01-05" })], now.date).map((x) => [x.item.title, x.date])).toEqual([["Tidy the shelf", "2027-01-06"], ["Reply to careers email", "2027-01-07"], ["Draft January class schedule", "2027-01-08"]]);
   });
