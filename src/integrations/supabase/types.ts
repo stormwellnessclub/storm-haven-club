@@ -4574,6 +4574,52 @@ export type Database = {
         }
         Relationships: []
       }
+      founder_agent_runs: {
+        Row: {
+          agent: string
+          ask: string
+          created_at: string
+          finished_at: string | null
+          id: string
+          problem: string | null
+          removed_at: string | null
+          result: Json | null
+          seen_at: string | null
+          side: string
+          status: string
+          taken: number[]
+        }
+        ComputedFields: never
+        Insert: {
+          agent: string
+          ask: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          problem?: string | null
+          removed_at?: string | null
+          result?: Json | null
+          seen_at?: string | null
+          side: string
+          status?: string
+          taken?: number[]
+        }
+        Update: {
+          agent?: string
+          ask?: string
+          created_at?: string
+          finished_at?: string | null
+          id?: string
+          problem?: string | null
+          removed_at?: string | null
+          result?: Json | null
+          seen_at?: string | null
+          side?: string
+          status?: string
+          taken?: number[]
+        }
+        Relationships: []
+      }
       founder_private_items: {
         Row: {
           created_at: string
@@ -20903,6 +20949,10 @@ export type Database = {
           p_stripe_refund_id: string
         }
         Returns: Json
+      }
+      founder_agent_start: {
+        Args: { p_agent: string; p_ask: string }
+        Returns: string
       }
       founder_claim_owner: {
         Args: Record<PropertyKey, never>

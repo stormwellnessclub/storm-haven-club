@@ -2108,6 +2108,13 @@
       "when": 1798193983109,
       "tag": "0300_founder_agents",
       "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1798201044030,
+      "tag": "0301_apply_pending_founder_agents",
+      "breakpoints": true
     }
   ]
 }
