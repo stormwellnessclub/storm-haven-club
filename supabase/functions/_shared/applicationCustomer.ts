@@ -10,19 +10,17 @@ export interface CustomerLike {
 
 /**
  * Staff adding a card for an applicant may reuse any customer on that email.
- * Everyone else may only reuse a customer the application form itself created,
- * and only while no membership or client account is attached to it.
+ * The public form never reuses one: anyone can type any email there, so an email
+ * match does not prove the visitor is that applicant. It always gets a new record.
  */
 export function pickApplicationCustomer(
   customers: CustomerLike[],
-  linkedCustomerIds: Iterable<string>,
+  _linkedCustomerIds: Iterable<string>,
   callerIsStaff: boolean,
 ): string | null {
+  if (!callerIsStaff) return null;
   const live = customers.filter((c) => !c.deleted);
-  if (callerIsStaff) return live[0]?.id ?? null;
-  const linked = new Set(linkedCustomerIds);
-  const own = live.find((c) => c.metadata?.source === "membership_application" && !linked.has(c.id));
-  return own?.id ?? null;
+  return live[0]?.id ?? null;
 }
 
 /** What the public confirmation email does: send once per recent application, otherwise stay quiet. */

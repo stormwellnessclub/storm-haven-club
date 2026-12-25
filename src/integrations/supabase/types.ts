@@ -4555,6 +4555,169 @@ export type Database = {
         }
         Relationships: []
       }
+      founder_access: {
+        Row: {
+          created_at: string
+          side: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          side: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          side?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      founder_private_items: {
+        Row: {
+          created_at: string
+          done_at: string | null
+          goal: number | null
+          id: string
+          item_date: string | null
+          kind: string
+          minutes: number | null
+          note: string | null
+          progress: number
+          removed_at: string | null
+          sort_order: number
+          stage: string
+          start_time: string | null
+          title: string
+          topic: string | null
+          updated_at: string
+          weekday: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          done_at?: string | null
+          goal?: number | null
+          id?: string
+          item_date?: string | null
+          kind?: string
+          minutes?: number | null
+          note?: string | null
+          progress?: number
+          removed_at?: string | null
+          sort_order?: number
+          stage?: string
+          start_time?: string | null
+          title: string
+          topic?: string | null
+          updated_at?: string
+          weekday?: number | null
+        }
+        Update: {
+          created_at?: string
+          done_at?: string | null
+          goal?: number | null
+          id?: string
+          item_date?: string | null
+          kind?: string
+          minutes?: number | null
+          note?: string | null
+          progress?: number
+          removed_at?: string | null
+          sort_order?: number
+          stage?: string
+          start_time?: string | null
+          title?: string
+          topic?: string | null
+          updated_at?: string
+          weekday?: number | null
+        }
+        Relationships: []
+      }
+      founder_settings: {
+        Row: {
+          brand_start: string | null
+          payday_offset_days: number | null
+          singleton: boolean
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          brand_start?: string | null
+          payday_offset_days?: number | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Update: {
+          brand_start?: string | null
+          payday_offset_days?: number | null
+          singleton?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      founder_shared_items: {
+        Row: {
+          assigned: string
+          created_at: string
+          created_by: string | null
+          done_at: string | null
+          done_by: string | null
+          event_key: string | null
+          id: string
+          item_date: string | null
+          kind: string
+          minutes: number | null
+          note: string | null
+          removed_at: string | null
+          start_time: string | null
+          template_key: string | null
+          title: string
+          updated_at: string
+          urgent: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          assigned?: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          event_key?: string | null
+          id?: string
+          item_date?: string | null
+          kind?: string
+          minutes?: number | null
+          note?: string | null
+          removed_at?: string | null
+          start_time?: string | null
+          template_key?: string | null
+          title: string
+          updated_at?: string
+          urgent?: boolean
+        }
+        Update: {
+          assigned?: string
+          created_at?: string
+          created_by?: string | null
+          done_at?: string | null
+          done_by?: string | null
+          event_key?: string | null
+          id?: string
+          item_date?: string | null
+          kind?: string
+          minutes?: number | null
+          note?: string | null
+          removed_at?: string | null
+          start_time?: string | null
+          template_key?: string | null
+          title?: string
+          updated_at?: string
+          urgent?: boolean
+        }
+        Relationships: []
+      }
       gift_card_offers: {
         Row: {
           blurb: string | null
@@ -4700,6 +4863,8 @@ export type Database = {
           issued_by: string | null
           member_only_user_id: string | null
           notes: string | null
+          payment_hold_at: string | null
+          payment_hold_reason: string | null
           payment_method: string
           payment_reference: string | null
           purchase_source: string
@@ -4710,6 +4875,7 @@ export type Database = {
           recipient_email: string
           recipient_name: string
           redeemed_class_pass_id: string | null
+          refunded_cents: number
           scheduled_send_at: string | null
           service_label: string | null
           spa_service_id: string | null
@@ -4737,6 +4903,8 @@ export type Database = {
           issued_by?: string | null
           member_only_user_id?: string | null
           notes?: string | null
+          payment_hold_at?: string | null
+          payment_hold_reason?: string | null
           payment_method: string
           payment_reference?: string | null
           purchase_source?: string
@@ -4747,6 +4915,7 @@ export type Database = {
           recipient_email: string
           recipient_name: string
           redeemed_class_pass_id?: string | null
+          refunded_cents?: number
           scheduled_send_at?: string | null
           service_label?: string | null
           spa_service_id?: string | null
@@ -4773,6 +4942,8 @@ export type Database = {
           issued_by?: string | null
           member_only_user_id?: string | null
           notes?: string | null
+          payment_hold_at?: string | null
+          payment_hold_reason?: string | null
           payment_method?: string
           payment_reference?: string | null
           purchase_source?: string
@@ -4783,6 +4954,7 @@ export type Database = {
           recipient_email?: string
           recipient_name?: string
           redeemed_class_pass_id?: string | null
+          refunded_cents?: number
           scheduled_send_at?: string | null
           service_label?: string | null
           spa_service_id?: string | null
@@ -8105,6 +8277,7 @@ export type Database = {
           invited_at: string | null
           invited_by: string | null
           last_name: string
+          later_submissions: NonNullable<Json>
           membership_tier: string | null
           note: string | null
           phone: string | null
@@ -8137,6 +8310,7 @@ export type Database = {
           invited_at?: string | null
           invited_by?: string | null
           last_name: string
+          later_submissions?: NonNullable<Json>
           membership_tier?: string | null
           note?: string | null
           phone?: string | null
@@ -8168,6 +8342,7 @@ export type Database = {
           invited_at?: string | null
           invited_by?: string | null
           last_name?: string
+          later_submissions?: NonNullable<Json>
           membership_tier?: string | null
           note?: string | null
           phone?: string | null
@@ -20726,6 +20901,39 @@ export type Database = {
         }
         Returns: Json
       }
+      founder_claim_owner: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      founder_hand_off: {
+        Args: {
+          p_date: string
+          p_item: string
+          p_note: string
+          p_title: string
+          p_urgent: boolean
+        }
+        Returns: string
+      }
+      founder_owner_busy: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          item_date: string
+          minutes: number
+          start_time: string
+        }[]
+      }
+      founder_set_assistant: { Args: { p_user: string }; Returns: undefined }
+      founder_side: { Args: Record<PropertyKey, never>; Returns: string }
+      founder_staff_options: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          is_assistant: boolean
+          name: string
+          user_id: string
+        }[]
+      }
+      founder_status: { Args: Record<PropertyKey, never>; Returns: Json }
       frontdesk_auto_close_stale_shifts: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -21816,6 +22024,10 @@ export type Database = {
       operations_sync_appointments: {
         Args: { p_shift: string }
         Returns: undefined
+      }
+      own_member_not_suspended: {
+        Args: { p_member_id: string }
+        Returns: boolean
       }
       phone_message_clean: {
         Args: { p: string; p_max: number }

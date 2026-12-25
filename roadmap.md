@@ -629,3 +629,8 @@
 - [x] Verify rules with 20 isolated tests and desktop/phone workflows using intercepted test records; live database has 165 duties, zero staff completion records and explicit protected grants. Latest build OK.
 - [ ] Authorized management saves actual opening/closing timetables and additional opening/closing-only/service-specific therapist duties. No hours or treatment protocols invented.
 - [ ] Live staff/management saving and real cross-device synchronization check waits for a staff-enabled preview account; the current requester-matched account shows Access Denied. No roles granted or real staff performance records created.
+
+## Selected security issues (December 25)
+- [x] Fixed the 36 selected findings: database protections (three database changes), payment/email/alert code, staff screens; 54 rule checks pass and live refusals confirmed with the non-staff preview account and signed-out requests. No records deleted, nothing sent or charged.
+- [ ] Staff-side behaviour not exercised live (no staff preview account): billing contact notes, cancel-membership history, class pass/PT sales for other people, pay-period marking, gift-card desk checkout.
+- [ ] Owner to know: repeat applications now need that email's invitation link; staff other than the owner cannot issue passes/packages/points to their own account; clients whose saved card sits on an older email-matched payment record may be asked to add a card again.

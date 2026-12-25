@@ -39,19 +39,29 @@ Deno.serve(async (req) => {
     auth: { persistSession: false },
   });
 
-  // One entry per email: a repeat submission updates the answers and keeps the staff status.
+  // One entry per email. The form is public and an email proves nothing, so a repeat
+  // submission never replaces the saved request: it is kept beside it for staff to read.
   const { data: existing, error: findError } = await supabase
-    .from("membership_interest").select("id").ilike("email", entry.email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
+    .from("membership_interest")
+    .select("id, first_name, last_name, phone, membership_tier, referred_by_member, note, later_submissions")
+    .ilike("email", entry.email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
   if (findError) {
     console.error("membership-interest lookup failed", findError.message);
     return json({ error: "We couldn't save your form. Please try again." }, 500);
   }
 
   if (existing) {
-    const { error } = await supabase.from("membership_interest").update(entry).eq("id", existing.id);
-    if (error) {
-      console.error("membership-interest update failed", error.message);
-      return json({ error: "We couldn't save your form. Please try again." }, 500);
+    const fields = ["first_name", "last_name", "phone", "membership_tier", "referred_by_member", "note"] as const;
+    const later = Array.isArray(existing.later_submissions) ? existing.later_submissions : [];
+    const last = later[later.length - 1] ?? existing;
+    const changed = fields.some((f) => (entry[f] ?? null) !== ((last as Record<string, unknown>)[f] ?? null));
+    if (changed && !trap) {
+      const next = [...later, { submitted_at: new Date().toISOString(), ...Object.fromEntries(fields.map((f) => [f, entry[f] ?? null])) }].slice(-5);
+      const { error } = await supabase.from("membership_interest").update({ later_submissions: next }).eq("id", existing.id);
+      if (error) {
+        console.error("membership-interest update failed", error.message);
+        return json({ error: "We couldn't save your form. Please try again." }, 500);
+      }
     }
     return json({ ok: true });
   }

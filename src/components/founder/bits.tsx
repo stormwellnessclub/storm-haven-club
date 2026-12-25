@@ -32,7 +32,7 @@ export type Editing =
   | { table: "shared"; item: Partial<SharedItem> & { title: string } };
 /** One form for adding and changing anything on either side. */
 export function ItemSheet({ f, editing, onClose }: { f: Founder; editing: Editing; onClose: () => void }) {
-  const x = editing.item as Partial<PrivateItem & SharedItem> & { title: string }, isNew = !x.id, isEvent = x.kind === "event" && !x.event_key, isStep = x.kind === "event" && !!x.event_key;
+  const x = editing.item as Partial<PrivateItem & SharedItem> & { title: string }, isNew = !x.id, kind: string | undefined = x.kind, isEvent = kind === "event" && !x.event_key, isStep = kind === "event" && !!x.event_key;
   const giving = editing.table === "mine" && !!editing.give;
   const [title, setTitle] = useState(x.title), [note, setNote] = useState(giving ? "" : x.note ?? "");
   const [date, setDate] = useState(x.item_date ?? ""), [time, setTime] = useState(x.start_time?.slice(0, 5) ?? ""), [minutes, setMinutes] = useState(x.minutes ?? (isEvent ? 90 : 30));

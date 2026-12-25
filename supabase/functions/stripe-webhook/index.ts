@@ -7,7 +7,7 @@ import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
 import { completeSpaGuestCheckout } from "../_shared/spaGuestCompletion.ts";
 import { kidsCareRenewalPeriod } from "../_shared/kidsCareRenewal.ts";
 import { getInvoicePaymentIntentId, getLinePriceId, isAnnualFeeInvoice, isKidsCareInvoice as isKidsCareBill } from "../_shared/stripeInvoice.ts";
-import { syncChargeRefund } from "../_shared/refundSync.ts";
+import { syncChargeRefund, syncGiftCardDispute } from "../_shared/refundSync.ts";
 import { finalizeHoldFromSession } from "../_shared/accountCredit.ts";
 
 const CORS_HEADERS = {
@@ -4510,6 +4510,18 @@ serve(async (req) => {
           const isCreated = event.type === 'charge.dispute.created';
           const disputeStatus = dispute.status; // needs_response | under_review | won | lost | warning_needs_response | warning_under_review | warning_closed | charge_refunded
           const lostOrRefunded = disputeStatus === 'lost' || disputeStatus === 'charge_refunded';
+
+          // A gift card bought with the disputed payment cannot be spent while the dispute is
+          // open or after it is lost; it is released again if the club wins.
+          try {
+            const disputedPi = typeof dispute.payment_intent === 'string' ? dispute.payment_intent : dispute.payment_intent?.id;
+            if (disputedPi) {
+              const held = await syncGiftCardDispute(supabase, disputedPi, disputeStatus);
+              if (held) logStep('Gift cards updated for dispute', { disputeId: dispute.id, status: disputeStatus, cards: held });
+            }
+          } catch (giftErr) {
+            logError(giftErr, 'DISPUTE_GIFT_CARD_HOLD');
+          }
 
           if (attempt) {
             const updates: Record<string, unknown> = {
