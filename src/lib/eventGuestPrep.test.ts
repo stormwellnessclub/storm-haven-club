@@ -19,6 +19,9 @@ describe("guest preparation list", () => {
   it("keeps commas and quotes intact in the export", () => {
     expect(toCsv([["a,b", 'say "hi"']])).toBe('"a,b","say ""hi"""');
   });
+  it("a guest's answer can never run as a spreadsheet formula", () => {
+    expect(toCsv([["=HYPERLINK(\"http://x\")", "+1", "@SUM(A1)", "-5", "Gold"]])).toBe('"\'=HYPERLINK(""http://x"")","+1","\'@SUM(A1)","-5","Gold"');
+  });
 });
 
 import { dashboardEventForms } from "./eventGuestPrep";

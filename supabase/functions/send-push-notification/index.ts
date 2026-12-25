@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { requireStaff } from "../_shared/requireStaff.ts";
+import { isServerCaller } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -356,13 +357,23 @@ Deno.serve(async (req) => {
 
     // Action: send — send push notification to specific users
     if (action === "send") {
-      // Require a staff JWT (or service-role key) — never a bare anon key.
-      const auth = await requireStaff(req);
-      if (!auth.ok) return auth.response;
+      // Alerts are written and addressed by the club's own server jobs (waitlist openings,
+      // café order ready). Nobody signed in to the app, staff included, can send one from here.
+      if (!isServerCaller(req)) {
+        return new Response(
+          JSON.stringify({ error: "Unauthorized" }),
+          { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
 
-      const { user_ids, title, message, urgent, url, tag } = body;
+      const { user_ids, urgent, url } = body;
+      const title = typeof body.title === "string" ? body.title.slice(0, 80) : "";
+      const message = typeof body.message === "string" ? body.message.slice(0, 300) : "";
+      const tag = typeof body.tag === "string" ? body.tag.slice(0, 80) : "";
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-      if (!user_ids || !Array.isArray(user_ids) || user_ids.length === 0) {
+      if (!user_ids || !Array.isArray(user_ids) || user_ids.length === 0 || user_ids.length > 200
+        || !user_ids.every((id: unknown) => typeof id === "string" && uuidRe.test(id))) {
         return new Response(
           JSON.stringify({ error: "user_ids required" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -404,7 +415,7 @@ Deno.serve(async (req) => {
       const payload = JSON.stringify({
         title: title || "Storm Wellness Club",
         body: message || "",
-        urgent: urgent || false,
+        urgent: urgent === true,
         // Only pages inside the app: never an outside address.
         url: typeof url === "string" && /^\/(?![\/\\])[^\s]{0,300}$/.test(url) ? url : "/member/kids-care",
         tag: tag || "kids-care",

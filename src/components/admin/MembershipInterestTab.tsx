@@ -20,10 +20,15 @@ import {
 import { neutralizeCsvFormula } from "@/lib/csvSafe";
 import { DELIVERY_LABEL, inviteLink, requestStage, STAGE_LABEL, STAGE_ORDER, type RequestStage } from "@/lib/membershipInterest";
 
+type LaterSubmission = {
+  submitted_at: string; first_name: string | null; last_name: string | null; phone: string | null;
+  membership_tier: string | null; referred_by_member: string | null; note: string | null;
+};
 type Interest = {
   id: string; created_at: string; first_name: string; last_name: string; email: string; phone: string | null;
   membership_tier: string | null; referred_by_member: string | null; note: string | null; referral_code: string | null;
   status: "new" | "invited" | "applied" | "declined"; invite_token: string | null; invited_at: string | null; applied_at: string | null;
+  later_submissions: LaterSubmission[] | null;
   staff_notes: string | null; invite_sent_at: string | null; invite_sent_by: string | null; invite_send_count: number;
   invite_email_id: string | null; invite_email_status: string | null; invite_opened_at: string | null;
   reminder_due_at: string | null; reminder_sent_at: string | null; declined_at: string | null; application_id: string | null;
@@ -369,6 +374,20 @@ export function MembershipInterestTab() {
                               <p className="font-medium">Their note</p>
                               <p className="whitespace-pre-wrap break-words">{r.note ?? "None"}</p>
                               {r.referral_code && <p className="text-muted-foreground">Arrived through referral link code {r.referral_code}</p>}
+                              {(r.later_submissions ?? []).length > 0 && (
+                                <div className="mt-3 space-y-2 border-t pt-3">
+                                  <p className="font-medium">Sent again later with different details</p>
+                                  <p className="text-muted-foreground">The form is open to anyone, so the request above was left as first sent. Confirm with the person before using these.</p>
+                                  {(r.later_submissions ?? []).map((s, i) => (
+                                    <div key={`${s.submitted_at}-${i}`} className="rounded-md border bg-background p-2">
+                                      <p className="text-muted-foreground">{when(s.submitted_at)}</p>
+                                      <p className="break-words">{s.first_name} {s.last_name} · {s.phone ?? "No phone"}</p>
+                                      <p className="break-words">Tier: {s.membership_tier ?? "Not given"} · Referred by: {s.referred_by_member ?? "Not given"}</p>
+                                      {s.note && <p className="whitespace-pre-wrap break-words">{s.note}</p>}
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
                             </div>
                             <div className="space-y-1 text-sm">
                               <p className="font-medium">Invitation tracking</p>

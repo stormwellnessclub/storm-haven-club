@@ -10,6 +10,7 @@ import { classPassSuccessUrl } from "../_shared/classPassCheckoutUrl.ts";
 import { labelCheckoutPurchases } from "../_shared/checkoutPurchaseLabels.ts";
 import { getInvoiceSubscriptionId, getSubscriptionPeriod, resolveInvoicePaymentIntentId } from "../_shared/stripeInvoice.ts";
 import { syncPaymentIntentRefund } from "../_shared/refundSync.ts";
+import { trustedOrigin } from "../_shared/security.ts";
 import { reserveAccountCredit, creditCoupon, attachHoldToSession, releaseHold } from "../_shared/accountCredit.ts";
 
 const corsHeaders = {
@@ -627,19 +628,13 @@ serve(async (req) => {
         }
       } catch (_) { callerIsStaff = false; }
 
-      const customers = await stripe.customers.list({ email: applicantEmail, limit: 10 });
-      const candidateIds = customers.data.map((c: any) => c.id);
-      const linkedIds: string[] = [];
-      if (candidateIds.length && !callerIsStaff) {
-        const [m, nm] = await Promise.all([
-          supabase.from('members').select('stripe_customer_id').in('stripe_customer_id', candidateIds),
-          supabase.from('non_member_profiles').select('stripe_customer_id').in('stripe_customer_id', candidateIds),
-        ]);
-        if (m.error || nm.error) throw new Error("Could not start the card form. Please try again.");
-        for (const r of [...(m.data ?? []), ...(nm.data ?? [])]) if (r.stripe_customer_id) linkedIds.push(r.stripe_customer_id);
-      }
+      // Anyone can type any email into the public form, so it always gets a payment record of
+      // its own. Only staff adding a card for an applicant reuse the applicant's existing record.
+      const customers = callerIsStaff
+        ? await stripe.customers.list({ email: applicantEmail, limit: 10 })
+        : { data: [] as any[] };
       let customerId: string;
-      const reusable = pickApplicationCustomer(customers.data as any[], linkedIds, callerIsStaff);
+      const reusable = pickApplicationCustomer(customers.data as any[], [], callerIsStaff);
 
       if (reusable) {
         customerId = reusable;
@@ -1051,11 +1046,30 @@ serve(async (req) => {
 
 
     // Get or create Stripe customer
+    // Sign-ups are confirmed automatically, so an email match alone never proves who owns a
+    // payment record. A record is used only when it is saved on this account's own membership or
+    // client profile, or was created for this account earlier (it carries the account id).
     const getOrCreateCustomer = async (): Promise<string> => {
-      const customers = await stripe.customers.list({ email: user.email!, limit: 1 });
-      if (customers.data.length > 0) {
-        logStep("Found existing Stripe customer", { customerId: customers.data[0].id });
-        return customers.data[0].id;
+      const [ownMember, ownClient] = await Promise.all([
+        supabase.from('members').select('stripe_customer_id, status')
+          .eq('user_id', user.id).not('stripe_customer_id', 'is', null)
+          .order('updated_at', { ascending: false }).limit(5),
+        supabase.from('non_member_profiles').select('stripe_customer_id')
+          .eq('user_id', user.id).not('stripe_customer_id', 'is', null).limit(1),
+      ]);
+      if (ownMember.error || ownClient.error) throw new Error("Could not load your payment profile. Please try again.");
+      const memberRows = ownMember.data ?? [];
+      const saved = (memberRows.find((m: any) => m.status !== 'cancelled') ?? memberRows[0])?.stripe_customer_id
+        ?? ownClient.data?.[0]?.stripe_customer_id;
+      if (saved) {
+        logStep("Using payment record saved on this account", { customerId: saved });
+        return saved;
+      }
+      const customers = await stripe.customers.list({ email: user.email!, limit: 20 });
+      const own = customers.data.find((c: any) => !c.deleted && c.metadata?.user_id === user.id);
+      if (own) {
+        logStep("Found Stripe customer created for this account", { customerId: own.id });
+        return own.id;
       }
       const customer = await stripe.customers.create({
         email: user.email!,
@@ -2117,7 +2131,8 @@ serve(async (req) => {
           logStep("Saved stripe_customer_id to member", { userId: user.id, customerId });
         }
         
-        const origin = req.headers.get('origin') || 'https://stormwellnessclub.com';
+        // Only this club's own sites may be the return address.
+        const origin = trustedOrigin(req);
 
         const portalSession = await stripe.billingPortal.sessions.create({
           customer: customerId,
@@ -4812,8 +4827,23 @@ serve(async (req) => {
           throw new Error("Member not found");
         }
 
-        // Use provided customer ID if member doesn't have one yet
-        const customerIdToUse = memberData?.stripe_customer_id || providedCustomerId;
+        // A payment record named by the caller is used only when the member has none saved and
+        // either staff are doing this, or the club's own card step created it for this member.
+        let trustedProvidedId: string | null = null;
+        if (!memberData?.stripe_customer_id && typeof providedCustomerId === 'string' && /^cus_[A-Za-z0-9]+$/.test(providedCustomerId)) {
+          if (await isStaffCaller(['super_admin', 'admin', 'manager', 'front_desk'])) {
+            trustedProvidedId = providedCustomerId;
+          } else {
+            const { data: ownSetup } = await supabase
+              .from('card_setup_attempts')
+              .select('id')
+              .eq('member_id', memberId)
+              .eq('stripe_customer_id', providedCustomerId)
+              .limit(1);
+            if (ownSetup && ownSetup.length > 0) trustedProvidedId = providedCustomerId;
+          }
+        }
+        const customerIdToUse = memberData?.stripe_customer_id || trustedProvidedId;
 
         if (!customerIdToUse) {
           logStep("No stripe_customer_id, cannot sync card metadata", { memberId });
@@ -4824,10 +4854,10 @@ serve(async (req) => {
         }
 
         // If member record was missing customer ID but we have one provided, update it now
-        if (!memberData?.stripe_customer_id && providedCustomerId) {
+        if (!memberData?.stripe_customer_id && trustedProvidedId) {
           const { error: customerUpdateError } = await supabase
             .from('members')
-            .update({ stripe_customer_id: providedCustomerId })
+            .update({ stripe_customer_id: trustedProvidedId })
             .eq('id', memberId);
           
           if (customerUpdateError) {
@@ -4837,7 +4867,7 @@ serve(async (req) => {
           } else {
             logStep("Updated member with provided stripe_customer_id", { 
               memberId, 
-              customerId: providedCustomerId 
+              customerId: trustedProvidedId 
             });
           }
         }
@@ -5548,8 +5578,25 @@ serve(async (req) => {
         // Process refund if requested
         if (includeRefund && actionDataParsed.payment_intent_id) {
           try {
-            const piId = actionDataParsed.payment_intent_id as string;
+            const piId = String(actionDataParsed.payment_intent_id);
             const chargeAmountVal = actionDataParsed.charge_amount as number;
+
+            // A refund through undo is the owner's decision, never on the staff member's own
+            // account, and only for a payment that really belongs to the member in the entry.
+            if (!isUndoSuperAdmin) throw new Error("Only the owner can refund through undo");
+            const { data: undoMember } = await supabase
+              .from('members')
+              .select('user_id, stripe_customer_id')
+              .eq('id', undoMemberId)
+              .maybeSingle();
+            if (!undoMember?.stripe_customer_id) throw new Error("Member has no payment record to refund");
+            if (undoMember.user_id && undoMember.user_id === user.id) throw new Error("You cannot refund your own payments");
+            const undoPi = await stripe.paymentIntents.retrieve(piId);
+            const undoPiCustomer = typeof undoPi.customer === 'string' ? undoPi.customer : undoPi.customer?.id ?? null;
+            if (undoPiCustomer !== undoMember.stripe_customer_id) throw new Error("That payment does not belong to this member");
+            if (chargeAmountVal && (!Number.isInteger(chargeAmountVal) || chargeAmountVal <= 0 || chargeAmountVal > (undoPi.amount_received ?? 0))) {
+              throw new Error("Refund amount is not valid for this payment");
+            }
             
             const refund = await stripe.refunds.create({
               payment_intent: piId,
@@ -7676,9 +7723,26 @@ serve(async (req) => {
       case 'create_guest_payment_link': {
         const { guestEmail, guestName, amount: guestAmount, description: guestDesc, serviceId, successUrl: guestSuccessUrl, cancelUrl: guestCancelUrl } = body;
 
+        // Staff only: this changes a guest's billing record and creates a payment page in their name.
+        await assertStaff(['super_admin', 'admin', 'manager', 'front_desk']);
+
         if (!guestEmail || !guestName || !guestAmount) {
           throw new Error("Missing required fields: guestEmail, guestName, amount");
         }
+        if (typeof guestEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) || guestEmail.length > 255) {
+          throw new Error("Invalid guest email");
+        }
+        if (!Number.isInteger(guestAmount) || guestAmount < 50 || guestAmount > 2_000_000) {
+          throw new Error("Invalid amount");
+        }
+        // The payment page only ever returns to this club's own sites.
+        const guestOrigin = trustedOrigin(req);
+        const ownSiteUrl = (value: unknown, fallback: string): string => {
+          try {
+            if (typeof value === 'string' && new URL(value).origin === guestOrigin) return value;
+          } catch (_) { /* not a web address */ }
+          return fallback;
+        };
 
         logStep("Creating guest payment link", { guestEmail, guestName, amount: guestAmount });
 
@@ -7702,7 +7766,7 @@ serve(async (req) => {
         await supabase
           .from('guest_passes')
           .update({ stripe_customer_id: guestCustomerId })
-          .ilike('guest_email', guestEmail);
+          .ilike('guest_email', guestEmail.replace(/[\\%_]/g, '\\$&'));
 
         // Create checkout session in payment mode with card saved for future use
         const guestSession = await stripe.checkout.sessions.create({
@@ -7728,8 +7792,8 @@ serve(async (req) => {
             guest_name: guestName,
             guest_email: guestEmail,
           },
-          success_url: guestSuccessUrl || `${req.headers.get('origin') || ''}/admin/guests?payment=success`,
-          cancel_url: guestCancelUrl || `${req.headers.get('origin') || ''}/admin/guests?payment=cancelled`,
+          success_url: ownSiteUrl(guestSuccessUrl, `${guestOrigin}/admin/guests?payment=success`),
+          cancel_url: ownSiteUrl(guestCancelUrl, `${guestOrigin}/admin/guests?payment=cancelled`),
         });
 
         logStep("Guest payment link created", { sessionId: guestSession.id, url: guestSession.url });

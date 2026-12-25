@@ -1,4 +1,5 @@
 // Shared rules for the staff Guest Preparation list (no React, tested).
+import { csvCell } from "./csvSafe";
 export const PRINT_STATUSES = [
   { value: "not_started", label: "Not started" },
   { value: "in_preparation", label: "In preparation" },
@@ -29,8 +30,8 @@ export function changedAfterPrinting(f: PrepForm): boolean {
   return new Date(f.guest_updated_at).getTime() > new Date(f.print_status_at).getTime();
 }
 
-const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-export const toCsv = (rows: unknown[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n");
+/** Guests type these answers themselves, so every cell is made safe for spreadsheets (no formulas run). */
+export const toCsv = (rows: unknown[][]) => rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 
 /** The twelve signs offered in the guest form's horoscope question (same list the server accepts). */
 export const HOROSCOPE_SIGNS = ["Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo", "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"] as const;

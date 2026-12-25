@@ -24,19 +24,20 @@ serve(async (req) => {
     );
 
     const { stripe_session_id } = await req.json();
-    if (!stripe_session_id || typeof stripe_session_id !== "string" || !stripe_session_id.startsWith("cs_")) {
+    if (typeof stripe_session_id !== "string" || !/^cs_(test|live)_[A-Za-z0-9]{10,250}$/.test(stripe_session_id)) {
       throw new Error("Missing stripe_session_id");
     }
 
-    const checkout = await stripe.checkout.sessions.retrieve(stripe_session_id);
-    if (!checkout) throw new Error("Checkout session not found");
-
+    // Only a checkout this club started for this program is ever looked up in Stripe.
     const { data: purchase, error: pErr } = await supabase
       .from("gut_reset_purchases")
       .select("*")
       .eq("stripe_session_id", stripe_session_id)
       .maybeSingle();
     if (pErr || !purchase) throw new Error("Purchase not found");
+
+    const checkout = await stripe.checkout.sessions.retrieve(stripe_session_id);
+    if (!checkout) throw new Error("Checkout session not found");
 
     const wasPending = purchase.status === "pending";
     const paid = checkout.payment_status === "paid";

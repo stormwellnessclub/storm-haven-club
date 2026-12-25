@@ -1510,18 +1510,22 @@ serve(async (req) => {
         } else if (!data?.replyTo) {
           data.replyTo = 'reply@reply.stormwellnessclub.com';
         }
+        // The greeting and the reply are plain text typed by staff: never treated as HTML.
+        const replyText = (v: unknown) => String(v ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         html = `
           <div style="${emailStyles.container}">
             ${getEmailHeader()}
             <div style="${emailStyles.content}">
-              <h2 style="${emailStyles.heading}">Hello ${data.name || 'Member'},</h2>
+              <h2 style="${emailStyles.heading}">Hello ${replyText(data.name || 'Member')},</h2>
               
               ${data.plainNote ? '' : `<p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 Thank you for reaching out to us. We've received your message and wanted to respond:
               </p>`}
               
               <div style="background: #f9fafb; border-left: 4px solid #C9A227; padding: 20px; margin: 25px 0; border-radius: 4px;">
-                <div style="white-space: pre-wrap; color: #374151; line-height: 1.8;">${data.message || ''}</div>
+                <div style="white-space: pre-wrap; color: #374151; line-height: 1.8;">${replyText(data.message || '')}</div>
               </div>
               
 ${data.plainNote ? '' : `

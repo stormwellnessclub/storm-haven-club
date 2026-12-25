@@ -43,6 +43,11 @@ alter table membership_applications add column card_exp_year int;
  insert into membership_applications default values;`);
  const sql = readFileSync('drizzle/migrations/0275_membership_application_signatures.sql','utf8');
  await db.exec(sql);
+ // Current rule: a repeat application needs the invitation link sent to that email.
+ await db.exec(`alter table membership_applications add column if not exists interest_invite_token uuid;
+ create table membership_interest(id uuid default gen_random_uuid(), email text, invite_token uuid);
+ insert into membership_interest(email, invite_token) values ('Jane@Example.com','11111111-1111-4111-8111-111111111111'),('other@example.com','22222222-2222-4222-8222-222222222222');`);
+ await db.exec(readFileSync('drizzle/migrations/0296_reapplication_needs_invitation.sql','utf8'));
 }, 30000);
 afterAll(async () => { await db.close(); });
 it('keeps historical applications unsigned without making up a signature', async () => expect((await db.query<{ application_signing: unknown }>('select application_signing from membership_applications')).rows[0].application_signing).toBeNull());
@@ -55,11 +60,21 @@ it('resubmission saves the new signature and retains the previous signature', as
  const old = signing();
  const original = (await db.query<{id:string}>('insert into membership_applications(email,date_of_birth,application_signing) values ($1,$2,$3) returning id',['jane@example.com','1992-04-18',old])).rows[0];
  const updated = {...signing(),signature:'Jane Updated'};
- const payload = {email:'jane@example.com',date_of_birth:'1992-04-18',application_signing:updated,one_year_commitment:true,membership_agreement_signed:true,liability_waiver_signed:true,ack_initiation_fee:true,ack_card_on_file:true,ack_final_readiness:true};
+ const payload = {email:'jane@example.com',date_of_birth:'1992-04-18',interest_invite_token:'11111111-1111-4111-8111-111111111111',application_signing:updated,one_year_commitment:true,membership_agreement_signed:true,liability_waiver_signed:true,ack_initiation_fee:true,ack_card_on_file:true,ack_final_readiness:true};
  await db.query('insert into application_submit_attempts(client_key,payload) values ($1,$2)',['repeat',payload]);
  const result=(await db.query<{id:string}>('select apply_pending_reapplication($1) id',['repeat'])).rows[0];
  expect(result.id).toBe(original.id);
  const row=(await db.query<{application_signing:{signature:string},previous_versions:{application_signing:{signature:string}}[]}>('select application_signing,previous_versions from membership_applications where id=$1',[original.id])).rows[0];
  expect(row.application_signing.signature).toBe('Jane Updated');
  expect(row.previous_versions[0].application_signing.signature).toBe('Jane Doe');
+});
+
+it('a repeat application without that email\'s invitation link changes nothing, even with the right email and birth date', async () => {
+ const base = {email:'jane@example.com',date_of_birth:'1992-04-18',phone:'313-555-0000',application_signing:{...signing(),signature:'Someone Else'},one_year_commitment:true,membership_agreement_signed:true,liability_waiver_signed:true,ack_initiation_fee:true,ack_card_on_file:true,ack_final_readiness:true};
+ const before = (await db.query<{application_signing:{signature:string},phone:string|null}>("select application_signing, phone from membership_applications where email='jane@example.com'")).rows[0];
+ await db.query('insert into application_submit_attempts(client_key,payload) values ($1,$2)',['no-link',base]);
+ await db.query('insert into application_submit_attempts(client_key,payload) values ($1,$2)',['wrong-link',{...base,interest_invite_token:'22222222-2222-4222-8222-222222222222'}]);
+ for (const key of ['no-link','wrong-link']) expect((await db.query<{id:string|null}>('select apply_pending_reapplication($1) id',[key])).rows[0].id).toBeNull();
+ const after = (await db.query<{application_signing:{signature:string},phone:string|null}>("select application_signing, phone from membership_applications where email='jane@example.com'")).rows[0];
+ expect(after).toEqual(before);
 });

@@ -2073,6 +2073,27 @@
       "when": 1798178602604,
       "tag": "0295_founder_dashboard",
       "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1798181733024,
+      "tag": "0296_reapplication_needs_invitation",
+      "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1798181776765,
+      "tag": "0297_security_selected_findings_dec25",
+      "breakpoints": true
+    },
+    {
+      "idx": 298,
+      "version": "7",
+      "when": 1798182130804,
+      "tag": "0298_security_policies_faster_checks",
+      "breakpoints": true
     }
   ]
 }

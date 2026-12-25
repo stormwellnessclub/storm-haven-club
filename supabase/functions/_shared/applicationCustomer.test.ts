@@ -9,8 +9,9 @@ describe("application card step", () => {
     expect(pickApplicationCustomer([members], [], false)).toBeNull();
     expect(pickApplicationCustomer([formMade], ["cus_form"], false)).toBeNull();
   });
-  it("reuses the record the application form itself created", () => {
-    expect(pickApplicationCustomer([members, formMade], ["cus_member"], false)).toBe("cus_form");
+  it("never reuses a record for the public form, even one an earlier form created", () => {
+    expect(pickApplicationCustomer([members, formMade], ["cus_member"], false)).toBeNull();
+    expect(pickApplicationCustomer([formMade], [], false)).toBeNull();
   });
   it("lets staff reuse the applicant's existing record", () => {
     expect(pickApplicationCustomer([members], ["cus_member"], true)).toBe("cus_member");
