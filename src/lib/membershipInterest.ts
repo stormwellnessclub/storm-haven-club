@@ -6,6 +6,7 @@ export const INTEREST_TIERS = ["Silver Membership", "Gold Membership", "Platinum
 export const membershipInterestSchema = z.object({
   first_name: z.string().trim().min(1, "First name is required").max(80),
   last_name: z.string().trim().min(1, "Last name is required").max(80),
+  sex: z.enum(["female", "male"], { errorMap: () => ({ message: "Please choose Female or Male" }) }),
   email: z.string().trim().email("Enter a valid email address").max(255),
   phone: z
     .string()
@@ -17,6 +18,9 @@ export const membershipInterestSchema = z.object({
   referred_by_member: z.string().trim().max(100).optional(),
   note: z.string().trim().max(1000).optional(),
 });
+
+export const interestSexLabel = (sex: string | null | undefined) =>
+  sex === "female" ? "Female" : sex === "male" ? "Male" : "Not recorded";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** A private access link carries ?invite=<code>; anything else is ignored. */
