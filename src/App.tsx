@@ -224,6 +224,8 @@ const FrontDeskKiosk = lazyPage(() => import("./pages/FrontDesk"));
 const FounderDashboard = lazyPage(() => import("./pages/admin/FounderDashboard"));
 const FrontDeskOperations = lazyPage(() => import("./pages/frontdesk/Operations"));
 const AdminOperations = lazyPage(() => import("./pages/admin/Operations"));
+const FrontDeskPhoneMessages = lazyPage(() => import("./pages/frontdesk/PhoneMessages"));
+const AdminPhoneMessages = lazyPage(() => import("./pages/admin/PhoneMessages"));
 const FrontDeskReception = lazyPage(() => import("./pages/frontdesk/Reception"));
 const FrontDeskPOSPage = lazyPage(() => import("./pages/frontdesk/POS"));
 const FrontDeskSchedule = lazyPage(() => import("./pages/frontdesk/Schedule"));
@@ -433,6 +435,8 @@ export const AppRoutes = () => (
       {/* The database decides who opens this (owner and their chosen assistant), so it has its own gate. */}
       <Route path="/admin/founder" element={<FounderDashboard />} />
       <Route path="/admin/operations" element={<ProtectedAdminRoute><AdminOperations /></ProtectedAdminRoute>} />
+      <Route path="/frontdesk/phone-messages" element={<ProtectedFrontDeskRoute><FrontDeskPhoneMessages /></ProtectedFrontDeskRoute>} />
+      <Route path="/admin/phone-messages" element={<ProtectedAdminRoute><AdminPhoneMessages /></ProtectedAdminRoute>} />
       <Route path="/frontdesk/shift" element={<ProtectedFrontDeskRoute><FrontDeskShiftPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/members" element={<ProtectedFrontDeskRoute><FrontDeskMembersPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/non-members" element={<ProtectedFrontDeskRoute><FrontDeskNonMembersPage /></ProtectedFrontDeskRoute>} />

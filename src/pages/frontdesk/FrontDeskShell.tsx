@@ -18,7 +18,8 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { SignOutOtherBrowsers } from "@/components/auth/SignOutOtherBrowsers";
-import { MonitorX } from "lucide-react";
+import { MonitorX, Phone } from "lucide-react";
+import { usePhoneMessagePendingCount } from "@/hooks/usePhoneMessages";
 
 
 const SHIFT_KEY = "frontdeskActiveShift";
@@ -32,6 +33,7 @@ interface ShiftState {
 
 const TABS = [
   { key: "operations", label: "Duties & Operations", to: "/frontdesk/operations", icon: ClipboardList },
+  { key: "phone",       label: "Phone Messages", to: "/frontdesk/phone-messages", icon: Phone },
   { key: "reception",   label: "Reception",    to: "/frontdesk",              icon: UserCheck },
   { key: "members",     label: "Member Lookup", to: "/frontdesk/members",     icon: Users },
   { key: "non-members", label: "Non-Members",  to: "/frontdesk/non-members",  icon: UserSearch },
@@ -64,6 +66,7 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
   const isAdminHere = roles.includes("admin") || roles.includes("super_admin");
   const { data: supportNotif } = useAdminSupportNotifications();
   const messagesBadge = (supportNotif?.openCount || 0) + (supportNotif?.unreadCount || 0);
+  const { data: phonePending = 0 } = usePhoneMessagePendingCount();
   const [shift, setShift] = useState<ShiftState | null>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -187,6 +190,11 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="text-sm font-medium truncate">{label}</span>
+                      {key === "phone" && phonePending > 0 && (
+                        <Badge variant="destructive" className="ml-auto h-5 min-w-5 px-1.5 text-[10px]" aria-label={`${phonePending} follow-up pending`}>
+                          {phonePending}
+                        </Badge>
+                      )}
                       {key === "messages" && messagesBadge > 0 && (
                         <Badge variant="destructive" className="ml-auto h-5 min-w-5 px-1.5 text-[10px]">
                           {messagesBadge}
@@ -217,6 +225,11 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
                     >
                       <Icon className="h-3.5 w-3.5" />
                       <span className="text-xs font-medium">{label}</span>
+                      {key === "phone" && phonePending > 0 && (
+                        <Badge variant="destructive" className="h-4 min-w-4 px-1 text-[9px]">
+                          {phonePending}
+                        </Badge>
+                      )}
                       {key === "messages" && messagesBadge > 0 && (
                         <Badge variant="destructive" className="h-4 min-w-4 px-1 text-[9px]">
                           {messagesBadge}

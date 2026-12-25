@@ -57,6 +57,7 @@ import {
   LayoutGrid,
   UserMinus,
   Bell,
+  Phone,
 } from "lucide-react";
 import {
   Sidebar,
@@ -118,6 +119,7 @@ const departments: DepartmentSection[] = [
       { title: "Non-Member Accounts", url: "/admin/non-member-accounts", icon: UserPlus },
       { title: "Support", url: "/admin/emails", icon: MessageSquare },
       { title: "Duties & Operations", url: "/admin/operations", icon: ClipboardList, highlight: true },
+      { title: "Phone Messages", url: "/admin/phone-messages", icon: Phone, highlight: true },
       { title: "Staff Hub", url: "/admin/staff-hub", icon: MessagesSquare, highlight: true },
       { title: "Staff Schedule", url: "/schedule/today", icon: CalendarDays, highlight: true },
       { title: "Front Desk Mode", url: "/front-desk", icon: Monitor, highlight: true },
