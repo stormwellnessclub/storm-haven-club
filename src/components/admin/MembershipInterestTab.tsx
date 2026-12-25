@@ -18,13 +18,15 @@ import {
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { neutralizeCsvFormula } from "@/lib/csvSafe";
-import { DELIVERY_LABEL, inviteLink, requestStage, STAGE_LABEL, STAGE_ORDER, type RequestStage } from "@/lib/membershipInterest";
+import { DELIVERY_LABEL, inviteLink, interestSexLabel, requestStage, STAGE_LABEL, STAGE_ORDER, type RequestStage } from "@/lib/membershipInterest";
 
 type LaterSubmission = {
+  sex?: string | null;
   submitted_at: string; first_name: string | null; last_name: string | null; phone: string | null;
   membership_tier: string | null; referred_by_member: string | null; note: string | null;
 };
 type Interest = {
+  sex: string | null;
   id: string; created_at: string; first_name: string; last_name: string; email: string; phone: string | null;
   membership_tier: string | null; referred_by_member: string | null; note: string | null; referral_code: string | null;
   status: "new" | "invited" | "applied" | "declined"; invite_token: string | null; invited_at: string | null; applied_at: string | null;
@@ -232,14 +234,14 @@ export function MembershipInterestTab() {
   }, [rows, search, stageFilter]);
 
   const exportCsv = () => {
-    const lines = [["Received", "First name", "Last name", "Email", "Phone", "Tier", "Referred by", "Note", "Referral link code", "Status", "Invitation emailed", "Email delivery", "Link opened", "Applied", "Staff note"],
-      ...shown.map((r) => [when(r.created_at), r.first_name, r.last_name, r.email, r.phone ?? "", r.membership_tier ?? "", r.referred_by_member ?? "", r.note ?? "", r.referral_code ?? "", STAGE_LABEL[requestStage(r)],
+    const lines = [["Received", "First name", "Last name", "Sex", "Email", "Phone", "Tier", "Referred by", "Note", "Referral link code", "Status", "Invitation emailed", "Email delivery", "Link opened", "Applied", "Staff note"],
+      ...shown.map((r) => [when(r.created_at), r.first_name, r.last_name, interestSexLabel(r.sex), r.email, r.phone ?? "", r.membership_tier ?? "", r.referred_by_member ?? "", r.note ?? "", r.referral_code ?? "", STAGE_LABEL[requestStage(r)],
         r.invite_sent_at ? when(r.invite_sent_at) : "", r.invite_email_status ? DELIVERY_LABEL[r.invite_email_status] ?? r.invite_email_status : "", r.invite_opened_at ? when(r.invite_opened_at) : "", r.applied_at ? when(r.applied_at) : "", r.staff_notes ?? ""])];
     const csv = lines.map((l) => l.map((c) => `"${neutralizeCsvFormula(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
     const a = document.createElement("a");
     a.href = url; a.download = "membership-invitation-requests.csv"; a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 30_000);
   };
 
   const copyLink = async (token: string) => {
@@ -324,7 +326,7 @@ export function MembershipInterestTab() {
                         </Button>
                       </TableCell>
                       <TableCell className="whitespace-nowrap text-sm">{when(r.created_at)}</TableCell>
-                      <TableCell><div className="font-medium">{r.first_name} {r.last_name}</div><div className="text-sm">{r.email}</div><div className="text-sm text-muted-foreground">{r.phone ?? "Not recorded"}</div></TableCell>
+                      <TableCell><div className="font-medium">{r.first_name} {r.last_name}</div><div className="text-sm">{r.email}</div><div className="text-sm text-muted-foreground">{r.phone ?? "Not recorded"}</div><div className="text-sm text-muted-foreground">Sex: {interestSexLabel(r.sex)}</div></TableCell>
                       <TableCell className="text-sm">{r.membership_tier ?? "Not given"}</TableCell>
                       <TableCell className="text-sm">{r.referred_by_member ?? "Not given"}</TableCell>
                       <TableCell><Badge variant={stage === "requested" ? "outline" : stage === "declined" ? "secondary" : "default"}>{STAGE_LABEL[stage]}</Badge></TableCell>
@@ -382,6 +384,7 @@ export function MembershipInterestTab() {
                                     <div key={`${s.submitted_at}-${i}`} className="rounded-md border bg-background p-2">
                                       <p className="text-muted-foreground">{when(s.submitted_at)}</p>
                                       <p className="break-words">{s.first_name} {s.last_name} · {s.phone ?? "No phone"}</p>
+                                      <p>Sex: {interestSexLabel(s.sex)}</p>
                                       <p className="break-words">Tier: {s.membership_tier ?? "Not given"} · Referred by: {s.referred_by_member ?? "Not given"}</p>
                                       {s.note && <p className="whitespace-pre-wrap break-words">{s.note}</p>}
                                     </div>

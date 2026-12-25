@@ -3,6 +3,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3.25.76";
 import { notifyOwner } from "npm:@lovable.dev/email-js@0.12.0";
+import { laterSubmission } from "./submission.ts";
 
 const optional = (max: number) =>
   z.string().trim().max(max).optional().nullable().transform((v) => (v ? v : null));
@@ -10,6 +11,7 @@ const optional = (max: number) =>
 const Body = z.object({
   first_name: z.string().trim().min(1).max(80),
   last_name: z.string().trim().min(1).max(80),
+  sex: z.enum(["female", "male"]),
   email: z.string().trim().toLowerCase().email().max(255),
   phone: z.string().trim().min(7).max(30).regex(/^[0-9+()\-.\s]+$/),
   membership_tier: optional(80),
@@ -43,7 +45,7 @@ Deno.serve(async (req) => {
   // submission never replaces the saved request: it is kept beside it for staff to read.
   const { data: existing, error: findError } = await supabase
     .from("membership_interest")
-    .select("id, first_name, last_name, phone, membership_tier, referred_by_member, note, later_submissions")
+    .select("id, first_name, last_name, sex, phone, membership_tier, referred_by_member, note, later_submissions")
     .ilike("email", entry.email.replace(/[\\%_]/g, "\\$&")).maybeSingle();
   if (findError) {
     console.error("membership-interest lookup failed", findError.message);
@@ -51,12 +53,8 @@ Deno.serve(async (req) => {
   }
 
   if (existing) {
-    const fields = ["first_name", "last_name", "phone", "membership_tier", "referred_by_member", "note"] as const;
-    const later = Array.isArray(existing.later_submissions) ? existing.later_submissions : [];
-    const last = later[later.length - 1] ?? existing;
-    const changed = fields.some((f) => (entry[f] ?? null) !== ((last as Record<string, unknown>)[f] ?? null));
-    if (changed && !trap) {
-      const next = [...later, { submitted_at: new Date().toISOString(), ...Object.fromEntries(fields.map((f) => [f, entry[f] ?? null])) }].slice(-5);
+    const next = laterSubmission(existing, entry, new Date().toISOString());
+    if (next && !trap) {
       const { error } = await supabase.from("membership_interest").update({ later_submissions: next }).eq("id", existing.id);
       if (error) {
         console.error("membership-interest update failed", error.message);
@@ -81,6 +79,7 @@ Deno.serve(async (req) => {
       subject: "New membership invitation request",
       text: [
         `Name: ${entry.first_name} ${entry.last_name}`,
+        `Sex: ${entry.sex === "female" ? "Female" : "Male"}`,
         `Email: ${entry.email}`,
         `Phone: ${entry.phone}`,
         `Tier of interest: ${entry.membership_tier ?? "Not given"}`,

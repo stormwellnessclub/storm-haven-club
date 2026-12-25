@@ -22,7 +22,7 @@ beforeAll(async () => {
     create function has_any_role(uuid, app_role[]) returns boolean language sql security definer as $$select exists(select 1 from public.user_roles where user_id=$1 and role=any($2))$$;
     alter default privileges in schema public grant all on tables to anon, authenticated;`);
   await db.exec(readFileSync("drizzle/migrations/0295_founder_dashboard.sql", "utf8"));
-  await db.exec(readFileSync("drizzle/migrations/0299_founder_agents.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0300_founder_agents.sql", "utf8"));
 }, 30000);
 beforeEach(async () => {
   await db.exec(`reset role; truncate founder_agent_runs, founder_access, founder_private_items, founder_shared_items, user_roles, profiles;

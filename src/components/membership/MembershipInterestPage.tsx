@@ -11,7 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { INTEREST_TIERS, membershipInterestSchema } from "@/lib/membershipInterest";
 
-const empty = { first_name: "", last_name: "", email: "", phone: "", membership_tier: "", referred_by_member: "", note: "", trap: "" };
+const empty = { first_name: "", last_name: "", sex: "", email: "", phone: "", membership_tier: "", referred_by_member: "", note: "", trap: "" };
 
 /** Shown at /apply while membership applications are closed. */
 export function MembershipInterestPage() {
@@ -106,6 +106,17 @@ export function MembershipInterestPage() {
                   <Input id="mi-last" value={form.last_name} onChange={set("last_name")} maxLength={80} autoComplete="family-name" className="mt-1" />
                   {fieldError("last_name")}
                 </div>
+              </div>
+              <div>
+                <Label htmlFor="mi-sex">Sex *</Label>
+                <select id="mi-sex" value={form.sex} onChange={set("sex")} required
+                  aria-invalid={!!errors.sex} aria-describedby={errors.sex ? "mi-sex-error" : undefined}
+                  className="mt-1 w-full h-11 px-3 rounded-sm border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-ring">
+                  <option value="">Please Choose</option>
+                  <option value="female">Female</option>
+                  <option value="male">Male</option>
+                </select>
+                {errors.sex && <p id="mi-sex-error" className="text-sm text-destructive mt-1">{errors.sex}</p>}
               </div>
               <div>
                 <Label htmlFor="mi-email">Email *</Label>

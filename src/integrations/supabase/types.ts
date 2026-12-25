@@ -8286,6 +8286,7 @@ export type Database = {
           reminder_due_at: string | null
           reminder_email_id: string | null
           reminder_sent_at: string | null
+          sex: string | null
           staff_notes: string | null
           status: string
           updated_at: string
@@ -8319,6 +8320,7 @@ export type Database = {
           reminder_due_at?: string | null
           reminder_email_id?: string | null
           reminder_sent_at?: string | null
+          sex?: string | null
           staff_notes?: string | null
           status?: string
           updated_at?: string
@@ -8351,6 +8353,7 @@ export type Database = {
           reminder_due_at?: string | null
           reminder_email_id?: string | null
           reminder_sent_at?: string | null
+          sex?: string | null
           staff_notes?: string | null
           status?: string
           updated_at?: string
