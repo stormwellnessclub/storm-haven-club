@@ -4,6 +4,8 @@ import { AdminLayout } from "@/components/admin/AdminLayout";
 
 
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { PhoneMessagesSummary } from "@/components/phone-messages/PhoneMessagesSummary";
+import { canAccessPage } from "@/lib/permissions";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -59,8 +61,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { user, authReady } = useAuth();
   const attendance = useUnifiedAttendance();
-  const { isAdmin } = useUserRoles();
+  const { isAdmin, roles } = useUserRoles();
   const showAdminOnly = isAdmin();
+  const showManagerPhone = canAccessPage(roles, "/admin/phone-messages");
 
   const currentDate = new Date().toLocaleDateString('en-US', { 
     weekday: 'long', 
@@ -375,6 +378,11 @@ export default function Dashboard() {
     <AdminLayout title="Dashboard">
       <div className="space-y-6">
         {showAdminOnly && <AdminWidgetBoundary title="Membership agreement signatures"><MembershipAgreementAlerts /></AdminWidgetBoundary>}
+        {showManagerPhone && (
+          <AdminWidgetBoundary title="Phone messages">
+            <PhoneMessagesSummary to="/admin/phone-messages" />
+          </AdminWidgetBoundary>
+        )}
         <AdminWidgetBoundary title="Spa appointment requests">
           <SpaRequestAlert to="/admin/spa-management?tab=requests" />
         </AdminWidgetBoundary>

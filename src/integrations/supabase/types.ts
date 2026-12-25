@@ -9707,6 +9707,106 @@ export type Database = {
         }
         Relationships: []
       }
+      phone_message_updates: {
+        Row: {
+          action_taken: string | null
+          id: string
+          message_id: string
+          recorded_at: string
+          routed_to: string | null
+          staff_name: string
+          status: string
+          submitted_by: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action_taken?: string | null
+          id?: string
+          message_id: string
+          recorded_at?: string
+          routed_to?: string | null
+          staff_name: string
+          status: string
+          submitted_by?: string | null
+        }
+        Update: {
+          action_taken?: string | null
+          id?: string
+          message_id?: string
+          recorded_at?: string
+          routed_to?: string | null
+          staff_name?: string
+          status?: string
+          submitted_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "phone_message_updates_message_id_fkey"
+            columns: ["message_id"]
+            isOneToOne: false
+            referencedRelation: "phone_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      phone_messages: {
+        Row: {
+          action_taken: string | null
+          call_at: string
+          callback_number: string | null
+          caller_name: string
+          created_at: string
+          email: string | null
+          id: string
+          is_pending: boolean | null
+          reason: string
+          requested: string | null
+          routed_to: string | null
+          staff_name: string
+          status: string
+          submitted_by: string | null
+          updated_at: string
+          urgency: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          action_taken?: string | null
+          call_at?: string
+          callback_number?: string | null
+          caller_name: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_pending?: never
+          reason: string
+          requested?: string | null
+          routed_to?: string | null
+          staff_name: string
+          status: string
+          submitted_by?: string | null
+          updated_at?: string
+          urgency?: string | null
+        }
+        Update: {
+          action_taken?: string | null
+          call_at?: string
+          callback_number?: string | null
+          caller_name?: string
+          created_at?: string
+          email?: string | null
+          id?: string
+          is_pending?: never
+          reason?: string
+          requested?: string | null
+          routed_to?: string | null
+          staff_name?: string
+          status?: string
+          submitted_by?: string | null
+          updated_at?: string
+          urgency?: string | null
+        }
+        Relationships: []
+      }
       private_event_activity: {
         Row: {
           actor_id: string | null
@@ -21715,6 +21815,36 @@ export type Database = {
       }
       operations_sync_appointments: {
         Args: { p_shift: string }
+        Returns: undefined
+      }
+      phone_message_clean: {
+        Args: { p: string; p_max: number }
+        Returns: string
+      }
+      phone_message_record: {
+        Args: {
+          p_action_taken: string
+          p_call_at?: string
+          p_callback_number: string
+          p_caller_name: string
+          p_email: string
+          p_reason: string
+          p_requested: string
+          p_routed_to: string
+          p_staff_name: string
+          p_status: string
+          p_urgency: string
+        }
+        Returns: string
+      }
+      phone_message_update: {
+        Args: {
+          p_action_taken: string
+          p_message: string
+          p_routed_to: string
+          p_staff_name: string
+          p_status: string
+        }
         Returns: undefined
       }
       phone_sms_consent: { Args: { _phone: string }; Returns: boolean }
