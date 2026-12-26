@@ -494,7 +494,7 @@ export function FailedPaymentsTab() {
           <AlertDialogHeader>
             <AlertDialogTitle>Deactivate Member</AlertDialogTitle>
             <AlertDialogDescription>
-              This will suspend {deactivateTarget?.first_name} {deactivateTarget?.last_name}'s membership and cancel their Stripe subscription. This action can be reversed by reactivating the member.
+              This will suspend {deactivateTarget?.first_name} {deactivateTarget?.last_name}'s membership and stop their dues and annual fee. A personal training payment plan keeps billing on their saved card. This action can be reversed by reactivating the member.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

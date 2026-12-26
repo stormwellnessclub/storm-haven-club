@@ -1008,6 +1008,7 @@ export default function MemberDetail() {
     if (!member) return;
     setIsCancelingMembership(true);
     try {
+      let trainingKept = false;
       // 1. Cancel Stripe subscriptions (dues AND annual/initiation fee) if any exist
       if (member.stripe_subscription_id || (member as any).annual_fee_subscription_id || (member as any).stripe_customer_id) {
         const { data, error } = await supabase.functions.invoke('stripe-payment', {
@@ -1017,7 +1018,9 @@ export default function MemberDetail() {
           },
         });
         if (error) throw error;
-        if (data?.error) console.warn("Stripe deactivation warning:", data.error);
+        // Never mark a membership cancelled when its billing was not stopped.
+        if (data?.error) throw new Error(data.error);
+        trainingKept = !!data?.keptCardsForTraining;
       }
 
 
@@ -1049,7 +1052,9 @@ export default function MemberDetail() {
         await sendCancellationEmail();
       }
 
-      toast.success(`Membership cancelled for ${member.first_name} ${member.last_name}`);
+      toast.success(`Membership cancelled for ${member.first_name} ${member.last_name}`, trainingKept
+        ? { description: "Their personal training payments and saved card were kept." }
+        : undefined);
       setShowCancelMembershipDialog(false);
       queryClient.invalidateQueries({ queryKey: ["admin-member-detail", id] });
       queryClient.invalidateQueries({ queryKey: ["admin-members"] });
@@ -2966,8 +2971,9 @@ export default function MemberDetail() {
                   <li>Member status will be set to <strong>cancelled</strong></li>
                   <li>Club access will be revoked immediately</li>
                   {member.stripe_subscription_id && (
-                    <li>Stripe subscription will be cancelled</li>
+                    <li>Membership dues and annual fee billing will stop</li>
                   )}
+                  <li>A personal training payment plan keeps billing on their saved card. To stop training, use Personal Training billing.</li>
                 </ul>
                 <div className="flex items-center gap-2 mt-4 pt-3 border-t">
                   <Checkbox

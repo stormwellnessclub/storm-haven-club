@@ -11,6 +11,7 @@ import { labelCheckoutPurchases } from "../_shared/checkoutPurchaseLabels.ts";
 import { getInvoiceSubscriptionId, getSubscriptionPeriod, resolveInvoicePaymentIntentId } from "../_shared/stripeInvoice.ts";
 import { syncPaymentIntentRefund } from "../_shared/refundSync.ts";
 import { trustedOrigin } from "../_shared/security.ts";
+import { isTrainingInvoice, loadTrainingBilling } from "../_shared/trainingPlanBilling.ts";
 import { reserveAccountCredit, creditCoupon, attachHoldToSession, releaseHold } from "../_shared/accountCredit.ts";
 
 const corsHeaders = {
@@ -7483,18 +7484,23 @@ serve(async (req) => {
 
         const { data: memberData, error: memberErr } = await supabase
           .from('members')
-          .select('stripe_subscription_id, stripe_customer_id, annual_fee_subscription_id, first_name, last_name, status, email')
+          .select('user_id, stripe_subscription_id, stripe_customer_id, annual_fee_subscription_id, first_name, last_name, status, email')
           .eq('id', memberId)
           .single();
 
         if (memberErr || !memberData) throw new Error("Member not found");
+
+        // Training plans keep billing after a membership ends. Checked before anything
+        // is cancelled: if it fails, nothing changes.
+        const training = await loadTrainingBilling(stripe, supabase, memberData.stripe_customer_id ?? null, memberData.user_id ?? null,
+          [memberData.stripe_subscription_id, memberData.annual_fee_subscription_id]);
 
         const cancelledSubs: string[] = [];
         const voidedInvoices: string[] = [];
         const detachedPMs: string[] = [];
 
         // Cancel the known dues subscription
-        if (memberData.stripe_subscription_id) {
+        if (memberData.stripe_subscription_id && !training.ids.has(memberData.stripe_subscription_id)) {
           try {
             await stripe.subscriptions.cancel(memberData.stripe_subscription_id);
             cancelledSubs.push(memberData.stripe_subscription_id);
@@ -7505,7 +7511,7 @@ serve(async (req) => {
         }
 
         // Cancel the known annual fee subscription
-        if (memberData.annual_fee_subscription_id) {
+        if (memberData.annual_fee_subscription_id && !training.ids.has(memberData.annual_fee_subscription_id)) {
           try {
             await stripe.subscriptions.cancel(memberData.annual_fee_subscription_id);
             cancelledSubs.push(memberData.annual_fee_subscription_id);
@@ -7515,7 +7521,8 @@ serve(async (req) => {
           }
         }
 
-        // CRITICAL: Also cancel ALL remaining active/past_due subscriptions on the Stripe customer
+        // CRITICAL: Also cancel ALL remaining active/past_due subscriptions on the Stripe customer,
+        // except personal training payment plans, which are a separate purchase.
         // This catches orphaned subscriptions not tracked in our DB
         const customerId = memberData.stripe_customer_id;
         if (customerId) {
@@ -7531,7 +7538,7 @@ serve(async (req) => {
               limit: 100,
             });
             const allRemainingSubs = [...activeStripeSubs.data, ...pastDueStripeSubs.data]
-              .filter(s => !cancelledSubs.includes(s.id));
+              .filter(s => !cancelledSubs.includes(s.id) && !training.ids.has(s.id));
 
             for (const sub of allRemainingSubs) {
               try {
@@ -7555,6 +7562,7 @@ serve(async (req) => {
             const openInvoices = await stripe.invoices.list({ customer: customerId, status: 'open', limit: 100 });
             const draftInvoices = await stripe.invoices.list({ customer: customerId, status: 'draft', limit: 100 });
             const candidateInvoices = [...openInvoices.data, ...draftInvoices.data].filter((inv: any) => {
+              if (isTrainingInvoice(inv, training)) return false;
               const reason = inv.billing_reason as string | undefined;
               return !!getInvoiceSubscriptionId(inv) || reason === 'subscription_cycle' || reason === 'subscription_create' || reason === 'subscription_update' || reason === 'subscription';
             });
@@ -7588,8 +7596,9 @@ serve(async (req) => {
             logStep("Warning: failed to list invoices for cleanup", { error: String(invListErr) });
           }
 
-          // NEW: Detach saved payment methods so nothing can be charged later by accident
-          if (detachPaymentMethods) {
+          // Detach saved cards so nothing can be charged later by accident, unless a
+          // training plan still has payments to collect on them.
+          if (detachPaymentMethods && !training.keepCards) {
             try {
               const pms = await stripe.paymentMethods.list({ customer: customerId, type: 'card', limit: 100 });
               for (const pm of pms.data) {
@@ -7625,6 +7634,8 @@ serve(async (req) => {
               cancelled_subscriptions: cancelledSubs,
               voided_invoices: voidedInvoices,
               detached_payment_methods: detachedPMs,
+              kept_training_plans: training.live,
+              kept_cards_for_training: training.keepCards,
               member_email: memberData.email,
             },
           });
@@ -7635,7 +7646,7 @@ serve(async (req) => {
         logStep("Member deactivated", { memberId, name: `${memberData.first_name} ${memberData.last_name}`, totalCancelled: cancelledSubs.length, totalVoided: voidedInvoices.length, totalDetached: detachedPMs.length });
 
         return new Response(
-          JSON.stringify({ success: true, memberId, cancelledSubscriptions: cancelledSubs, voidedInvoices, detachedPaymentMethods: detachedPMs }),
+          JSON.stringify({ success: true, memberId, cancelledSubscriptions: cancelledSubs, voidedInvoices, detachedPaymentMethods: detachedPMs, keptTrainingPlans: training.live, keptCardsForTraining: training.keepCards }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
         );
       }
@@ -7654,18 +7665,20 @@ serve(async (req) => {
 
         const { data: memberData, error: memberErr } = await supabase
           .from('members')
-          .select('stripe_customer_id, first_name, last_name, email')
+          .select('user_id, stripe_customer_id, first_name, last_name, email')
           .eq('id', memberId)
           .single();
         if (memberErr || !memberData?.stripe_customer_id) throw new Error("Member or Stripe customer not found");
 
         const customerId = memberData.stripe_customer_id;
+        const training = await loadTrainingBilling(stripe, supabase, customerId, memberData.user_id ?? null);
         const voidedInvoices: string[] = [];
         const detachedPMs: string[] = [];
 
         const openInvoices = await stripe.invoices.list({ customer: customerId, status: 'open', limit: 100 });
         const draftInvoices = await stripe.invoices.list({ customer: customerId, status: 'draft', limit: 100 });
-        const candidateInvoices = [...openInvoices.data, ...draftInvoices.data];
+        const candidateInvoices = [...openInvoices.data, ...draftInvoices.data]
+          .filter((inv: any) => !isTrainingInvoice(inv, training));
 
         for (const inv of candidateInvoices) {
           try {
@@ -7691,7 +7704,7 @@ serve(async (req) => {
           }
         }
 
-        if (detachPaymentMethods) {
+        if (detachPaymentMethods && !training.keepCards) {
           const pms = await stripe.paymentMethods.list({ customer: customerId, type: 'card', limit: 100 });
           for (const pm of pms.data) {
             try {
@@ -7712,6 +7725,8 @@ serve(async (req) => {
             metadata: {
               voided_invoices: voidedInvoices,
               detached_payment_methods: detachedPMs,
+              kept_training_plans: training.live,
+              kept_cards_for_training: training.keepCards,
               member_email: memberData.email,
             },
           });
@@ -7720,7 +7735,7 @@ serve(async (req) => {
         }
 
         return new Response(
-          JSON.stringify({ success: true, memberId, voidedInvoices, detachedPaymentMethods: detachedPMs }),
+          JSON.stringify({ success: true, memberId, voidedInvoices, detachedPaymentMethods: detachedPMs, keptTrainingPlans: training.live, keptCardsForTraining: training.keepCards }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
         );
       }

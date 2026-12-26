@@ -2609,8 +2609,17 @@ serve(async (req) => {
 
           // ── PT payment plan: cancelled or completed ──
           if (subscription.metadata?.type === 'pt_payment_plan') {
-            const passIds = (subscription.metadata.pt_pass_ids ?? '')
+            let passIds = (subscription.metadata.pt_pass_ids ?? '')
               .split(',').map((s: string) => s.trim()).filter(Boolean);
+            if (passIds.length === 0) {
+              // Plans sold on a schedule carry no pass ids: match the package by the ids it saved.
+              const scheduleId = typeof subscription.schedule === 'string' ? subscription.schedule : subscription.schedule?.id ?? null;
+              const endedIds = [subscription.id, scheduleId].filter(Boolean) as string[];
+              const { data: linked, error: linkedErr } = await supabase
+                .from('pt_passes').select('id').in('stripe_subscription_id', endedIds);
+              if (linkedErr) logError(linkedErr, 'PT_PLAN_ENDED_LOOKUP');
+              passIds = (linked ?? []).map((p: { id: string }) => p.id);
+            }
             if (passIds.length > 0) {
               const { data: rows } = await supabase
                 .from('pt_passes')
