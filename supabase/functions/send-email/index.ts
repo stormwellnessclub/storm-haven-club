@@ -128,12 +128,13 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
+  type: 'gift_card_sent_confirmation' | 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
   to: string;
   data: Record<string, any>;
 }
 
 import { membershipInvitationCopy } from "../_shared/membershipInvitationCopy.ts";
+import { addCampaignTracking } from "../_shared/campaignTracking.ts";
 
 const BASE_URL = Deno.env.get('APP_BASE_URL') ?? 'https://stormwellnessclub.com';
 
@@ -3671,6 +3672,35 @@ ${data.plainNote ? '' : `
             ${getEmailFooter()}
           </div>
         `;
+        break;
+      }
+
+      case 'gift_card_sent_confirmation': {
+        // Tells the buyer their gift card went out. Wording approved by the owner (Dec 25 2026); do not reword.
+        const escC = (v: unknown) => String(v ?? '').trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 80);
+        const buyerFirst = escC(data?.firstName);
+        const recipientFirst = escC(data?.recipientFirstName);
+        if (!buyerFirst || !recipientFirst) return new Response(JSON.stringify({ error: 'This confirmation needs the buyer and recipient first names.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        const para = 'font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;';
+        subject = 'Your gift card has been sent';
+        html = `<div style="${emailStyles.container}">
+          ${getEmailHeader()}
+          <div style="${emailStyles.content}">
+            <p style="${para}">Hi ${buyerFirst},</p>
+            <p style="${para}">Your gift card has been sent to ${recipientFirst}.</p>
+            <p style="${para}">To view your gift card and save it, you may access your member dashboard.</p>
+            <p style="${para}">If ${recipientFirst} did not receive it, please have them check their junk folder.</p>
+            <p style="text-align:center;margin:28px 0 24px;"><a href="https://stormwellnessclub.com/portal/gift-cards" style="${emailStyles.button}">View my gift card</a></p>
+            <p style="${para}margin-bottom:0;">Storm Wellness Club</p>
+          </div>
+          <div style="${emailStyles.footer}">
+            <p style="color: #88766B; font-size: 12px; margin: 0; font-family: Georgia, serif;">Storm Wellness Club · <a href="${BASE_URL}" style="color: #88766B;">stormwellnessclub.com</a></p>
+          </div>
+        </div>`;
+        // Opens and link taps are recorded under the tracking id the sender supplies.
+        if (preview !== true && typeof data?.trackingId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.trackingId)) {
+          html = await addCampaignTracking(html, data.trackingId, String(to));
+        }
         break;
       }
 

@@ -264,6 +264,7 @@ const PortalSupport = lazyPage(() => import("@/pages/portal/Support"));
 const PortalRecovery = lazyPage(() => import("@/pages/portal/Recovery"));
 const PortalMyEventTickets = lazyPage(() => import("@/pages/portal/MyEventTickets"));
 const PortalGiftCards = lazyPage(() => import("@/pages/portal/GiftCards"));
+const MemberGiftCards = lazyPage(() => import("@/pages/member/GiftCards"));
 const AdminGiftCardHub = lazyPage(() => import("@/pages/admin/GiftCardHub"));
 
 const PTPortalDashboard = lazyPage(() => import("@/pages/admin/pt/PTDashboard"));
@@ -468,6 +469,7 @@ export const AppRoutes = () => (
       
       {/* Member Portal Routes - Protected */}
       <Route path="/member" element={<ProtectedMemberRoute><MemberDashboard /></ProtectedMemberRoute>} />
+      <Route path="/member/gift-cards" element={<ProtectedMemberRoute><MemberGiftCards /></ProtectedMemberRoute>} />
       <Route path="/member/book" element={<ProtectedMemberRoute><MemberBook /></ProtectedMemberRoute>} />
       <Route path="/member/book/class" element={<ProtectedMemberRoute><MemberBookClass /></ProtectedMemberRoute>} />
       <Route path="/member/profile" element={<ProtectedMemberRoute><MemberProfile /></ProtectedMemberRoute>} />

@@ -1,6 +1,6 @@
 import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
 import { useMemo, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalLayout } from "@/components/portal/PortalLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -18,37 +18,15 @@ import { Gift, Loader2, Copy, Eye, CalendarClock, Ban, RefreshCw, Sparkles } fro
 import { formatInTimeZone } from "date-fns-tz";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { GiftCardPreview } from "@/components/gift-cards/GiftCardPreview";
+import { BuyerGiftCardDialog } from "@/components/gift-cards/BuyerGiftCardDialog";
+import { useMyGiftCards, type MyGiftCardRow } from "@/hooks/useMyGiftCards";
 import { MySpaCreditCard } from "@/components/portal/MySpaCreditCard";
-import { isSpaCredit } from "@/lib/spaCredit";
 import { useAuth } from "@/contexts/AuthContext";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 
 const TZ = "America/Detroit";
 
-type CardRow = {
-  id: string;
-  code: string;
-  amount_cents: number;
-  balance_cents: number;
-  redeemed_cents: number;
-  redemption_count: number;
-  status: string;
-  recipient_name: string;
-  recipient_email: string;
-  custom_message: string | null;
-  scheduled_send_at: string | null;
-  email_sent_at: string | null;
-  delivered_at: string | null;
-  first_redeemed_at: string | null;
-  expires_at: string | null;
-  created_at: string;
-  payment_method: string;
-  delivery_status: "scheduled" | "sent" | "delivered" | "pending";
-  service_label: string | null;
-  tip_cents: number;
-  hide_amount: boolean;
-};
+type CardRow = MyGiftCardRow;
 
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
@@ -63,23 +41,31 @@ function StatusBadge({ card }: { card: CardRow }) {
 }
 
 export default function GiftCards() {
+  return (
+    <PortalLayout>
+      <GiftCardsContent />
+    </PortalLayout>
+  );
+}
+
+/** The buyer's gift cards, shared by the member and non-member dashboards. */
+export function GiftCardsContent() {
   const { user } = useAuth();
   const qc = useQueryClient();
-  const [previewCard, setPreviewCard] = useState<CardRow | null>(null);
+  const [searchParams, setSearchParams] = useSearchParams();
   const [rescheduleCard, setRescheduleCard] = useState<CardRow | null>(null);
   const [newDate, setNewDate] = useState<Date | undefined>(undefined);
   const [newTime, setNewTime] = useState("09:00");
 
-  const { data: cards = [], isLoading, refetch } = useQuery({
-    queryKey: ["portal-gift-cards", user?.id],
-    enabled: !!user?.id,
-    queryFn: async () => {
-      const { data, error } = await supabase.rpc("get_my_gift_cards");
-      if (error) throw error;
-      // Spa credits are shown in their own section, not as gifts sent to others.
-      return ((data ?? []) as CardRow[]).filter((c) => !isSpaCredit(c));
-    },
-  });
+  const { data: cards = [], isLoading, refetch } = useMyGiftCards();
+  // The open gift card lives in the address (?card=…) so dashboard links land on it.
+  const previewCard = cards.find((c) => c.id === searchParams.get("card")) ?? null;
+  const setPreviewCard = (card: CardRow | null) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (card) next.set("card", card.id); else next.delete("card");
+      return next;
+    }, { replace: true });
 
   const cancelMutation = useMutation({
     mutationFn: async (id: string) => {
@@ -139,9 +125,9 @@ export default function GiftCards() {
   };
 
   return (
-    <PortalLayout>
+    <>
       <div className="mx-auto max-w-6xl space-y-6 p-4 md:p-6">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <h1 className="flex items-center gap-2 text-2xl font-bold">
               <Gift className="h-6 w-6 text-primary" />
@@ -211,28 +197,7 @@ export default function GiftCards() {
         </Tabs>
       </div>
 
-      {/* Preview dialog */}
-      <Dialog open={!!previewCard} onOpenChange={(v) => !v && setPreviewCard(null)}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>Gift Card Preview</DialogTitle>
-            <DialogDescription>
-              This is exactly what your recipient will see.
-            </DialogDescription>
-          </DialogHeader>
-          {previewCard && (
-            <GiftCardPreview
-              amountCents={previewCard.amount_cents}
-              recipientName={previewCard.recipient_name}
-              senderName="You"
-              customMessage={previewCard.custom_message || undefined}
-              code={previewCard.code}
-              scheduledSendAt={previewCard.scheduled_send_at}
-              expiresAt={previewCard.expires_at}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
+      <BuyerGiftCardDialog card={previewCard} onClose={() => setPreviewCard(null)} />
 
       {/* Reschedule dialog */}
       <Dialog open={!!rescheduleCard} onOpenChange={(v) => !v && setRescheduleCard(null)}>
@@ -278,7 +243,7 @@ export default function GiftCards() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </PortalLayout>
+    </>
   );
 }
 
@@ -359,7 +324,7 @@ function CardListItem({
 
         <div className="flex flex-wrap items-center gap-2">
           <Button size="sm" variant="outline" onClick={onPreview}>
-            <Eye className="mr-1 h-3.5 w-3.5" /> Preview
+            <Eye className="mr-1 h-3.5 w-3.5" /> View
           </Button>
           <Button
             size="sm"

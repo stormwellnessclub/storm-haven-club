@@ -645,3 +645,9 @@
 - [x] Correct read-only confirmation results, bounded delivery checks and pending/sent/scheduled/failed display.
 - [x] Correct staff gift issuance's unconditional sent message; read staff selling/resending, scheduled delivery, Stripe fulfillment and account/admin history plus get_my_gift_cards.
 - [x] 13 tests pass; desktop/402px notices and staff issuance checked with intercepted responses. Gift confirmation, staff creation and scheduled delivery functions deployed. Six recent online gifts are recorded sent; no real purchases, messages or settled records changed.
+
+## Gift card buyer access and Samar's confirmation (December 25)
+- [x] Samar Hannawi: one approved confirmation email and one text sent (text delivered; email recorded sent), tracked under "Gift card sent confirmation — Samar Hannawi"; gift email to Farah not re-sent; card, balance and payment unchanged.
+- [x] Dashboard confirmation for recent gift cards (member and non-member), buyer view with Download (PDF), Email it again, Email a copy to me; members get a My Gift Cards page; buyer-only server check and 3-a-day cap; phone header fit.
+- [x] 30 tests pass; desktop/402px checks with made-up cards and intercepted responses; live refusals confirmed for signed-out and non-buyer accounts. No real buyer re-send was made.
+- [ ] Owner publishes so customers see the dashboard confirmation and new buttons.

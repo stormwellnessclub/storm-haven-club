@@ -4,6 +4,7 @@ import { BringAFriendCard } from "@/components/portal/BringAFriendCard";
 import { HolidayHoursBanner } from "@/components/portal/HolidayHoursBanner";
 import { Link } from "react-router-dom";
 import { MemberLayout } from "@/components/member/MemberLayout";
+import { MyGiftCardsNotice } from "@/components/gift-cards/MyGiftCardsNotice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -180,6 +181,7 @@ export default function MemberDashboard() {
     <MemberLayout title="Dashboard">
       <div className="space-y-8">
         {/* Upcoming Event Announcement */}
+        <MyGiftCardsNotice basePath="/member" />
         <MyEventFormsCard />
         <EventAnnouncementBanner />
         <HolidayHoursBanner />

@@ -103,6 +103,7 @@ const sidebarGroups: SidebarGroupDef[] = [
       { title: "Waivers", url: "/member/waivers", icon: FileCheck },
       { title: "Freeze Request", url: "/member/freeze", icon: Snowflake },
       { title: "Register Guest", url: "/member/credits", icon: Gift },
+      { title: "My Gift Cards", url: "/member/gift-cards", icon: Gift },
       { title: "Refer a Friend", url: "/member/referrals", icon: Users },
     ],
   },

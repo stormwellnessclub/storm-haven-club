@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BlackFridayPortalCard } from "@/components/portal/BlackFridayPortalCard";
 import { PortalLayout } from "@/components/portal/PortalLayout";
+import { MyGiftCardsNotice } from "@/components/gift-cards/MyGiftCardsNotice";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNonMemberProfile } from "@/hooks/useNonMemberProfile";
 import { useQuery } from "@tanstack/react-query";
@@ -153,6 +154,8 @@ export default function PortalDashboard() {
           <h2 className="heading-section">Welcome back, {firstName}</h2>
           <p className="text-muted-foreground mt-1">Manage your classes, passes, and bookings.</p>
         </div>
+
+        <MyGiftCardsNotice basePath="/portal" />
 
         {/* Upcoming Event Announcement */}
         <MyEventFormsCard />
