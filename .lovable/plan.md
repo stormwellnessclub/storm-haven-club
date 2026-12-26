@@ -10,9 +10,11 @@ Subject: Your gift card has been sent
 
 > Hi Samar,
 >
-> Your gift card is saved, and the email to Farah is recorded as sent. If Farah doesn't see it in her inbox, please ask her to check her spam folder.
+> Your gift card has been sent to Farah.
 >
-> You can view your gift card anytime from your dashboard.
+> To view your gift card and save it, you may access your member dashboard.
+>
+> If Farah did not receive it, please have them check their junk folder.
 >
 > [View my gift card]
 >
@@ -20,7 +22,7 @@ Subject: Your gift card has been sent
 
 Text to (313) 247-8672
 
-> Storm Wellness Club: Your gift card is saved and the email to Farah has been sent. If she doesn't see it, please ask her to check her spam folder. View it here: https://stormwellnessclub.com/portal/gift-cards Reply STOP to opt out.
+> Storm Wellness Club: Your gift card has been sent to Farah. To view your gift card and save it, you may access your member dashboard: https://stormwellnessclub.com/portal/gift-cards If Farah did not receive it, please have them check their junk folder. Reply STOP to opt out.
 
 - One email and one text, to Samar only. Nothing is sent to Farah, and the gift email is not re-sent.
 - Both are tracked (email opens and link taps, text delivery and link taps).
