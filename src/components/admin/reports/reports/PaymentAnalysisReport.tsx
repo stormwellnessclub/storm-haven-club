@@ -78,7 +78,7 @@ export function PaymentAnalysisReport({ dateRange, filters }: Props) {
             <div className="flex items-center gap-3">
               <TrendingUp className="h-8 w-8 text-primary" />
               <div>
-                <p className="text-sm text-muted-foreground">Total Attempts</p>
+                <p className="text-sm text-muted-foreground">Card tries (a bill can be tried several times)</p>
                 <p className="text-2xl font-bold">{data?.total || 0}</p>
               </div>
             </div>
@@ -111,7 +111,7 @@ export function PaymentAnalysisReport({ dateRange, filters }: Props) {
             <div className="flex items-center gap-3">
               <XCircle className="h-8 w-8 text-destructive" />
               <div>
-                <p className="text-sm text-muted-foreground">Failed</p>
+                <p className="text-sm text-muted-foreground">Failed tries</p>
                 <p className="text-2xl font-bold">{formatCurrency(data?.statusCounts?.['failed']?.amount || 0)}</p>
               </div>
             </div>

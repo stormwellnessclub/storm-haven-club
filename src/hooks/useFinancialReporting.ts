@@ -348,7 +348,8 @@ export function useFinancialReporting(dateRange: FinancialDateRange) {
           .select(
             "id, first_name, last_name, email, membership_type, gender, is_founding_member, status, next_billing_date, next_annual_fee_date, card_brand, card_last4"
           )
-          .eq("status", "active")
+          .in("status", ["active", "past_due"])
+          .is("records_cancelled_at", null)
           .order("last_name", { ascending: true }),
       ]);
 

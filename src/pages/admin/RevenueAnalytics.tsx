@@ -93,6 +93,7 @@ export default function RevenueAnalytics() {
         .from("members")
         .select("id, membership_type, is_founding_member, gender, status, created_at")
         .in("status", BILLED_STATUSES)
+        .is("records_cancelled_at", null)
         .order("created_at", { ascending: true });
 
       if (error) throw error;
@@ -281,7 +282,7 @@ export default function RevenueAnalytics() {
         {/* Header Actions */}
         <div className="flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <p className="text-sm text-muted-foreground hidden sm:block">Real-time revenue projections and analytics</p>
+            <p className="text-sm text-muted-foreground hidden sm:block">Projections at full list prices, not money received. Revenue by Category shows actual revenue.</p>
             <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
               <Crown className="h-3 w-3 mr-1" />
               Super Admin Only

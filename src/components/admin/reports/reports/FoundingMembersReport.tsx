@@ -117,7 +117,7 @@ export function FoundingMembersReport({ dateRange, filters }: Props) {
             <div className="flex items-center gap-3">
               <DollarSign className="h-8 w-8 text-green-500" />
               <div>
-                <p className="text-sm text-muted-foreground">Founding Annual Revenue</p>
+                <p className="text-sm text-muted-foreground">Founding members at yearly list price</p>
                 <p className="text-2xl font-bold">{formatCurrency(data?.foundingRevenue || 0)}</p>
                 <p className="text-xs text-muted-foreground">Paid upfront</p>
               </div>
@@ -153,7 +153,7 @@ export function FoundingMembersReport({ dateRange, filters }: Props) {
 
         {/* Founding by Tier */}
         <div>
-          <h4 className="font-semibold mb-4">Founding Members by Tier (Annual Revenue)</h4>
+          <h4 className="font-semibold mb-4">Founding Members by Tier (yearly list price, not money received)</h4>
           <Table>
             <TableHeader>
               <TableRow>

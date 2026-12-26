@@ -33,7 +33,7 @@ export function MemberStatusReport({ dateRange, filters }: Props) {
     queryFn: async () => {
       const { data: members, error } = await supabase
         .from('members')
-        .select('status, membership_type, is_founding_member');
+        .select('status, membership_type, is_founding_member, records_cancelled_at');
 
       if (error) throw error;
 
@@ -44,7 +44,8 @@ export function MemberStatusReport({ dateRange, filters }: Props) {
 
       // Group by status
       const statusCounts = (filtered || []).reduce((acc, member) => {
-        const status = member.status || 'unknown';
+        // Anyone on the Cancelled Members list counts as cancelled, whatever status is stored.
+        const status = member.records_cancelled_at ? 'cancelled' : member.status || 'unknown';
         if (!acc[status]) {
           acc[status] = { status, count: 0, founding: 0, regular: 0 };
         }

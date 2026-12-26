@@ -8,6 +8,9 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Coffee, ShoppingBag, Dumbbell, Ticket, CreditCard, DollarSign } from "lucide-react";
 import { format } from "date-fns";
 import { GUEST_PASS_COLUMNS } from "@/lib/guestPassStatus";
+import { LoadError } from "@/components/admin/LoadError";
+import { fetchRevenueSummary, isEarnedArea } from "@/lib/revenueLedger";
+import { cafeItemsFromOrder } from "@/lib/cafeSales";
 
 interface Props {
   dateRange: { start: Date; end: Date };
@@ -42,15 +45,13 @@ function CafeTab({ dateRange }: { dateRange: Props["dateRange"] }) {
 
   // Aggregate items from order_items JSON
   const itemMap = new Map<string, { qty: number; revenue: number }>();
+  // Only café goods: tax, card fee, credit and shop lines are left out.
   for (const order of data) {
-    const items = order.order_items as any[];
-    if (!Array.isArray(items)) continue;
-    for (const item of items) {
-      const name = item.name || item.item_name || "Unknown Item";
+    for (const item of cafeItemsFromOrder(order.order_items)) {
       const qty = item.quantity || 1;
-      const price = (item.price || 0) * qty;
-      const existing = itemMap.get(name) || { qty: 0, revenue: 0 };
-      itemMap.set(name, { qty: existing.qty + qty, revenue: existing.revenue + price });
+      const price = (item.unitPrice ?? 0) * qty;
+      const existing = itemMap.get(item.name) || { qty: 0, revenue: 0 };
+      itemMap.set(item.name, { qty: existing.qty + qty, revenue: existing.revenue + price });
     }
   }
   const topItems = [...itemMap.entries()]
@@ -59,9 +60,9 @@ function CafeTab({ dateRange }: { dateRange: Props["dateRange"] }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total Revenue" value={fmt(totalRevenue)} />
+        <LedgerCard dateRange={dateRange} area="cafe" label="Café sales (revenue record)" />
         <SummaryCard label="Orders" value={orderCount.toString()} />
-        <SummaryCard label="Avg Order" value={fmt(avgOrder)} />
+        <SummaryCard label="Avg order (incl. tax)" value={fmt(avgOrder)} />
       </div>
 
       <Card>
@@ -74,7 +75,7 @@ function CafeTab({ dateRange }: { dateRange: Props["dateRange"] }) {
               <TableRow>
                 <TableHead>Item</TableHead>
                 <TableHead className="text-right">Qty Sold</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
+                <TableHead className="text-right">At register price</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -145,7 +146,7 @@ function MerchTab({ dateRange }: { dateRange: Props["dateRange"] }) {
         .select("*")
         .gte("created_at", dateRange.start.toISOString())
         .lte("created_at", dateRange.end.toISOString())
-        .in("status", ["paid", "completed", "pending"]);
+        .in("status", ["paid", "completed"]);
       if (error) throw error;
       return data ?? [];
     },
@@ -177,9 +178,9 @@ function MerchTab({ dateRange }: { dateRange: Props["dateRange"] }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total Revenue" value={fmt(totalRevenue)} />
+        <LedgerCard dateRange={dateRange} area="shop" label="Shop sales (revenue record)" />
         <SummaryCard label="Orders" value={orderCount.toString()} />
-        <SummaryCard label="Avg Order" value={fmt(avgOrder)} />
+        <SummaryCard label="Avg order (incl. tax)" value={fmt(avgOrder)} />
       </div>
 
       <Card>
@@ -288,7 +289,7 @@ function ClassesTab({ dateRange }: { dateRange: Props["dateRange"] }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total Revenue" value={fmt(totalRevenue)} />
+        <LedgerCard dateRange={dateRange} area="classes" label="Class pass sales (revenue record)" />
         <SummaryCard label="Passes Sold" value={passCount.toString()} />
         <SummaryCard label="Avg Pass Price" value={fmt(totalRevenue / passCount)} />
       </div>
@@ -381,7 +382,7 @@ function GuestPassesTab({ dateRange }: { dateRange: Props["dateRange"] }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total Revenue" value={fmt(totalRevenue)} />
+        <LedgerCard dateRange={dateRange} area="guest" label="Guest pass sales (revenue record)" />
         <SummaryCard label="Passes Sold" value={passCount.toString()} />
         <SummaryCard label="Used" value={`${usedCount} / ${passCount}`} />
       </div>
@@ -458,8 +459,8 @@ function MembershipsTab({ dateRange }: { dateRange: Props["dateRange"] }) {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <SummaryCard label="Total Revenue" value={fmt(totalRevenue)} />
-        <SummaryCard label="Charges" value={chargeCount.toString()} />
+        <LedgerCard dateRange={dateRange} area="memberships" label="Dues and fees (revenue record)" />
+        <SummaryCard label="Register charges listed" value={chargeCount.toString()} />
         <SummaryCard label="Avg Charge" value={fmt(totalRevenue / chargeCount)} />
       </div>
 
@@ -562,107 +563,69 @@ function EmptyState({ label }: { label: string }) {
 }
 
 // ─── Grand Total Summary ────────────────────────────────────
+// Money comes only from the revenue ledger (AGENTS.md): after refunds, before tax,
+// card fees and tips. The tabs below list the individual records behind it.
+
+type AreaKey = "cafe" | "shop" | "classes" | "guest" | "memberships" | "other";
+const AREA_OF: Record<string, AreaKey> = { cafe: "cafe", shop: "shop", classes: "classes", guest: "guest", dues: "memberships", fees_initiation: "memberships" };
+
+function useLedgerAreas(dateRange: Props["dateRange"]) {
+  return useQuery({
+    queryKey: ["daily-sales-ledger", dateRange.start.toISOString(), dateRange.end.toISOString()],
+    queryFn: async () => {
+      const rows = (await fetchRevenueSummary(dateRange.start, dateRange.end)).filter((r) => isEarnedArea(r.area));
+      const out: Record<AreaKey | "total", number> = { cafe: 0, shop: 0, classes: 0, guest: 0, memberships: 0, other: 0, total: 0 };
+      for (const r of rows) {
+        out[AREA_OF[r.area] ?? "other"] += r.net_cents / 100;
+        out.total += r.net_cents / 100;
+      }
+      return out;
+    },
+  });
+}
+
+/** A tab's money card: the ledger figure for its area. */
+function LedgerCard({ dateRange, area, label }: { dateRange: Props["dateRange"]; area: AreaKey; label: string }) {
+  const ledger = useLedgerAreas(dateRange);
+  const value = ledger.isError ? "Couldn't load" : ledger.data ? fmt(ledger.data[area]) : "…";
+  return <SummaryCard label={label} value={value} />;
+}
+
 function GrandSummary({ dateRange }: { dateRange: Props["dateRange"] }) {
-  const cafe = useQuery({
-    queryKey: ["daily-sales-cafe-sum", dateRange.start, dateRange.end],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("cafe_orders")
-        .select("total_amount")
-        .gte("created_at", dateRange.start.toISOString())
-        .lte("created_at", dateRange.end.toISOString())
-        .in("status", ["completed", "ready", "preparing"]);
-      return (data ?? []).reduce((s, o) => s + (o.total_amount || 0), 0);
-    },
-  });
-
-  const merch = useQuery({
-    queryKey: ["daily-sales-merch-sum", dateRange.start, dateRange.end],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("merch_orders")
-        .select("total_amount")
-        .gte("created_at", dateRange.start.toISOString())
-        .lte("created_at", dateRange.end.toISOString())
-        .in("status", ["paid", "completed", "pending"]);
-      return (data ?? []).reduce((s, o) => s + (o.total_amount || 0), 0);
-    },
-  });
-
-  const classes = useQuery({
-    queryKey: ["daily-sales-classes-sum", dateRange.start, dateRange.end],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("class_passes")
-        .select("price_paid")
-        .gte("purchased_at", dateRange.start.toISOString())
-        .lte("purchased_at", dateRange.end.toISOString());
-      return (data ?? []).reduce((s, p) => s + (p.price_paid || 0), 0);
-    },
-  });
-
-  const guests = useQuery({
-    queryKey: ["daily-sales-guests-sum", dateRange.start, dateRange.end],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("guest_passes")
-        .select("price_paid")
-        .gte("purchased_at", dateRange.start.toISOString())
-        .lte("purchased_at", dateRange.end.toISOString());
-      return (data ?? []).reduce((s, p) => s + (p.price_paid || 0), 0);
-    },
-  });
-
-  const memberships = useQuery({
-    queryKey: ["daily-sales-memberships-sum", dateRange.start, dateRange.end],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("manual_charges")
-        .select("amount")
-        .gte("created_at", dateRange.start.toISOString())
-        .lte("created_at", dateRange.end.toISOString())
-        .eq("status", "succeeded");
-      return (data ?? []).reduce((s, c) => s + (c.amount || 0), 0) / 100;
-    },
-  });
-
-  const isLoading = cafe.isLoading || merch.isLoading || classes.isLoading || guests.isLoading || memberships.isLoading;
-  const cafeVal = cafe.data ?? 0;
-  const merchVal = merch.data ?? 0;
-  const classesVal = classes.data ?? 0;
-  const guestsVal = guests.data ?? 0;
-  const membershipsVal = memberships.data ?? 0;
-  const grandTotal = cafeVal + merchVal + classesVal + guestsVal + membershipsVal;
-
+  const ledger = useLedgerAreas(dateRange);
+  if (ledger.isError) return <LoadError what="sales totals" onRetry={() => ledger.refetch()} />;
+  const d = ledger.data;
   const cards = [
-    { label: "Café", value: cafeVal, icon: Coffee },
-    { label: "Merch", value: merchVal, icon: ShoppingBag },
-    { label: "Classes", value: classesVal, icon: Dumbbell },
-    { label: "Guest Passes", value: guestsVal, icon: Ticket },
-    { label: "Memberships", value: membershipsVal, icon: CreditCard },
-    { label: "Grand Total", value: grandTotal, icon: DollarSign },
+    { label: "Café", value: d?.cafe, icon: Coffee },
+    { label: "Shop", value: d?.shop, icon: ShoppingBag },
+    { label: "Class passes", value: d?.classes, icon: Dumbbell },
+    { label: "Guest passes", value: d?.guest, icon: Ticket },
+    { label: "Memberships", value: d?.memberships, icon: CreditCard },
+    { label: "All sales", value: d?.total, icon: DollarSign },
   ];
-
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-      {cards.map((c) => {
-        const Icon = c.icon;
-        return (
-          <Card key={c.label} className={c.label === "Grand Total" ? "border-primary/30 bg-primary/5" : ""}>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 mb-1">
-                <Icon className="h-3.5 w-3.5 text-muted-foreground" />
-                <p className="text-xs text-muted-foreground">{c.label}</p>
-              </div>
-              {isLoading ? (
-                <Skeleton className="h-6 w-20" />
-              ) : (
-                <p className="text-lg font-bold">{fmt(c.value)}</p>
-              )}
-            </CardContent>
-          </Card>
-        );
-      })}
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+        {cards.map((c) => {
+          const Icon = c.icon;
+          return (
+            <Card key={c.label} className={c.label === "All sales" ? "border-primary/30 bg-primary/5" : ""}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-1">
+                  <Icon className="h-3.5 w-3.5 text-muted-foreground" />
+                  <p className="text-xs text-muted-foreground">{c.label}</p>
+                </div>
+                {c.value === undefined ? <Skeleton className="h-6 w-20" /> : <p className="text-lg font-bold">{fmt(c.value)}</p>}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+      <p className="text-xs text-muted-foreground">
+        After refunds, before sales tax, card fees and tips; gift card sales are left out. Memberships are dues and
+        initiation fees. "All sales" also includes spa, training, events and other sales ({d ? fmt(d.other) : "…"}).
+        The tabs list the individual records, which can include tax and fees.
+      </p>
     </div>
   );
 }
@@ -690,7 +653,7 @@ export function DailySalesBreakdownReport({ dateRange, filters }: Props) {
             <Ticket className="h-3.5 w-3.5" /> Guest Passes
           </TabsTrigger>
           <TabsTrigger value="memberships" className="flex items-center gap-1.5">
-            <CreditCard className="h-3.5 w-3.5" /> Memberships
+            <CreditCard className="h-3.5 w-3.5" /> Register charges
           </TabsTrigger>
         </TabsList>
 

@@ -30,7 +30,8 @@ export function VisitFrequencyReport({ dateRange, filters }: VisitFrequencyRepor
       const { data: members, error: membersError } = await supabase
         .from('members')
         .select('id, first_name, last_name, membership_type, status')
-        .eq('status', 'active');
+        .eq('status', 'active')
+        .is('records_cancelled_at', null);
 
       if (membersError) throw membersError;
 

@@ -211,7 +211,7 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
                     <TableRow>
                       <TableHead>Category</TableHead>
                       <TableHead className="text-right">Items Sold</TableHead>
-                      <TableHead className="text-right">Revenue</TableHead>
+                      <TableHead className="text-right">At register price</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -241,8 +241,8 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
               <TableRow>
                 <TableHead>Method</TableHead>
                 <TableHead className="text-right">Orders</TableHead>
-                <TableHead className="text-right">Revenue</TableHead>
-                <TableHead className="text-right">% of Revenue</TableHead>
+                <TableHead className="text-right">At register price</TableHead>
+                <TableHead className="text-right">Share</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -251,7 +251,7 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
                   <TableCell className="font-medium capitalize">{pm.method}</TableCell>
                   <TableCell className="text-right">{pm.count}</TableCell>
                   <TableCell className="text-right">${pm.revenue.toFixed(2)}</TableCell>
-                  <TableCell className="text-right">{totalRevenue > 0 ? ((pm.revenue / totalRevenue) * 100).toFixed(1) : 0}%</TableCell>
+                  <TableCell className="text-right">{itemValueTotal > 0 ? ((pm.revenue / itemValueTotal) * 100).toFixed(1) : 0}%</TableCell>
                 </TableRow>
               ))}
             </TableBody>

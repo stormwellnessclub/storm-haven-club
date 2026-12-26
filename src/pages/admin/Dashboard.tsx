@@ -89,8 +89,8 @@ export default function Dashboard() {
         todayClassesRes,
         todayCheckinsRes,
       ] = await Promise.allSettled([
-        supabase.from('members').select('*', { count: 'exact', head: true }).eq('status', 'active'),
-        supabase.from('members').select('*', { count: 'exact', head: true }).eq('is_founding_member', true),
+        supabase.from('members').select('*', { count: 'exact', head: true }).eq('status', 'active').is('records_cancelled_at', null),
+        supabase.from('members').select('*', { count: 'exact', head: true }).eq('is_founding_member', true).neq('status', 'cancelled').is('records_cancelled_at', null),
         supabase.from('membership_applications').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
         supabase.from('spa_appointments').select('*', { count: 'exact', head: true }).eq('appointment_date', today),
         supabase.from('class_sessions').select('*', { count: 'exact', head: true }).eq('session_date', today),

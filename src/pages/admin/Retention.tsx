@@ -52,7 +52,7 @@ export default function Retention() {
     queryFn: async () => {
       const { data, error } = await supabase.from("members")
         .select("id, first_name, last_name, email, phone, membership_type, status, membership_start_date, activated_at")
-        .neq("status", "cancelled").limit(5000);
+        .neq("status", "cancelled").is("records_cancelled_at", null).limit(5000);
       if (error) throw error;
       return (data ?? []) as RetentionMember[];
     },

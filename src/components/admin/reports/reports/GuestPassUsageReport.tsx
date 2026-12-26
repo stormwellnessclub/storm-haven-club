@@ -127,7 +127,7 @@ export function GuestPassUsageReport({ dateRange, filters }: Props) {
             <div className="flex items-center gap-3">
               <DollarSign className="h-7 w-7 text-primary" />
               <div>
-                <p className="text-xs text-muted-foreground">Total Revenue</p>
+                <p className="text-xs text-muted-foreground">Pass prices (before refunds)</p>
                 <p className="text-xl font-bold">{formatCurrency(data?.totalRevenue || 0)}</p>
               </div>
             </div>

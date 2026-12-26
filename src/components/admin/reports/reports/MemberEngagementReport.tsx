@@ -28,7 +28,8 @@ export function MemberEngagementReport({ dateRange }: Props) {
       const { data: members } = await supabase
         .from("members")
         .select("id, first_name, last_name, email, membership_type, status")
-        .eq("status", "active");
+        .eq("status", "active")
+        .is("records_cancelled_at", null);
 
       if (!members || members.length === 0) return null;
 

@@ -110,7 +110,7 @@ export function ClassPassSalesReport({ dateRange }: Props) {
             <div className="flex items-center gap-3">
               <DollarSign className="h-8 w-8 text-primary" />
               <div>
-                <p className="text-sm text-muted-foreground">Total Revenue</p>
+                <p className="text-sm text-muted-foreground">Pass prices (before refunds)</p>
                 <p className="text-2xl font-bold">{formatCurrency(data?.totalRevenue || 0)}</p>
               </div>
             </div>
