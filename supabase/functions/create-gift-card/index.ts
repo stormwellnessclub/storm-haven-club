@@ -2,14 +2,11 @@
 // Records the gift_cards row and triggers the delivery email to the recipient.
 // Card charging is done by the caller via the existing stripe-payment function
 // so 3DS flows behave identically to the rest of the POS.
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+
 
 const log = (step: string, details?: unknown) =>
   console.log(`[CREATE-GIFT-CARD] ${step}${details ? ` - ${JSON.stringify(details)}` : ""}`);
@@ -139,7 +136,7 @@ serve(async (req) => {
     let emailSent = false;
     if (!isScheduled) {
       try {
-        const { error: emailErr } = await supabase.functions.invoke("send-email", {
+        const { data: emailData, error: emailErr } = await supabase.functions.invoke("send-email", {
           body: {
             type: "gift_card_delivery",
             to: card.recipient_email,
@@ -157,7 +154,7 @@ serve(async (req) => {
             },
           },
         });
-        if (emailErr) {
+        if (emailErr || emailData?.success !== true || emailData?.skipped) {
           log("Email send failed", { err: String(emailErr) });
         } else {
           emailSent = true;

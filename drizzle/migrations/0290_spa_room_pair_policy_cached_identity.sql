@@ -1,0 +1,1 @@
+ALTER POLICY "Staff can read approved room pairs" ON public.spa_room_pairs USING ((select public.has_any_role((select auth.uid()),ARRAY['super_admin','admin','manager','front_desk','spa_staff']::public.app_role[])));

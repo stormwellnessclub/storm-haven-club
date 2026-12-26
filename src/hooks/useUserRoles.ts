@@ -110,6 +110,7 @@ export function useUserRoles() {
 
     let lastError: unknown = null;
     let sawJwtError = false;
+    let triedRenewal = false;
 
     // NOTE: We deliberately do NOT call supabase.auth.getSession() inside this
     // loop. The session was already validated by AuthContext before this hook
@@ -132,6 +133,16 @@ export function useUserRoles() {
       } catch (rpcErr) {
         lastError = rpcErr;
         if (isJwtError(rpcErr)) {
+          // Renew the sign-in once and try again before calling the token bad
+          // (a computer clock that runs slow makes a good sign-in look expired).
+          if (!triedRenewal) {
+            triedRenewal = true;
+            const { error: renewError } = await supabase.auth.refreshSession();
+            if (!renewError) {
+              console.info('[useUserRoles] Sign-in renewed after token error, retrying');
+              continue;
+            }
+          }
           sawJwtError = true;
           console.warn('[useUserRoles] RPC path hit JWT error — token is bad', rpcErr);
           // No point retrying with a bad token. Break out and report.

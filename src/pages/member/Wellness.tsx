@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -29,6 +30,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
+import { trackSpaRequested } from "@/lib/classAdEvents";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import { useAuth } from "@/contexts/AuthContext";
  
@@ -118,6 +120,7 @@ export default function MemberWellness() {
      setOzoneSubmitting(true);
      try {
        const { error } = await supabase.from("spa_service_requests").insert({
+        booking_source_capture_id: await bookingSourceCaptureId(),
          name: ozoneName.trim(),
          email: ozoneEmail.trim(),
          phone: ozonePhone.trim(),
@@ -127,6 +130,7 @@ export default function MemberWellness() {
          message: ozoneMessage.trim() || null,
        });
        if (error) throw error;
+       trackSpaRequested();
        toast.success("Request received — we'll call you to confirm your appointment.");
        setOzoneOpen(false);
      } catch (err: any) {

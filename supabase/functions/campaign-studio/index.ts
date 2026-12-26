@@ -8,12 +8,16 @@ import { addCampaignTracking, htmlToText } from "../_shared/campaignTracking.ts"
 import { requireStaff } from "../_shared/requireStaff.ts";
 import { currentInternalToken, isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { isAllowedTestPhone, isAllowedTestRecipient } from "../_shared/security.ts";
-import { loadSuppressedEmails, marketingHeaders, withMarketingFooter } from "../_shared/marketingEmail.ts";
+import { loadSuppressedEmails, marketingHeaders, UNSUB_PLACEHOLDER, withMarketingFooter } from "../_shared/marketingEmail.ts";
 import { PROMO_SMS_GAP_MS, smsBlockingIssues, smsWordingWarnings } from "../_shared/smsPromoRules.ts";
 import { blocksText, brandIssues, renderCampaignHtml, type Block } from "../_shared/campaignRender.ts";
 import { runGoogleReviewTick, readGoogleReviews } from "../_shared/googleReviewFlow.ts";
 import { seasonalWeekDrafts, SEASONAL_WEEK_PREFIX } from "../_shared/seasonalCampaignWeek.ts";
 import { latestInterest, normalizeCampaignEmail, purchasedAfterInterest, recentlyActive } from "../_shared/seasonalCampaignAudience.ts";
+
+import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts";
+import { excludedEventSlug, includesActiveMemberTexts, withActiveMemberTexts, withoutPaidEventPeople } from "../_shared/eventCampaignAudience.ts";
+import { clubLinkIn, interestedEmails, withPersonalLink } from "../_shared/campaignSmsLink.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -32,6 +36,7 @@ export const AUDIENCES: Record<string, string> = {
   hss_roster: "Higher Self Society roster",
   hss_no_rsvp: "Higher Self Society: no RSVP yet (Dec 3)",
   hss_rsvp_yes: "Higher Self Society: RSVP'd yes (Dec 3)",
+  all_accounts_and_contacts: "Members, non-member accounts and transferred contacts",
   active_members: "Active and frozen members",
   active_only: "Active members only (no frozen)",
   non_members: "Non-members with an account",
@@ -44,6 +49,7 @@ export const AUDIENCES: Record<string, string> = {
   seasonal_interest_spa: "Seasonal Edit: massage clickers, no later purchase",
   seasonal_interest_gifts: "Seasonal Edit: gift clickers, no later purchase",
   seasonal_engaged_this_year: "Seasonal Edit: members + non-members active this year (no imported list)",
+  "event_interested:the-2027-blueprint": "The 2027 Blueprint: clicked or started reserving, no place yet",
 };
 
 async function pageAll(sb: any, table: string, cols: string, apply: (q: any) => any = (q) => q) {
@@ -63,7 +69,10 @@ async function loadAudience(sb: any, key: string): Promise<Person[]> {
   const members = await pageAll(sb, "members", "id, user_id, first_name, last_name, email, phone, status", (q) => q.in("status", ["active", "frozen"]));
   const memberByEmail = new Map(members.map((m: any) => [norm(m.email), m]));
 
-  if (key === "seasonal_engaged_this_year") {
+  if (key === "all_accounts_and_contacts") {
+    for (const audience of ["active_members", "non_members", "email_list_non_members"])
+      for (const p of await loadAudience(sb, audience)) add(p);
+  } else if (key === "seasonal_engaged_this_year") {
     // Members plus recently active non-member accounts; never the imported list (high bounce rate).
     for (const p of await loadAudience(sb, "active_members")) add(p);
     for (const p of await loadAudience(sb, "seasonal_recent_non_members")) add(p);
@@ -127,6 +136,25 @@ async function loadAudience(sb: any, key: string): Promise<Person[]> {
       const [first, ...rest] = String(r.full_name || "").trim().split(/\s+/);
       add({ email: r.email, first_name: first || m?.first_name || null, last_name: rest.join(" ") || m?.last_name || null,
         phone: r.phone || m?.phone || null, user_id: r.user_id || m?.user_id || null, member_id: m?.id ?? null });
+    }
+  } else if (/^event_interested:[a-z0-9-]+$/.test(key)) {
+    // Clicked an email link or tapped a text link to the event page, or started reserving; never anyone with a paid place.
+    const slug = key.split(":")[1];
+    const { data: ev, error: evErr } = await sb.from("events").select("id").eq("slug", slug).maybeSingle();
+    if (evErr || !ev) throw new Error("Could not find that event");
+    const tickets = await pageAll(sb, "event_tickets", "status, user_id, buyer_email, attendee_email, buyer_first_name, buyer_last_name, buyer_phone", (q) => q.eq("event_id", ev.id));
+    const clicks = await pageAll(sb, "marketing_email_events", "email", (q) => q.eq("event", "clicked").ilike("last_url", `%/events/${slug}%`));
+    const taps = await pageAll(sb, "campaign_sms_links", "email", (q) => q.gt("clicks", 0).ilike("url", `%/events/${slug}%`));
+    const accounts = await pageAll(sb, "non_member_profiles", "user_id, first_name, last_name, email, phone", (q) => q.is("merged_into_user_id", null));
+    const contacts = await pageAll(sb, "marketing_contacts", "email, first_name, last_name, phone");
+    const accountBy = new Map(accounts.map((r: any) => [norm(r.email), r]));
+    const contactBy = new Map(contacts.map((r: any) => [norm(r.email), r]));
+    const ticketBy = new Map(tickets.map((t: any) => [norm(t.buyer_email), t]));
+    for (const e of interestedEmails(clicks, taps, tickets)) {
+      const m: any = memberByEmail.get(e), a: any = accountBy.get(e), c: any = contactBy.get(e), t: any = ticketBy.get(e);
+      add({ email: e, first_name: m?.first_name ?? a?.first_name ?? c?.first_name ?? t?.buyer_first_name ?? null,
+        last_name: m?.last_name ?? a?.last_name ?? c?.last_name ?? t?.buyer_last_name ?? null,
+        phone: m?.phone ?? a?.phone ?? c?.phone ?? t?.buyer_phone ?? null, user_id: m?.user_id ?? a?.user_id ?? t?.user_id ?? null, member_id: m?.id ?? null });
     }
   } else if (key === "active_members") {
     for (const m of members) add({ email: m.email, first_name: m.first_name, last_name: m.last_name, phone: m.phone, user_id: m.user_id, member_id: m.id });
@@ -207,6 +235,14 @@ async function startNextRound(id: string) {
   if (!r.ok) throw new Error(`Next round did not start (${r.status})`);
 }
 
+/** An owner-supplied finished email is sent as given; it must carry its own working unsubscribe spot. */
+export function campaignEmailHtml(c: any, firstName: string | null): string {
+  const own = typeof c.custom_html === "string" ? c.custom_html.trim() : "";
+  if (!own) return renderCampaignHtml(c.blocks, { firstName, preheader: c.preheader });
+  if (!own.includes(UNSUB_PLACEHOLDER)) throw new Error("This email has no unsubscribe link, so it cannot be sent");
+  return own;
+}
+
 /** Marks a campaign as sending only if it is still in `from` status; false if someone else got it first. */
 async function claimCampaign(sb: any, id: string, from: string[]) {
   const { data } = await sb.from("marketing_campaigns").update({ status: "sending", last_error: null }).eq("id", id).in("status", from).select("id");
@@ -218,7 +254,16 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
   const deadline = Date.now() + ROUND_MS;
   const round = (Number(c.stats?.round) || 0) + 1;
   let more = false;
-  const people = await loadAudience(sb, c.audience_key);
+  let people = await loadAudience(sb, c.audience_key);
+  const excludeSlug = excludedEventSlug(c.event_tag);
+  let reservationDeadline: string | null = null;
+  if (excludeSlug) {
+    const { data: event, error } = await sb.from("events").select("id,signup_closes_at").eq("slug", excludeSlug).single();
+    if (error || !event) throw new Error("Could not verify the event before excluding paid reservations");
+    reservationDeadline = event.signup_closes_at;
+    const tickets = await pageAll(sb, "event_tickets", "user_id,buyer_email,attendee_email", q => q.eq("event_id", event.id).eq("status", "paid"));
+    people = withoutPaidEventPeople(people, tickets);
+  }
   const emailType = `campaign_${c.id}`;
   const stats: any = { audience: people.length, round, email: { sent: 0, skipped: 0, failed: 0 }, sms: { sent: 0, skipped: 0, failed: 0 } };
   try {
@@ -231,6 +276,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
       const done = new Set(prior.filter((r: any) => r.status === "sent").map((r: any) => norm(r.recipient_email)));
       const failedBefore = new Set(prior.filter((r: any) => r.status === "failed").map((r: any) => norm(r.recipient_email)));
       for (const p of people) {
+        if (eventReservationsClosed(reservationDeadline)) { stats.stopped_reason = "Reservation deadline reached"; break; }
         if (done.has(p.email)) { stats.email.sent++; continue; }
         if (suppressed.has(p.email)) { stats.email.skipped++; continue; }
         if (failedBefore.has(p.email)) { stats.email.failed++; continue; }
@@ -240,7 +286,7 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
         try {
           for (let attempt = 0; attempt < 4; attempt++) {
             // Tracked links + open image, then the unsubscribe footer (left untracked), plus a plain-text twin.
-            const html = await withMarketingFooter(await addCampaignTracking(renderCampaignHtml(c.blocks, { firstName: p.first_name, preheader: c.preheader }), c.id, p.email), p.email);
+            const html = await withMarketingFooter(await addCampaignTracking(campaignEmailHtml(c, p.first_name), c.id, p.email), p.email);
             const resp = await resend.emails.send({ from: FROM, to: [p.email], subject: c.subject, html, text: htmlToText(html),
               reply_to: "admin@stormwellnessclub.com", headers: await marketingHeaders(p.email) } as any);
             err = (resp as any)?.error ?? null;
@@ -258,13 +304,21 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
       }
     }
     if (c.send_sms && c.sms_body && !more) {
+      const textPeople = includesActiveMemberTexts(c.event_tag)
+        ? withActiveMemberTexts(people, await loadAudience(sb, "active_only"))
+        : people;
+      stats.sms.audience = textPeople.length;
       // Numbers this campaign already handled (sent, failed, or blocked for no consent) are not tried again.
       const handled = new Map<string, string>();
       for (const r of await pageAll(sb, "sms_messages", "idempotency_key, status", (q) => q.like("idempotency_key", `mkt-${c.id}:%`)))
         handled.set(String(r.idempotency_key).split(":")[1], String(r.status));
       const seen = new Set<string>();
       const text = smsWithStop(`Storm Wellness Club: ${c.sms_body.replace(/^storm wellness club:\s*/i, "")}`);
-      for (const p of people) {
+      // Short links only once the published site can open them (go-ready.txt ships with the /go page).
+      const goReady = await fetch("https://stormwellnessclub.com/go-ready.txt", { signal: AbortSignal.timeout(5000) })
+        .then(async (r) => r.ok && (await r.text()).trim() === "ok").catch(() => false);
+      const clubUrl = clubLinkIn(text);
+      for (const p of textPeople) {
         const ph = digits(p.phone);
         if (ph.length !== 10 || seen.has(ph)) { stats.sms.skipped++; continue; }
         seen.add(ph);
@@ -277,7 +331,18 @@ async function runCampaign(sb: any, c: any, triggeredBy: string | null) {
         }
         if (Date.now() > deadline) { more = true; break; }
         await sleep(PROMO_SMS_GAP_MS);
-        const r = await sendSms(url, key, ph, p.user_id, `mkt-${c.id}:${ph}`, text, c.sms_image_url);
+        if (eventReservationsClosed(reservationDeadline)) { stats.stopped_reason = "Reservation deadline reached"; break; }
+        // Personal short link so a tap is recorded; if that can't be set up the text goes out as written.
+        let personal = text;
+        if (clubUrl) {
+          try {
+            const { data: link } = await sb.from("campaign_sms_links")
+              .upsert({ campaign_id: c.id, phone: ph, user_id: p.user_id, email: p.email, url: clubUrl }, { onConflict: "campaign_id,phone" })
+              .select("code").single();
+            if (link?.code) personal = withPersonalLink(text, clubUrl, link.code, goReady ? undefined : `${url}/functions/v1/campaign-track`);
+          } catch (e) { console.error("[campaign-studio] text link", (e as Error).message); }
+        }
+        const r = await sendSms(url, key, ph, p.user_id, `mkt-${c.id}:${ph}`, personal, c.sms_image_url);
         if (r.ok) stats.sms.sent++; else if (r.blocked) stats.sms.skipped++; else stats.sms.failed++;
       }
     }

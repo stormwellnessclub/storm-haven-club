@@ -1,0 +1,81 @@
+import Stripe from "https://esm.sh/stripe@18.5.0";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { z } from "https://deno.land/x/zod@v3.22.4/mod.ts";
+import { addOneMonth } from "./dates.ts";
+
+export const replacementSchema = z.object({
+  action: z.literal("replace_cancelled_schedule"),
+  passId: z.string().uuid(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+  installmentCents: z.number().int().positive(),
+  feeCents: z.number().int().nonnegative(),
+  count: z.number().int().min(1).max(24),
+  remainingCents: z.number().int().positive(),
+}).strict();
+
+export function replacementTerms(input: unknown, today: string) {
+  const terms = replacementSchema.parse(input);
+  if (terms.startDate <= today) throw new Error("Replacement must start after today; no immediate collection is allowed");
+  if (terms.installmentCents * terms.count !== terms.remainingCents) throw new Error("Installments must exactly equal the approved remaining training balance");
+  const epoch = (date: string) => {
+    const [y, m, d] = date.split("-").map(Number);
+    const timestamp = Date.UTC(y, m - 1, d, 16) / 1000;
+    if (new Date(timestamp * 1000).toISOString().slice(0, 10) !== date) throw new Error("Invalid billing date");
+    return timestamp;
+  };
+  let endDate = terms.startDate;
+  for (let i = 0; i < terms.count; i++) endDate = addOneMonth(endDate);
+  return { ...terms, start: epoch(terms.startDate), end: epoch(endDate) };
+}
+
+export function selectReplacementCard(cards: Array<{ id: string; created: number; customer: unknown }>, customer: string, previouslySelected: string | null, defaultId: string | null) {
+  const eligible = cards.filter((card) => card.customer === customer);
+  return eligible.find((card) => card.id === previouslySelected)
+    ?? eligible.find((card) => card.id === defaultId)
+    ?? eligible.sort((a, b) => b.created - a.created)[0]
+    ?? null;
+}
+
+// Staff-only continuation of an existing package, never a new sale or charge.
+export async function replaceCancelledSchedule(body: unknown) {
+  const terms = replacementTerms(body, new Intl.DateTimeFormat("en-CA", { timeZone: "America/Detroit" }).format(new Date()));
+  const key = Deno.env.get("STRIPE_SECRET_KEY");
+  if (!key) throw new Error("Stripe is not configured");
+  const stripe = new Stripe(key, { apiVersion: "2025-08-27.basil" });
+  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  const { data: pass, error } = await db.from("pt_passes").select("id,user_id,pack_name,stripe_subscription_id,payment_plan_subscription_id").eq("id", terms.passId).single();
+  if (error || !pass) throw new Error("Existing training package not found");
+  const old = await stripe.subscriptionSchedules.retrieve(pass.payment_plan_subscription_id);
+  if (old.status !== "canceled") throw new Error("Only a cancelled schedule can be replaced; inspect existing autopay first");
+  const oldSubId = typeof old.subscription === "string" ? old.subscription : old.subscription?.id;
+  if (!oldSubId || oldSubId !== pass.stripe_subscription_id) throw new Error("Original training subscription does not match the package");
+  const sub = await stripe.subscriptions.retrieve(oldSubId);
+  if (sub.status !== "canceled") throw new Error("Original training subscription must be cancelled");
+  const customer = typeof old.customer === "string" ? old.customer : old.customer.id;
+  const { data: first, error: firstError } = await db.from("pt_payment_plan_installments").select("payment_method_id").eq("pass_id", pass.id).eq("installment_number", 0).single();
+  if (firstError || !first?.payment_method_id) throw new Error("No previously selected training card");
+  const currentCustomer = await stripe.customers.retrieve(customer);
+  if (currentCustomer.deleted) throw new Error("Stripe customer no longer exists");
+  const defaultCard = currentCustomer.invoice_settings.default_payment_method;
+  const defaultId = typeof defaultCard === "string" ? defaultCard : defaultCard?.id ?? null;
+  const cards: Stripe.PaymentMethod[] = [];
+  for await (const card of stripe.paymentMethods.list({ customer, type: "card", limit: 100 })) cards.push(card);
+  const method = selectReplacementCard(cards, customer, first.payment_method_id, defaultId);
+  if (!method) throw new Error("No saved card on this Stripe customer; add a card before restarting training autopay");
+  const meta = { ...old.metadata, ...sub.metadata, type: "pt_payment_plan", user_id: pass.user_id, pt_pass_id: pass.id, replacement_of: old.id, remaining_training_cents: String(terms.remainingCents) };
+  const base = sub.items.data.find((item: Stripe.SubscriptionItem) => item.price.metadata.role !== "processing_fee");
+  if (!base) throw new Error("Original training product not found");
+  const product = typeof base.price.product === "string" ? base.price.product : base.price.product.id;
+  await stripe.products.retrieve("pt_payment_processing_fee");
+  const reference = `pt_replace:${pass.id}:${terms.startDate}:${terms.remainingCents}:${terms.feeCents}`;
+  const price = await stripe.prices.create({ product, currency: "usd", unit_amount: terms.installmentCents, recurring: { interval: "month" }, nickname: `${pass.pack_name} remaining training installment`, metadata: { role: "installment", pt_pass_id: pass.id } }, { idempotencyKey: `${reference}:base` });
+  const fee = await stripe.prices.create({ product: "pt_payment_processing_fee", currency: "usd", unit_amount: terms.feeCents, recurring: { interval: "month" }, metadata: { role: "processing_fee", type: "processing_fee" } }, { idempotencyKey: `${reference}:fee` });
+  const schedule = await stripe.subscriptionSchedules.create({
+    customer, start_date: terms.start, end_behavior: "cancel",
+    default_settings: { default_payment_method: method.id, collection_method: "charge_automatically" },
+    phases: [{ items: [{ price: price.id, quantity: 1 }, { price: fee.id, quantity: 1 }], end_date: terms.end, proration_behavior: "none", metadata: meta }],
+    metadata: meta,
+  }, { idempotencyKey: reference });
+  if (schedule.status !== "not_started" || schedule.subscription !== null || schedule.phases[0].start_date !== terms.start || schedule.phases[0].end_date !== terms.end) throw new Error(`Inspect created schedule ${schedule.id}: unexpected start or status`);
+  return { success: true, scheduleId: schedule.id, subscriptionId: null, startDate: terms.startDate, count: terms.count, installmentCents: terms.installmentCents, feeCents: terms.feeCents, noChargeToday: true };
+}

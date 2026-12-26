@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { BlackFridayPortalCard } from "@/components/portal/BlackFridayPortalCard";
 import { PortalLayout } from "@/components/portal/PortalLayout";
+import { MyGiftCardsNotice } from "@/components/gift-cards/MyGiftCardsNotice";
 import { useAuth } from "@/contexts/AuthContext";
 import { useNonMemberProfile } from "@/hooks/useNonMemberProfile";
 import { useQuery } from "@tanstack/react-query";
@@ -27,6 +28,7 @@ import { LeaveSpaReviewBanner } from "@/components/spa/LeaveSpaReviewBanner";
 import { ReviewDialog } from "@/components/reviews/ReviewDialog";
 import { ClassMilestonesCard } from "@/components/ClassMilestonesCard";
 import { EventAnnouncementBanner } from "@/components/events/EventAnnouncementBanner";
+import { MyEventFormsCard } from "@/components/events/MyEventFormsCard";
 import { UpcomingRitualsSection } from "@/components/events/UpcomingRitualsSection";
 import { GUEST_PASS_COLUMNS } from "@/lib/guestPassStatus";
 
@@ -153,7 +155,10 @@ export default function PortalDashboard() {
           <p className="text-muted-foreground mt-1">Manage your classes, passes, and bookings.</p>
         </div>
 
+        <MyGiftCardsNotice basePath="/portal" />
+
         {/* Upcoming Event Announcement */}
+        <MyEventFormsCard />
         <EventAnnouncementBanner />
         <BlackFridayPortalCard />
         <UpcomingRitualsSection basePath="/portal" />

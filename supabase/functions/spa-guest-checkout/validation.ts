@@ -7,6 +7,7 @@ export const contactSchema = z.object({
   smsOptIn: z.boolean(),
 });
 export const createSchema = contactSchema.extend({
+  bookingSourceCaptureId: z.string().uuid().nullable().optional(),
   action: z.literal('create'), id: z.string().uuid(), token: z.string().min(40).max(100),
   serviceId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/),

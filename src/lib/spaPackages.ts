@@ -64,6 +64,17 @@ export function packagePriceFor(
   return Math.round(pkg.price_cents * (1 - memberTierRate(membershipType)));
 }
 
+/**
+ * The tier to price with, or null for the regular price. Only an active membership gets the
+ * member price; frozen and past-due members pay the regular price until they are active again.
+ */
+export function memberPricingTier(
+  membership: { status?: string | null; membership_type?: string | null } | null | undefined,
+): string | null {
+  if (!membership || membership.status !== "active") return null;
+  return membership.membership_type ?? "";
+}
+
 /** "Member Price (Gold · 8% off)" — names the member's tier next to their member price. */
 export function memberPriceLabel(membershipType: string | null | undefined): string {
   const rate = memberTierRate(membershipType);

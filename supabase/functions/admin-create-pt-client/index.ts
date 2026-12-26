@@ -42,7 +42,7 @@ Deno.serve(async (req) => {
     let existing = false;
 
     for (const table of ["members", "non_member_profiles", "profiles"]) {
-      const { data } = await supabase.from(table).select("user_id").ilike("email", email).limit(1);
+      const { data } = await supabase.from(table).select("user_id").ilike("email", email.replace(/[\\%_]/g, "\\$&")).limit(1);
       if (data?.[0]?.user_id) {
         userId = data[0].user_id as string;
         existing = true;

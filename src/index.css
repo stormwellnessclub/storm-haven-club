@@ -19,12 +19,22 @@
     /* Earth Smoke (#6C5D3E) → Muted Foreground */
     /* Silver Drift (#C7C6C6) → Warm Gray */
 
+    --ops-paper: 40 33% 96%;
+    --ops-card: 40 30% 99%;
+    --ops-tint: 32 34% 92%;
+    --ops-line: 34 22% 83%;
+    --ops-ink: 30 16% 15%;
+    --ops-brown: 25 30% 35%;
+    --ops-success: 145 30% 31%;
+    --ops-warning: 34 80% 28%;
+    --ops-danger: 0 58% 40%;
     --background: 48 16% 84%; /* Limestone Haze */
     --blueprint-paper: 39 35% 93%;
     --blueprint-ink: 23 41% 17%;
     --blueprint-soft: 24 19% 36%;
     --blueprint-line: 32 21% 75%;
     --blueprint-letter: 36 31% 88%;
+    --blueprint-white: 0 0% 100%;
     --foreground: 38 30% 8%; /* Smoked Umber */
 
     --card: 48 16% 86%; /* Limestone Haze - slightly lighter */
@@ -1190,3 +1200,8 @@
 .gift-reveal-cover { position: absolute; inset: 0; display: grid; align-content: center; transform-origin: top; backface-visibility: hidden; transition: transform 850ms ease, opacity 500ms ease; }
 .gift-reveal-open .gift-reveal-cover { transform: rotateX(110deg); opacity: 0; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .gift-reveal-cover { transition: none; } .gift-reveal-open .gift-reveal-cover { transform: none; visibility: hidden; } }
+
+@layer components {
+  .operations-surface { --foreground: var(--ops-ink); --background: var(--ops-paper); --card: var(--ops-card); --muted-foreground: 30 10% 39%; --input: var(--ops-line); --border: var(--ops-line); --primary: var(--ops-brown); --primary-foreground: var(--ops-paper); }
+  .dark .operations-surface { --ops-paper: 30 15% 12%; --ops-card: 30 15% 16%; --ops-tint: 30 18% 21%; --ops-line: 30 15% 34%; --ops-ink: 40 25% 92%; --ops-brown: 30 25% 43%; --ops-success: 145 40% 68%; --ops-warning: 36 75% 70%; --ops-danger: 0 70% 75%; --muted-foreground: 35 15% 72%; }
+}

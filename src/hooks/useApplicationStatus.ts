@@ -1,3 +1,4 @@
+import { isAccountPaused } from "@/lib/accountPause";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -116,7 +117,7 @@ export function useApplicationStatus() {
 
       // If member found and linked, check their status
       if (memberData) {
-        if (["active", "frozen", "past_due"].includes(memberData.status)) {
+        if (["active", "frozen", "past_due"].includes(memberData.status) || isAccountPaused(memberData)) {
           return {
             status: "active_member",
             memberData,
@@ -131,53 +132,19 @@ export function useApplicationStatus() {
         }
       }
 
-      // No member found by user_id - try to auto-link using secure RPC function with retry
+      // No member linked to this account. A membership with the same email is
+      // never attached automatically: the person first confirms a code emailed
+      // to the address on the membership (UnlinkedMemberFix).
       if (!memberData && user.email) {
-        console.log("[useApplicationStatus] No linked member found, attempting auto-link for:", user.email);
-        
-        const linkResult = await attemptMemberLink(3);
-        
-        if (linkResult.success && linkResult.linkedMember) {
-          const linkedMember = linkResult.linkedMember;
-          
-          if (["active", "frozen", "past_due"].includes(linkedMember.status)) {
-            return {
-              status: "active_member",
-              memberData: linkedMember,
-            };
-          }
-          
-          if (linkedMember.status === "pending_activation") {
-            return {
-              status: "pending_activation",
-              memberData: linkedMember,
-            };
-          }
-        } else {
-          console.warn("[useApplicationStatus] Auto-link failed after retries, checking for unlinked member by email...");
-          
-          // Check if there's a member record with matching email that just hasn't been linked yet
-          // IMPORTANT: Validate exact email match to prevent security issues
-          if (user.email) {
-            const { data: unlinkedMember } = await supabase
-              .from("members")
-              .select("id, email, status, first_name, last_name")
-              .ilike("email", user.email)
-              .is("user_id", null)
-              .maybeSingle();
-            
-            // Verify exact email match (case-insensitive) before returning unlinked member
-            if (unlinkedMember && 
-                unlinkedMember.email?.toLowerCase() === user.email.toLowerCase() &&
-                ['pending_activation', 'active'].includes(unlinkedMember.status)) {
-              console.warn("[useApplicationStatus] Found unlinked member record:", unlinkedMember.email);
-              // Return special status so UI can prompt user to fix
-              return {
-                status: "unlinked_member",
-                unlinkedMemberData: unlinkedMember,
-              };
-            }
-          }
+        const { data: hasUnlinked, error: unlinkedError } = await (supabase as any).rpc("has_unlinked_membership");
+        if (unlinkedError) {
+          console.warn("[useApplicationStatus] Unlinked membership check failed:", unlinkedError.message);
+        }
+        if (hasUnlinked === true) {
+          return {
+            status: "unlinked_member",
+            unlinkedMemberData: { id: "", email: user.email, status: "", first_name: "", last_name: "" },
+          };
         }
       }
 

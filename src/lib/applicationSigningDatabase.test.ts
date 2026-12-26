@@ -1,0 +1,80 @@
+// @vitest-environment node
+import { PGlite } from '@electric-sql/pglite';
+import { readFileSync } from 'node:fs';
+import { beforeAll, afterAll, it, expect } from 'vitest';
+import { INITIAL_KEYS } from './applicationSigning';
+let db: PGlite;
+const signing = (mode = 'typed') => ({ initials: Object.fromEntries(INITIAL_KEYS.map(k => [k, 'JD'])), mode, signature: mode === 'typed' ? 'Jane Doe' : 'data:image/png;base64,' + 'A'.repeat(120) });
+beforeAll(async () => {
+ db = new PGlite();
+ await db.exec(`create role anon; create role authenticated; create schema auth; create function auth.role() returns text language sql as $$select 'anon'::text$$;
+ create table membership_applications(id uuid default gen_random_uuid(), one_year_commitment boolean default true, membership_agreement_signed boolean default true, liability_waiver_signed boolean default true, ack_initiation_fee boolean default true, ack_card_on_file boolean default true, ack_final_readiness boolean default true);
+create table application_submit_attempts(client_key text primary key,payload jsonb,application_id uuid,created_at timestamptz default now());
+ alter table membership_applications add column created_at timestamptz default now(),add column status text default 'pending',add column email text,add column previous_versions jsonb default '[]',add column reapplied_at timestamptz;
+alter table membership_applications add column first_name text;
+alter table membership_applications add column last_name text;
+alter table membership_applications add column full_name text;
+alter table membership_applications add column gender text;
+alter table membership_applications add column address text;
+alter table membership_applications add column city text;
+alter table membership_applications add column state text;
+alter table membership_applications add column zip_code text;
+alter table membership_applications add column country text;
+alter table membership_applications add column phone text;
+alter table membership_applications add column membership_plan text;
+alter table membership_applications add column other_goals text;
+alter table membership_applications add column other_services text;
+alter table membership_applications add column previous_member text;
+alter table membership_applications add column other_motivation text;
+alter table membership_applications add column lifestyle_integration text;
+alter table membership_applications add column holistic_wellness text;
+alter table membership_applications add column referred_by_member text;
+alter table membership_applications add column founding_member text;
+alter table membership_applications add column stripe_customer_id text;
+alter table membership_applications add column card_brand text;
+alter table membership_applications add column card_last4 text;
+alter table membership_applications add column date_of_birth date;
+alter table membership_applications add column wellness_goals text[];
+alter table membership_applications add column services_interested text[];
+alter table membership_applications add column motivations text[];
+alter table membership_applications add column payment_info_provided boolean;
+alter table membership_applications add column card_exp_month int;
+alter table membership_applications add column card_exp_year int;
+ insert into membership_applications default values;`);
+ const sql = readFileSync('drizzle/migrations/0275_membership_application_signatures.sql','utf8');
+ await db.exec(sql);
+ // Current rule: a repeat application needs the invitation link sent to that email.
+ await db.exec(`alter table membership_applications add column if not exists interest_invite_token uuid;
+ create table membership_interest(id uuid default gen_random_uuid(), email text, invite_token uuid);
+ insert into membership_interest(email, invite_token) values ('Jane@Example.com','11111111-1111-4111-8111-111111111111'),('other@example.com','22222222-2222-4222-8222-222222222222');`);
+ await db.exec(readFileSync('drizzle/migrations/0296_reapplication_needs_invitation.sql','utf8'));
+}, 30000);
+afterAll(async () => { await db.close(); });
+it('keeps historical applications unsigned without making up a signature', async () => expect((await db.query<{ application_signing: unknown }>('select application_signing from membership_applications')).rows[0].application_signing).toBeNull());
+it('refuses new website applications without a signature', async () => { await expect(db.exec('insert into membership_applications default values')).rejects.toThrow('Initials and a typed or drawn signature are required'); });
+it('refuses a missing initial even with a typed signature', async () => { const s = signing(); s.initials.commitment=''; await expect(db.query('insert into membership_applications(application_signing) values ($1)',[s])).rejects.toThrow('Initial each acknowledgment'); });
+it('saves both signature methods with an authoritative timestamp and 12-month terms', async () => { for(const mode of ['typed','drawn']) { const s = signing(mode); const row = (await db.query<{ application_signing: Record<string,unknown> }>('insert into membership_applications(application_signing) values ($1) returning application_signing',[s])).rows[0].application_signing; expect(row.signature).toBe(s.signature); expect(row.initials).toEqual(s.initials); expect(row.signed_at).toBeTruthy(); expect(row.commitment_text).toContain('one year (12 months)'); expect(row.commitment_text).toContain('no early termination option'); } });
+it('refuses signing when the commitment is not acknowledged', async () => { await expect(db.query('insert into membership_applications(application_signing,one_year_commitment) values ($1,false)',[signing()])).rejects.toThrow('Acknowledge every application term'); });
+
+it('resubmission saves the new signature and retains the previous signature', async () => {
+ const old = signing();
+ const original = (await db.query<{id:string}>('insert into membership_applications(email,date_of_birth,application_signing) values ($1,$2,$3) returning id',['jane@example.com','1992-04-18',old])).rows[0];
+ const updated = {...signing(),signature:'Jane Updated'};
+ const payload = {email:'jane@example.com',date_of_birth:'1992-04-18',interest_invite_token:'11111111-1111-4111-8111-111111111111',application_signing:updated,one_year_commitment:true,membership_agreement_signed:true,liability_waiver_signed:true,ack_initiation_fee:true,ack_card_on_file:true,ack_final_readiness:true};
+ await db.query('insert into application_submit_attempts(client_key,payload) values ($1,$2)',['repeat',payload]);
+ const result=(await db.query<{id:string}>('select apply_pending_reapplication($1) id',['repeat'])).rows[0];
+ expect(result.id).toBe(original.id);
+ const row=(await db.query<{application_signing:{signature:string},previous_versions:{application_signing:{signature:string}}[]}>('select application_signing,previous_versions from membership_applications where id=$1',[original.id])).rows[0];
+ expect(row.application_signing.signature).toBe('Jane Updated');
+ expect(row.previous_versions[0].application_signing.signature).toBe('Jane Doe');
+});
+
+it('a repeat application without that email\'s invitation link changes nothing, even with the right email and birth date', async () => {
+ const base = {email:'jane@example.com',date_of_birth:'1992-04-18',phone:'313-555-0000',application_signing:{...signing(),signature:'Someone Else'},one_year_commitment:true,membership_agreement_signed:true,liability_waiver_signed:true,ack_initiation_fee:true,ack_card_on_file:true,ack_final_readiness:true};
+ const before = (await db.query<{application_signing:{signature:string},phone:string|null}>("select application_signing, phone from membership_applications where email='jane@example.com'")).rows[0];
+ await db.query('insert into application_submit_attempts(client_key,payload) values ($1,$2)',['no-link',base]);
+ await db.query('insert into application_submit_attempts(client_key,payload) values ($1,$2)',['wrong-link',{...base,interest_invite_token:'22222222-2222-4222-8222-222222222222'}]);
+ for (const key of ['no-link','wrong-link']) expect((await db.query<{id:string|null}>('select apply_pending_reapplication($1) id',[key])).rows[0].id).toBeNull();
+ const after = (await db.query<{application_signing:{signature:string},phone:string|null}>("select application_signing, phone from membership_applications where email='jane@example.com'")).rows[0];
+ expect(after).toEqual(before);
+});

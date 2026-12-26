@@ -179,6 +179,7 @@ export default function PTSchedule() {
         title="Schedule"
         subtitle="Day, week, trainer and location views. Click any slot to book, any card to manage."
         actions={<>
+          <button className={ptButtonClass("outline")} onClick={() => navigate("/admin/personal-training/trainers")}>Edit trainer hours</button>
           <button className={`${ptButtonClass("outline")} md:hidden`} onClick={() => navigate("/admin/pt/m/requests")}>Phone view</button>
           <button className={ptButtonClass()} onClick={() => { setPresetDate(date); setBookOpen(true); }}>
             <Plus className="h-4 w-4" /> Book session

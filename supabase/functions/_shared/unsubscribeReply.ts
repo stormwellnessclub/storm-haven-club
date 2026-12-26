@@ -24,3 +24,24 @@ export function isUnsubscribeReply(subject: string, body: string): boolean {
   const subj = String(subject ?? "").replace(/^(re|fw|fwd):\s*/gi, "").trim();
   return !text && REQUEST.test(subj);
 }
+
+/** Explicit email requests, not text-message opt-outs or negated requests. */
+export function emailUnsubscribeRequest(subject: string, body: string): boolean {
+  if (isUnsubscribeReply(subject, body)) return true;
+  const text = replyText(body);
+  return text.split(/(?<=[.!?])\s+/).some(sentence => {
+    if (/\b(texts?|sms|don't|do not|not unsubscribe|keep (?:my |the )?emails)\b/i.test(sentence)) return false;
+    return /\b(?:unsubscribe me|remove me (?:from|off)|take me off)\b/i.test(sentence);
+  });
+}
+
+/** Explanations of a failed unsubscribe and a short signature are part of the request. */
+export function onlyEmailUnsubscribeRequest(subject: string, body: string): boolean {
+  if (isUnsubscribeReply(subject, body)) return true;
+  if (!emailUnsubscribeRequest(subject, body)) return false;
+  const text = replyText(body);
+  return text.split(/(?<=[.!?])\s+/).every(sentence =>
+    /\b(?:unsubscribe me|remove me (?:from|off)|take me off)\b/i.test(sentence) ||
+    /^(?:I['’]ve tried|I have tried|it keeps taking me|the (?:unsubscribe )?link|thanks\b|thank you\b)/i.test(sentence)
+  );
+}

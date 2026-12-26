@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
+import { pickApplicationCustomer } from "../_shared/applicationCustomer.ts";
 import { isMembershipCollection, recordManualCharge, settleMembershipCollection } from "../_shared/manualChargeLedger.ts";
 import { selectChargePaymentMethod } from "../_shared/paymentMethods.ts";
 import { invoiceServicePeriod } from "../_shared/invoicePeriod.ts";
@@ -9,6 +10,7 @@ import { classPassSuccessUrl } from "../_shared/classPassCheckoutUrl.ts";
 import { labelCheckoutPurchases } from "../_shared/checkoutPurchaseLabels.ts";
 import { getInvoiceSubscriptionId, getSubscriptionPeriod, resolveInvoicePaymentIntentId } from "../_shared/stripeInvoice.ts";
 import { syncPaymentIntentRefund } from "../_shared/refundSync.ts";
+import { trustedOrigin } from "../_shared/security.ts";
 import { reserveAccountCredit, creditCoupon, attachHoldToSession, releaseHold } from "../_shared/accountCredit.ts";
 
 const corsHeaders = {
@@ -600,20 +602,6 @@ serve(async (req) => {
         throw new Error("Missing required fields for application setup (email, name)");
       }
 
-      // Block check for application setup
-      const { data: blockedApp } = await supabase
-        .from('blocked_persons')
-        .select('id')
-        .ilike('email', applicantEmail.trim())
-        .maybeSingle();
-      if (blockedApp) {
-        logStep("BLOCKED person attempted application setup", { email: applicantEmail });
-        return new Response(
-          JSON.stringify({ error: "Access denied. You are not permitted to use our services." }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 403 }
-        );
-      }
-
       // Validate email format
       const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
       if (!emailRegex.test(applicantEmail)) {
@@ -622,13 +610,35 @@ serve(async (req) => {
 
       logStep("Creating application setup for", { email: applicantEmail, name: applicantName });
 
-      // Check if customer already exists
-      const customers = await stripe.customers.list({ email: applicantEmail, limit: 1 });
+      // The public form never attaches to a member's or client's existing payment record:
+      // it only reuses a record this form created earlier that nobody's account is linked to.
+      // Staff adding a card for an applicant may reuse the applicant's existing record.
+      let callerIsStaff = false;
+      try {
+        const callerToken = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+        if (callerToken && callerToken.split('.').length === 3) {
+          const { data: callerData } = await supabase.auth.getUser(callerToken);
+          if (callerData?.user?.id) {
+            const { data: staff } = await supabase.rpc('has_any_role', {
+              _user_id: callerData.user.id,
+              _roles: ['super_admin', 'admin', 'manager', 'front_desk'],
+            });
+            callerIsStaff = staff === true;
+          }
+        }
+      } catch (_) { callerIsStaff = false; }
+
+      // Anyone can type any email into the public form, so it always gets a payment record of
+      // its own. Only staff adding a card for an applicant reuse the applicant's existing record.
+      const customers = callerIsStaff
+        ? await stripe.customers.list({ email: applicantEmail, limit: 10 })
+        : { data: [] as any[] };
       let customerId: string;
-      
-      if (customers.data.length > 0) {
-        customerId = customers.data[0].id;
-        logStep("Found existing Stripe customer", { customerId });
+      const reusable = pickApplicationCustomer(customers.data as any[], [], callerIsStaff);
+
+      if (reusable) {
+        customerId = reusable;
+        logStep("Reusing application Stripe customer", { customerId });
       } else {
         const customer = await stripe.customers.create({
           email: applicantEmail,
@@ -1036,11 +1046,30 @@ serve(async (req) => {
 
 
     // Get or create Stripe customer
+    // Sign-ups are confirmed automatically, so an email match alone never proves who owns a
+    // payment record. A record is used only when it is saved on this account's own membership or
+    // client profile, or was created for this account earlier (it carries the account id).
     const getOrCreateCustomer = async (): Promise<string> => {
-      const customers = await stripe.customers.list({ email: user.email!, limit: 1 });
-      if (customers.data.length > 0) {
-        logStep("Found existing Stripe customer", { customerId: customers.data[0].id });
-        return customers.data[0].id;
+      const [ownMember, ownClient] = await Promise.all([
+        supabase.from('members').select('stripe_customer_id, status')
+          .eq('user_id', user.id).not('stripe_customer_id', 'is', null)
+          .order('updated_at', { ascending: false }).limit(5),
+        supabase.from('non_member_profiles').select('stripe_customer_id')
+          .eq('user_id', user.id).not('stripe_customer_id', 'is', null).limit(1),
+      ]);
+      if (ownMember.error || ownClient.error) throw new Error("Could not load your payment profile. Please try again.");
+      const memberRows = ownMember.data ?? [];
+      const saved = (memberRows.find((m: any) => m.status !== 'cancelled') ?? memberRows[0])?.stripe_customer_id
+        ?? ownClient.data?.[0]?.stripe_customer_id;
+      if (saved) {
+        logStep("Using payment record saved on this account", { customerId: saved });
+        return saved;
+      }
+      const customers = await stripe.customers.list({ email: user.email!, limit: 20 });
+      const own = customers.data.find((c: any) => !c.deleted && c.metadata?.user_id === user.id);
+      if (own) {
+        logStep("Found Stripe customer created for this account", { customerId: own.id });
+        return own.id;
       }
       const customer = await stripe.customers.create({
         email: user.email!,
@@ -1192,6 +1221,9 @@ serve(async (req) => {
 
         // Command 0A: memberId must be owned by the caller (or staff, audited).
         const ownedMember = await resolveOwnedMember(memberId, 'create_activation_checkout');
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (ownedMember.status === 'pending_activation' && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
         const customerId = ownedMember.stripe_customer_id ?? await getOrCreateCustomer();
         await bindCustomerToMember(ownedMember, customerId, 'create_activation_checkout');
 
@@ -2099,7 +2131,8 @@ serve(async (req) => {
           logStep("Saved stripe_customer_id to member", { userId: user.id, customerId });
         }
         
-        const origin = req.headers.get('origin') || 'https://stormwellnessclub.com';
+        // Only this club's own sites may be the return address.
+        const origin = trustedOrigin(req);
 
         const portalSession = await stripe.billingPortal.sessions.create({
           customer: customerId,
@@ -3470,6 +3503,10 @@ serve(async (req) => {
         // Same logic as create_activation_checkout but can be called by admin
         const { tier, gender, isFoundingMember, startDate, memberId, skipAnnualFee, successUrl, cancelUrl } = body;
         await assertOwnerOrStaff(memberId);
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        const { data: agreementMember } = await supabase.from('members').select('status, activated_at').eq('id', memberId).single();
+        if (agreementMember?.status === 'pending_activation' && !agreementMember.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
 
         if (!tier || !gender || !startDate || !memberId) {
 
@@ -3900,6 +3937,9 @@ serve(async (req) => {
 
         // Command 0A: memberId must be owned by the caller (or staff, audited).
         const spiMember = await resolveOwnedMember(memberId, 'create_subscription_payment_intent');
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (spiMember.status === 'pending_activation' && !spiMember.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
         const customerId = spiMember.stripe_customer_id ?? await getOrCreateCustomer();
         await bindCustomerToMember(spiMember, customerId, 'create_subscription_payment_intent');
 
@@ -3974,6 +4014,9 @@ serve(async (req) => {
 
         // Command 0A: memberId must be owned by the caller (or staff, audited).
         const memberData = await resolveOwnedMember(memberId, 'create_subscription_from_payment');
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (memberData.status === 'pending_activation' && !memberData.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
 
         if (!memberData?.stripe_customer_id) {
           throw new Error("Member has no Stripe customer ID");
@@ -4198,7 +4241,7 @@ serve(async (req) => {
         // Get member data - include annual fee fields to prevent double-charging
         const { data: memberData, error: memberError } = await supabase
           .from('members')
-          .select('stripe_customer_id, user_id, email, first_name, last_name, annual_fee_paid_at, annual_fee_subscription_id')
+          .select('stripe_customer_id, user_id, email, first_name, last_name, annual_fee_paid_at, annual_fee_subscription_id, status, activated_at')
           .eq('id', memberId)
           .single();
 
@@ -4206,6 +4249,10 @@ serve(async (req) => {
           throw new Error("Member not found");
         }
 
+
+        const { data: agreementState, error: agreementError } = await supabase.rpc('membership_agreement_state_internal', { p_member_id: memberId });
+        if (agreementError) throw agreementError;
+        if (memberData.status === 'pending_activation' && !memberData.activated_at && !(agreementState as any)?.onboarding_complete) throw new Error('The new Membership Agreement must be signed before activation.');
         if (!memberData.stripe_customer_id) {
           throw new Error("Member has no Stripe customer ID. Add a payment method first.");
         }
@@ -4780,8 +4827,23 @@ serve(async (req) => {
           throw new Error("Member not found");
         }
 
-        // Use provided customer ID if member doesn't have one yet
-        const customerIdToUse = memberData?.stripe_customer_id || providedCustomerId;
+        // A payment record named by the caller is used only when the member has none saved and
+        // either staff are doing this, or the club's own card step created it for this member.
+        let trustedProvidedId: string | null = null;
+        if (!memberData?.stripe_customer_id && typeof providedCustomerId === 'string' && /^cus_[A-Za-z0-9]+$/.test(providedCustomerId)) {
+          if (await isStaffCaller(['super_admin', 'admin', 'manager', 'front_desk'])) {
+            trustedProvidedId = providedCustomerId;
+          } else {
+            const { data: ownSetup } = await supabase
+              .from('card_setup_attempts')
+              .select('id')
+              .eq('member_id', memberId)
+              .eq('stripe_customer_id', providedCustomerId)
+              .limit(1);
+            if (ownSetup && ownSetup.length > 0) trustedProvidedId = providedCustomerId;
+          }
+        }
+        const customerIdToUse = memberData?.stripe_customer_id || trustedProvidedId;
 
         if (!customerIdToUse) {
           logStep("No stripe_customer_id, cannot sync card metadata", { memberId });
@@ -4792,10 +4854,10 @@ serve(async (req) => {
         }
 
         // If member record was missing customer ID but we have one provided, update it now
-        if (!memberData?.stripe_customer_id && providedCustomerId) {
+        if (!memberData?.stripe_customer_id && trustedProvidedId) {
           const { error: customerUpdateError } = await supabase
             .from('members')
-            .update({ stripe_customer_id: providedCustomerId })
+            .update({ stripe_customer_id: trustedProvidedId })
             .eq('id', memberId);
           
           if (customerUpdateError) {
@@ -4805,7 +4867,7 @@ serve(async (req) => {
           } else {
             logStep("Updated member with provided stripe_customer_id", { 
               memberId, 
-              customerId: providedCustomerId 
+              customerId: trustedProvidedId 
             });
           }
         }
@@ -5437,6 +5499,43 @@ serve(async (req) => {
         const actionDataParsed = actionData.action_data as Record<string, unknown>;
         const undoMemberId = actionData.member_id;
 
+        // Process refund if requested
+        let undoRefund: { id: string; status: string | null } | null = null;
+        if (includeRefund) {
+            if (!actionDataParsed.payment_intent_id) throw new Error("No payment intent is recorded for this action");
+            const piId = String(actionDataParsed.payment_intent_id);
+            const chargeAmountVal = actionDataParsed.charge_amount as number;
+
+            // A refund through undo is the owner's decision, never on the staff member's own
+            // account, and only for a payment that really belongs to the member in the entry.
+            if (!isUndoSuperAdmin) throw new Error("Only the owner can refund through undo");
+            const { data: undoMember } = await supabase
+              .from('members')
+              .select('user_id, stripe_customer_id')
+              .eq('id', undoMemberId)
+              .maybeSingle();
+            if (!undoMember?.stripe_customer_id) throw new Error("Member has no payment record to refund");
+            if (undoMember.user_id && undoMember.user_id === user.id) throw new Error("You cannot refund your own payments");
+            const undoPi = await stripe.paymentIntents.retrieve(piId);
+            const undoPiCustomer = typeof undoPi.customer === 'string' ? undoPi.customer : undoPi.customer?.id ?? null;
+            if (undoPiCustomer !== undoMember.stripe_customer_id) throw new Error("That payment does not belong to this member");
+            if (chargeAmountVal && (!Number.isInteger(chargeAmountVal) || chargeAmountVal <= 0 || chargeAmountVal > (undoPi.amount_received ?? 0))) {
+              throw new Error("Refund amount is not valid for this payment");
+            }
+
+            const refund = await stripe.refunds.create({
+              payment_intent: piId,
+              amount: chargeAmountVal || undefined,
+            }, { idempotencyKey: `undo-admin-action-refund-${actionLogId}` });
+            if (refund.status !== "succeeded" && refund.status !== "pending") {
+              throw new Error(`Refund was not accepted (${refund.status || "unknown"}). Action was not undone.`);
+            }
+            undoRefund = { id: refund.id, status: refund.status };
+            await copyRefundToRecords(supabase, stripe, piId);
+            logStep("Processed refund as part of undo", { refundId: refund.id, amount: refund.amount });
+        }
+
+
         // Process based on action type
         switch (actionData.action_type) {
           case 'create_subscription':
@@ -5513,22 +5612,6 @@ serve(async (req) => {
           }
         }
 
-        // Process refund if requested
-        if (includeRefund && actionDataParsed.payment_intent_id) {
-          try {
-            const piId = actionDataParsed.payment_intent_id as string;
-            const chargeAmountVal = actionDataParsed.charge_amount as number;
-            
-            const refund = await stripe.refunds.create({
-              payment_intent: piId,
-              amount: chargeAmountVal || undefined,
-            });
-            logStep("Processed refund as part of undo", { refundId: refund.id, amount: refund.amount });
-          } catch (refundErr) {
-            logStep("Warning: Failed to process refund", { error: String(refundErr) });
-          }
-        }
-
         // Mark action as undone
         const { error: markUndoneError } = await supabase
           .from('admin_action_log')
@@ -5547,6 +5630,7 @@ serve(async (req) => {
             success: true,
             memberId: undoMemberId,
             actionType: actionData.action_type,
+            refund: undoRefund,
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
         );
@@ -7644,9 +7728,26 @@ serve(async (req) => {
       case 'create_guest_payment_link': {
         const { guestEmail, guestName, amount: guestAmount, description: guestDesc, serviceId, successUrl: guestSuccessUrl, cancelUrl: guestCancelUrl } = body;
 
+        // Staff only: this changes a guest's billing record and creates a payment page in their name.
+        await assertStaff(['super_admin', 'admin', 'manager', 'front_desk']);
+
         if (!guestEmail || !guestName || !guestAmount) {
           throw new Error("Missing required fields: guestEmail, guestName, amount");
         }
+        if (typeof guestEmail !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(guestEmail) || guestEmail.length > 255) {
+          throw new Error("Invalid guest email");
+        }
+        if (!Number.isInteger(guestAmount) || guestAmount < 50 || guestAmount > 2_000_000) {
+          throw new Error("Invalid amount");
+        }
+        // The payment page only ever returns to this club's own sites.
+        const guestOrigin = trustedOrigin(req);
+        const ownSiteUrl = (value: unknown, fallback: string): string => {
+          try {
+            if (typeof value === 'string' && new URL(value).origin === guestOrigin) return value;
+          } catch (_) { /* not a web address */ }
+          return fallback;
+        };
 
         logStep("Creating guest payment link", { guestEmail, guestName, amount: guestAmount });
 
@@ -7670,7 +7771,7 @@ serve(async (req) => {
         await supabase
           .from('guest_passes')
           .update({ stripe_customer_id: guestCustomerId })
-          .ilike('guest_email', guestEmail);
+          .ilike('guest_email', guestEmail.replace(/[\\%_]/g, '\\$&'));
 
         // Create checkout session in payment mode with card saved for future use
         const guestSession = await stripe.checkout.sessions.create({
@@ -7696,8 +7797,8 @@ serve(async (req) => {
             guest_name: guestName,
             guest_email: guestEmail,
           },
-          success_url: guestSuccessUrl || `${req.headers.get('origin') || ''}/admin/guests?payment=success`,
-          cancel_url: guestCancelUrl || `${req.headers.get('origin') || ''}/admin/guests?payment=cancelled`,
+          success_url: ownSiteUrl(guestSuccessUrl, `${guestOrigin}/admin/guests?payment=success`),
+          cancel_url: ownSiteUrl(guestCancelUrl, `${guestOrigin}/admin/guests?payment=cancelled`),
         });
 
         logStep("Guest payment link created", { sessionId: guestSession.id, url: guestSession.url });
@@ -8556,16 +8657,22 @@ serve(async (req) => {
           cancel_url: `${origin}/card-added?status=cancelled`,
         });
 
+        // Keep a record of the link so staff can see whether the card was saved or declined.
+        // Stored under the SetupIntent id, which is what the bank's answer arrives with.
+        const linkSetupIntentId = typeof setupSession.setup_intent === 'string'
+          ? setupSession.setup_intent
+          : setupSession.setup_intent?.id ?? setupSession.id;
         try {
-          await supabase.from('card_setup_attempts').insert({
+          const { error: attemptErr } = await supabase.from('card_setup_attempts').insert({
             member_id: null,
             stripe_customer_id: nmCustomerId,
-            stripe_setup_intent: setupSession.id,
+            stripe_setup_intent: linkSetupIntentId,
             source: 'admin_nonmember_link',
             status: 'initiated',
-            metadata: { user_id: targetUserId, initiated_by: user.id },
+            metadata: { user_id: targetUserId, initiated_by: user.id, checkout_session_id: setupSession.id },
           });
-        } catch (_e) { /* non-fatal */ }
+          if (attemptErr) logStep("Card link record failed", { error: attemptErr.message });
+        } catch (e) { logStep("Card link record exception", { error: String(e) }); }
 
         let emailSent = false;
         if (sendEmailFlag) {

@@ -165,7 +165,7 @@ export default function InstructorPay() {
                                     <span className="block text-xs text-gray-500">{i.notes}</span>
                                   )}
                                 </td>
-                                <td className="py-2 pr-3 text-center">{i.attendance_count}</td>
+                                <td className="py-2 pr-3 text-center">{i.attendance_count}{i.no_show_count ? ` · ${i.no_show_count} no-show` : ""}</td>
                                 <td className="py-2 pr-3 text-right">{money(Number(i.rate))}</td>
                                 <td className="py-2 text-right font-medium">
                                   {money(Number(i.amount))}
@@ -201,8 +201,8 @@ export default function InstructorPay() {
         </div>
 
         <p className="mt-6 text-xs text-gray-500">
-          Classes with no one checked in are listed for reference but aren't paid. Cancelled classes
-          are excluded.
+          A class is paid once it has run with at least one client booked who did not cancel. Classes
+          nobody booked are listed but not paid. Cancelled classes are left out.
         </p>
       </div>
     </InstructorShell>

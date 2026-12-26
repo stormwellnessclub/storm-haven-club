@@ -57,13 +57,19 @@ function dayIndexFromWord(word: string): number | null {
   return null;
 }
 
+/** Longest note the day/time reader will look at. */
+export const MAX_NOTE_LENGTH = 4000;
+
 /** Handles compact letter lists like "M,W,F" or "W F mornings" */
 function parseLetterList(text: string): number[] {
   const found = new Set<number>();
   const letterMap: Record<string, number> = { m: 1, w: 3, f: 5, r: 4, u: 0 };
   // Only treat single letters as days when comma/slash separated or space
   // separated in a short cluster, to avoid false positives from prose.
-  const clusters = text.match(/\b(?:[mtwrfsu])(?:\s*[,/&+ ]\s*[mtwrfsu])+\b/gi) ?? [];
+  // Spaces are collapsed first and the note is capped, so a very long or oddly spaced
+  // note from the public form can never slow this down.
+  const compact = text.slice(0, MAX_NOTE_LENGTH).replace(/\s+/g, " ");
+  const clusters = compact.match(/\b[mtwrfsu](?: ?[,/&+ ] ?[mtwrfsu])+\b/gi) ?? [];
   for (const cluster of clusters) {
     for (const ch of cluster.toLowerCase().replace(/[^a-z]/g, "")) {
       if (letterMap[ch] !== undefined) found.add(letterMap[ch]);
@@ -102,7 +108,7 @@ function bucketForLabel(label: string): TimeBucket | null {
 }
 
 export function parsePreferredTimes(raw: string | null | undefined): ParsedPreferredTimes {
-  const text = (raw ?? "").trim();
+  const text = (raw ?? "").trim().slice(0, MAX_NOTE_LENGTH);
   const empty: ParsedPreferredTimes = {
     days: [],
     timeChips: [],

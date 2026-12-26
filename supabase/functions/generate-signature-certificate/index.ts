@@ -1,14 +1,11 @@
+import { membershipAgreementCertificate } from "../_shared/membershipAgreementCertificate.ts";
+import { z } from "npm:zod@3.23.8";
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 // Generate a Certificate of Electronic Signature PDF for a given user + agreement.
 // Returns a multi-page PDF: cover page (certificate) + embedded agreement PDF.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { PDFDocument, StandardFonts, rgb } from "npm:pdf-lib@1.17.1";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-};
 
 const AGREEMENT_TO_PROFILE_COLUMN: Record<string, string> = {
   liability_waiver: "waiver_signed_at",
@@ -83,7 +80,9 @@ Deno.serve(async (req) => {
       });
     }
 
-    const { user_id, agreement_type } = await req.json();
+    const parsed = z.object({ user_id: z.string().uuid(), agreement_type: z.string(), acceptance_id: z.string().uuid().optional() }).safeParse(await req.json());
+    if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid certificate request", details: parsed.error.flatten() }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    const { user_id, agreement_type, acceptance_id } = parsed.data;
     if (!user_id || !agreement_type) {
       return new Response(JSON.stringify({ error: "user_id and agreement_type required" }), {
         status: 400,
@@ -112,6 +111,22 @@ Deno.serve(async (req) => {
         status: 404,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
+    }
+
+
+    if (agreement_type === "membership_agreement") {
+      const { data: members, error: memberErr } = await admin.from("members").select("id").eq("user_id", user_id);
+      if (memberErr) throw memberErr;
+      const memberIds = (members || []).map(m => m.id);
+      let query = admin.from("membership_agreement_acceptances").select("*")
+        .or(`user_id.eq.${user_id}${memberIds.length ? ",member_id.in.(" + memberIds.join(",") + ")" : ""}`)
+        .order("recorded_at", { ascending: false }).order("id").limit(1);
+      if (acceptance_id) query = query.eq("id", acceptance_id);
+      const { data: acceptance, error: acceptanceErr } = await query.maybeSingle();
+      if (acceptanceErr) throw acceptanceErr;
+      if (!acceptance) return new Response(JSON.stringify({ error: "No preserved membership agreement acceptance found" }), { status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      const bytes = await membershipAgreementCertificate(acceptance, `${profile.first_name || ""} ${profile.last_name || ""}`.trim());
+      return new Response(bytes, { headers: { ...corsHeaders, "Content-Type": "application/pdf", "Content-Disposition": 'attachment; filename="Membership-Agreement-Acceptance.pdf"' } });
     }
 
     const signedAt = (profile as any)[signedAtCol] as string | null;

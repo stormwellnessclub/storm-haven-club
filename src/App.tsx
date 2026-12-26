@@ -8,6 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { CookieBanner } from "@/components/consent/CookieBanner";
 import { StationNotificationProvider } from "@/components/admin/StationNotificationProvider";
 import { HelmetProvider } from "react-helmet-async";
+import { SpaBookingSourceObserver } from "@/components/booking/SpaBookingSourceObserver";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -154,6 +155,7 @@ const Instructors = lazyPage(() => import("./pages/admin/Instructors"));
 const ClassSchedules = lazyPage(() => import("./pages/admin/ClassSchedules"));
 const ClassPassPricing = lazyPage(() => import("./pages/admin/ClassPassPricing"));
 const EmailManagement = lazyPage(() => import("./pages/admin/EmailManagement"));
+const MembershipInvitationRequests = lazyPage(() => import("./pages/admin/MembershipInvitationRequests"));
 const FreezeRequests = lazyPage(() => import("./pages/admin/FreezeRequests"));
 const Equipment = lazyPage(() => import("./pages/admin/Equipment"));
 const Agreements = lazyPage(() => import("./pages/admin/Agreements"));
@@ -179,6 +181,9 @@ const EventClientPortal = lazyPage(() => import("./pages/EventClientPortal"));
 const AdminPrivateEvents = lazyPage(() => import("./pages/admin/PrivateEvents"));
 
 const EventPage = lazyPage(() => import("./pages/EventPage"));
+const EmailUnsubscribe = lazyPage(() => import("./pages/EmailUnsubscribe"));
+const EventPrintRequests = lazyPage(() => import("./pages/EventPrintRequests"));
+const TextLink = lazyPage(() => import("./pages/TextLink"));
 const EventsIndex = lazyPage(() => import("./pages/EventsIndex"));
 const MemberRituals = lazyPage(() => import("./pages/MemberRituals"));
 const HigherSelfSociety = lazyPage(() => import("./pages/HigherSelfSociety"));
@@ -216,6 +221,11 @@ const SiteAudit = lazyPage(() => import("./pages/SiteAudit"));
 const GuestFeedback = lazyPage(() => import("./pages/GuestFeedback"));
 const SpaReview = lazyPage(() => import("./pages/SpaReview"));
 const FrontDeskKiosk = lazyPage(() => import("./pages/FrontDesk"));
+const FounderDashboard = lazyPage(() => import("./pages/admin/FounderDashboard"));
+const FrontDeskOperations = lazyPage(() => import("./pages/frontdesk/Operations"));
+const AdminOperations = lazyPage(() => import("./pages/admin/Operations"));
+const FrontDeskPhoneMessages = lazyPage(() => import("./pages/frontdesk/PhoneMessages"));
+const AdminPhoneMessages = lazyPage(() => import("./pages/admin/PhoneMessages"));
 const FrontDeskReception = lazyPage(() => import("./pages/frontdesk/Reception"));
 const FrontDeskPOSPage = lazyPage(() => import("./pages/frontdesk/POS"));
 const FrontDeskSchedule = lazyPage(() => import("./pages/frontdesk/Schedule"));
@@ -254,6 +264,7 @@ const PortalSupport = lazyPage(() => import("@/pages/portal/Support"));
 const PortalRecovery = lazyPage(() => import("@/pages/portal/Recovery"));
 const PortalMyEventTickets = lazyPage(() => import("@/pages/portal/MyEventTickets"));
 const PortalGiftCards = lazyPage(() => import("@/pages/portal/GiftCards"));
+const MemberGiftCards = lazyPage(() => import("@/pages/member/GiftCards"));
 const AdminGiftCardHub = lazyPage(() => import("@/pages/admin/GiftCardHub"));
 
 const PTPortalDashboard = lazyPage(() => import("@/pages/admin/pt/PTDashboard"));
@@ -421,6 +432,12 @@ export const AppRoutes = () => (
       <Route path="/frontdesk" element={<ProtectedFrontDeskRoute><FrontDeskReception /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/pos" element={<ProtectedFrontDeskRoute><FrontDeskPOSPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/schedule" element={<ProtectedFrontDeskRoute><FrontDeskSchedule /></ProtectedFrontDeskRoute>} />
+      <Route path="/frontdesk/operations" element={<ProtectedFrontDeskRoute><FrontDeskOperations /></ProtectedFrontDeskRoute>} />
+      {/* The database decides who opens this (owner and their chosen assistant), so it has its own gate. */}
+      <Route path="/admin/founder" element={<FounderDashboard />} />
+      <Route path="/admin/operations" element={<ProtectedAdminRoute><AdminOperations /></ProtectedAdminRoute>} />
+      <Route path="/frontdesk/phone-messages" element={<ProtectedFrontDeskRoute><FrontDeskPhoneMessages /></ProtectedFrontDeskRoute>} />
+      <Route path="/admin/phone-messages" element={<ProtectedAdminRoute><AdminPhoneMessages /></ProtectedAdminRoute>} />
       <Route path="/frontdesk/shift" element={<ProtectedFrontDeskRoute><FrontDeskShiftPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/members" element={<ProtectedFrontDeskRoute><FrontDeskMembersPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/non-members" element={<ProtectedFrontDeskRoute><FrontDeskNonMembersPage /></ProtectedFrontDeskRoute>} />
@@ -452,6 +469,7 @@ export const AppRoutes = () => (
       
       {/* Member Portal Routes - Protected */}
       <Route path="/member" element={<ProtectedMemberRoute><MemberDashboard /></ProtectedMemberRoute>} />
+      <Route path="/member/gift-cards" element={<ProtectedMemberRoute><MemberGiftCards /></ProtectedMemberRoute>} />
       <Route path="/member/book" element={<ProtectedMemberRoute><MemberBook /></ProtectedMemberRoute>} />
       <Route path="/member/book/class" element={<ProtectedMemberRoute><MemberBookClass /></ProtectedMemberRoute>} />
       <Route path="/member/profile" element={<ProtectedMemberRoute><MemberProfile /></ProtectedMemberRoute>} />
@@ -511,6 +529,7 @@ export const AppRoutes = () => (
       <Route path="/admin/members/:id" element={<ProtectedAdminRoute><MemberDetail /></ProtectedAdminRoute>} />
       <Route path="/admin/member-credits" element={<ProtectedAdminRoute><MemberCreditsAdmin /></ProtectedAdminRoute>} />
       <Route path="/admin/applications" element={<ProtectedAdminRoute><Applications /></ProtectedAdminRoute>} />
+      <Route path="/admin/membership-invitations" element={<ProtectedAdminRoute><MembershipInvitationRequests /></ProtectedAdminRoute>} />
       <Route path="/admin/appointments" element={<ProtectedAdminRoute><Appointments /></ProtectedAdminRoute>} />
       <Route path="/admin/payments" element={<ProtectedAdminRoute><Payments /></ProtectedAdminRoute>} />
       <Route path="/admin/payment-reports" element={<ProtectedAdminRoute><PaymentReports /></ProtectedAdminRoute>} />
@@ -582,6 +601,10 @@ export const AppRoutes = () => (
       <Route path="/admin/event-votes" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/admin/event-votes/:slug" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/events/the-2027-blueprint" element={<EventPage />} />
+      <Route path="/go/:code" element={<TextLink />} />
+      <Route path="/unsubscribe" element={<EmailUnsubscribe />} />
+      <Route path="/events/print-requests/:token" element={<EventPrintRequests />} />
+      <Route path="/events/the-2027-blueprint/preparation-preview" element={<EventPrintRequests preview />} />
       <Route path="/events/:slug" element={<EventPage />} />
       <Route path="/events" element={<EventsIndex />} />
       <Route path="/rituals" element={<MemberRituals />} />
@@ -661,6 +684,7 @@ const App = () => (
           <BrowserRouter>
             <SessionMonitor />
             <ScrollToTop />
+            <SpaBookingSourceObserver />
             <StationNotificationProvider>
             <Suspense fallback={<PageLoadingFallback />}>
             <AppRoutes />

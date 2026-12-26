@@ -158,7 +158,9 @@ serve(async (req) => {
     const { data: member } = await supabase
       .from("members")
       .select("id")
-      .ilike("email", buyerEmail)
+      .eq("user_id", user.id)
+      .neq("status", "cancelled")
+      .limit(1)
       .maybeSingle();
 
     const buyerName =

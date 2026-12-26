@@ -1,6 +1,6 @@
 // @ts-nocheck -- Bun test runner types are not part of browser compilation.
 import { expect, it } from "bun:test";
-import { orderedSpaMenu, spaMenuMode } from "./spaMenu";
+import { orderedSpaMenu, spaMenuMode, spaSeasonalClosure } from "./spaMenu";
 
 it("puts bookable treatments before requests in All", () => {
   const services = [{ name: "Facial", category: "Facials", display_order: 0 }, { name: "Massage", category: "Massage", display_order: 5 }];
@@ -14,4 +14,11 @@ it("keeps Body Rituals exclusively in their own coming-soon view", () => {
 });
 it("facials offer appointment requests rather than direct booking", () => {
   expect(spaMenuMode({ name: "Customized Facial", category: "Facials" })).toBe("request");
+});
+
+it("closes only Private Outdoor Sauna customer booking for the season", () => {
+  expect(spaSeasonalClosure({ id: "6ad8d0c5-5615-4cc2-b091-970339738500" })).toBe("Closed for the season.");
+  expect(spaSeasonalClosure({ id: "indoor-sauna" })).toBeNull();
+  expect(spaSeasonalClosure({ id: "red-light" })).toBeNull();
+  expect(spaSeasonalClosure(null)).toBeNull();
 });

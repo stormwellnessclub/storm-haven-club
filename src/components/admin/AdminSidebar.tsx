@@ -1,9 +1,11 @@
+import { useFounderStatus } from "@/hooks/useFounder";
 import { useNewSpaRequestCount } from "@/hooks/useSpaServiceRequests";
 import { NavLink, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
-import { PartyPopper } from "lucide-react";
+import { MailPlus, PartyPopper } from "lucide-react";
+import { useMembershipInterestCount } from "@/components/admin/MembershipInterestTab";
 import {
 
   DollarSign,
@@ -55,6 +57,8 @@ import {
   LayoutGrid,
   UserMinus,
   Bell,
+  Phone,
+  ExternalLink,
 } from "lucide-react";
 import {
   Sidebar,
@@ -72,6 +76,8 @@ import {
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import stormLogo from "@/assets/storm-logo-gold.png";
 import { useAuth } from "@/contexts/AuthContext";
+import { SignOutOtherBrowsers } from "@/components/auth/SignOutOtherBrowsers";
+import { MonitorX } from "lucide-react";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { useUnresolvedFailedCount } from "@/hooks/useUnresolvedFailedCount";
 import { useNewPrivateEventRequestCount } from "@/hooks/usePrivateEvents";
@@ -113,9 +119,11 @@ const departments: DepartmentSection[] = [
       { title: "Guest Accounts", url: "/admin/guests", icon: Users },
       { title: "Non-Member Accounts", url: "/admin/non-member-accounts", icon: UserPlus },
       { title: "Support", url: "/admin/emails", icon: MessageSquare },
+      { title: "Duties & Operations", url: "/admin/operations", icon: ClipboardList, highlight: true },
+      { title: "Phone Messages", url: "/admin/phone-messages", icon: Phone, highlight: true },
       { title: "Staff Hub", url: "/admin/staff-hub", icon: MessagesSquare, highlight: true },
       { title: "Staff Schedule", url: "/schedule/today", icon: CalendarDays, highlight: true },
-      { title: "Front Desk Mode", url: "/front-desk", icon: Monitor, highlight: true },
+      { title: "Open Front Desk Portal", url: "/front-desk", icon: Monitor, highlight: true },
     ],
   },
   {
@@ -123,6 +131,7 @@ const departments: DepartmentSection[] = [
     roles: ['super_admin', 'admin', 'manager', 'front_desk'],
     items: [
       { title: "Applications", url: "/admin/applications", icon: FileText },
+      { title: "Membership Invitation Requests", url: "/admin/membership-invitations", icon: MailPlus },
       { title: "Abandoned Applications", url: "/admin/applications?tab=abandoned", icon: AlertCircle },
 
       { title: "Member Credits", url: "/admin/member-credits", icon: CreditCard },
@@ -244,8 +253,10 @@ export function AdminSidebar() {
   const [hasMembership, setHasMembership] = useState(false);
   const unresolvedFailedCount = useUnresolvedFailedCount();
   const abandonedApplicationsCount = useAbandonedApplicationsCount();
+  const invitationRequestCount = useMembershipInterestCount();
   const newPrivateEventRequests = useNewPrivateEventRequestCount() ?? 0;
   const newSpaRequests = useNewSpaRequestCount();
+  const { data: founder } = useFounderStatus();
 
   const { data: abandonedData } = useAbandonedApplications();
   const abandonedHiddenCount =
@@ -354,6 +365,18 @@ export function AdminSidebar() {
       </SidebarHeader>
 
       <SidebarContent className="px-2">
+        {(founder?.side || founder?.can_claim) && (
+          <SidebarMenu className="pt-3">
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Founder dashboard" className="h-11 bg-foreground text-background font-semibold hover:bg-foreground/90 hover:text-background">
+                <NavLink to="/admin/founder">
+                  <Sparkles className="h-4 w-4" />
+                  <span>Founder dashboard</span>
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        )}
         {departments.map((dept) => {
           if (!canSeeDepartment(dept)) return null;
           const visibleItems = filterItems(dept.items);
@@ -382,8 +405,8 @@ export function AdminSidebar() {
                           <SidebarMenuButton
                             asChild
                             isActive={isActive(item.url)}
-                            tooltip={item.url === "/front-desk" ? "Opens in a new window (keeps you signed into Admin)" : item.title}
-                            className={item.highlight && !isActive(item.url) ? "bg-accent/20 hover:bg-accent/30" : ""}
+                            tooltip={item.url === "/front-desk" ? "Open Front Desk Portal in a separate tab (Admin stays open)" : item.title}
+                            className={item.url === "/front-desk" ? "h-auto min-h-12 border border-primary/40 bg-primary/10 font-semibold hover:bg-primary/20 group-data-[collapsible=icon]:border-0" : item.highlight && !isActive(item.url) ? "bg-accent/20 hover:bg-accent/30" : ""}
                           >
                             {item.url === "/front-desk" ? (
                               <a
@@ -392,7 +415,8 @@ export function AdminSidebar() {
                                 rel="noopener noreferrer"
                               >
                                 <item.icon className="h-4 w-4" />
-                                <span>{item.title}</span>
+                                <span className="min-w-0 whitespace-normal"><span className="block">{item.title}</span><span className="block text-[10px] font-normal text-muted-foreground">Separate tab · Admin stays open</span></span>
+                                <ExternalLink aria-hidden="true" className="ml-auto h-3.5 w-3.5 shrink-0" />
                               </a>
                             ) : (
                             <NavLink to={item.url} end={item.url === "/admin"}>
@@ -406,6 +430,14 @@ export function AdminSidebar() {
                               {item.url === "/admin/payments/failed-history" && unresolvedFailedCount > 0 && !isCollapsed && (
                                 <span className="ml-auto inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-destructive text-destructive-foreground text-xs font-medium">
                                   {unresolvedFailedCount}
+                                </span>
+                              )}
+                              {item.url === "/admin/membership-invitations" && invitationRequestCount > 0 && !isCollapsed && (
+                                <span
+                                  title={`${invitationRequestCount} new invitation request${invitationRequestCount === 1 ? "" : "s"}`}
+                                  className="ml-auto inline-flex items-center justify-center h-5 min-w-5 px-1.5 rounded-full bg-accent text-accent-foreground text-xs font-medium"
+                                >
+                                  {invitationRequestCount}
                                 </span>
                               )}
                               {item.url === "/admin/applications?tab=abandoned" &&
@@ -469,6 +501,14 @@ export function AdminSidebar() {
                 <span>Back to Website</span>
               </NavLink>
             </SidebarMenuButton>
+          </SidebarMenuItem>
+          <SidebarMenuItem>
+            <SignOutOtherBrowsers>
+              <SidebarMenuButton tooltip="Sign out of all other browsers">
+                <MonitorX className="h-4 w-4" />
+                <span>Sign out of all other browsers</span>
+              </SidebarMenuButton>
+            </SignOutOtherBrowsers>
           </SidebarMenuItem>
           <SidebarMenuItem>
             <SidebarMenuButton 

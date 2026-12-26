@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { classHasEnded, unmarkedAttendees, type AttendanceMark } from "@/lib/classAttendance";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -426,13 +427,20 @@ export default function ClassRoster() {
     onError: (err: any) => toast.error(err.message || "Failed to convert"),
   });
 
+  // Attendance is saved through one checked staff action so front desk, managers
+  // and admins can all mark check-ins and no-shows.
+  const setAttendance = async (bookingId: string, mark: AttendanceMark) => {
+    const { data, error } = await (supabase.rpc as any)("staff_set_class_booking_attendance", {
+      _booking_id: bookingId,
+      _status: mark,
+    });
+    if (error) throw error;
+    if (!data?.success) throw new Error(data?.error || "Could not save attendance");
+  };
+
   const checkInMutation = useMutation({
     mutationFn: async (bookingId: string) => {
-      const { error } = await supabase
-        .from("class_bookings")
-        .update({ status: "completed" as const, checked_in_at: new Date().toISOString() })
-        .eq("id", bookingId);
-      if (error) throw error;
+      await setAttendance(bookingId, "checked_in");
     },
     onSuccess: () => { invalidateAll(); toast.success("Member checked in"); },
     onError: () => toast.error("Failed to check in"),
@@ -620,11 +628,7 @@ export default function ClassRoster() {
   const undoNoShowMutation = useMutation({
     mutationFn: async (bookingIds: string[]) => {
       if (bookingIds.length === 0) return 0;
-      const { error } = await supabase
-        .from("class_bookings")
-        .update({ status: "confirmed", updated_at: new Date().toISOString() } as any)
-        .in("id", bookingIds);
-      if (error) throw error;
+      for (const id of bookingIds) await setAttendance(id, "registered");
       return bookingIds.length;
     },
     onSuccess: (count) => {
@@ -637,11 +641,7 @@ export default function ClassRoster() {
   // Mark single attendee as no-show. Credit/pass stays consumed; no email sent.
   const noShowMutation = useMutation({
     mutationFn: async (bookingId: string) => {
-      const { error } = await supabase
-        .from("class_bookings")
-        .update({ status: "no_show", updated_at: new Date().toISOString() } as any)
-        .eq("id", bookingId);
-      if (error) throw error;
+      await setAttendance(bookingId, "no_show");
       return bookingId;
     },
     onSuccess: (bookingId) => {
@@ -657,11 +657,7 @@ export default function ClassRoster() {
   const bulkNoShowMutation = useMutation({
     mutationFn: async (bookingIds: string[]) => {
       if (bookingIds.length === 0) return { count: 0, ids: [] as string[] };
-      const { error } = await supabase
-        .from("class_bookings")
-        .update({ status: "no_show", updated_at: new Date().toISOString() } as any)
-        .in("id", bookingIds);
-      if (error) throw error;
+      for (const id of bookingIds) await setAttendance(id, "no_show");
       return { count: bookingIds.length, ids: bookingIds };
     },
     onSuccess: ({ count, ids }) => {
@@ -1364,9 +1360,16 @@ export default function ClassRoster() {
             <TabsTrigger value="waitlist">Waitlist ({waitlist.length})</TabsTrigger>
           </TabsList>
           {rosterTab === "roster" && (() => {
-            const remaining = bookings.filter(a => !a.isAdminHold && !a.isCheckedIn && !a.isNoShow && !a.isCancelled);
+            const remaining = unmarkedAttendees(bookings);
             if (remaining.length === 0) return null;
+            const ended = classHasEnded(session?.session_date, session?.start_time, session?.end_time);
             return (
+              <div className="flex items-center gap-2 flex-wrap">
+              {ended && (
+                <Badge variant="outline" className="border-amber-400 text-amber-800 bg-amber-50 dark:bg-amber-950/40 dark:text-amber-200" data-testid="not-marked-reminder">
+                  {remaining.length} not marked
+                </Badge>
+              )}
               <Button
                 size="sm"
                 variant="outline"
@@ -1378,6 +1381,7 @@ export default function ClassRoster() {
               >
                 <UserX className="h-4 w-4 mr-1" /> Mark remaining as No Show ({remaining.length})
               </Button>
+              </div>
             );
           })()}
         </div>
@@ -1515,6 +1519,39 @@ export default function ClassRoster() {
                               </div>
 
                             </div>
+                            {!attendee.isCancelled && (
+                              <div className="mt-2 flex flex-wrap gap-2 md:hidden">
+                                {!attendee.isCheckedIn && !attendee.isNoShow && (
+                                  <Button size="sm" variant="outline" onClick={() => checkInMutation.mutate(attendee.bookingId)} disabled={checkInMutation.isPending}>
+                                    <UserCheck className="h-4 w-4 mr-1" /> Check In
+                                  </Button>
+                                )}
+                                {!attendee.isCheckedIn && !attendee.isNoShow && (
+                                  <Button
+                                    size="sm"
+                                    variant="outline"
+                                    onClick={() => {
+                                      if (!window.confirm(`Mark ${attendee.name} as no-show? Their class credit/pass will NOT be refunded.`)) return;
+                                      noShowMutation.mutate(attendee.bookingId);
+                                    }}
+                                    disabled={noShowMutation.isPending}
+                                  >
+                                    <UserX className="h-4 w-4 mr-1" /> No show
+                                  </Button>
+                                )}
+                                {attendee.isNoShow && (
+                                  <>
+                                    <Badge variant="outline" className="text-muted-foreground"><UserX className="h-3 w-3 mr-1" /> No Show</Badge>
+                                    <Button size="sm" variant="outline" onClick={() => undoNoShowMutation.mutate([attendee.bookingId])} disabled={undoNoShowMutation.isPending}>
+                                      <RotateCcw className="h-4 w-4 mr-1" /> Undo No Show
+                                    </Button>
+                                  </>
+                                )}
+                                {attendee.isCheckedIn && (
+                                  <Badge variant="default" className="bg-primary"><CheckCircle className="h-3 w-3 mr-1" /> Checked In</Badge>
+                                )}
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell>
                             {attendee.phone ? (
@@ -1561,14 +1598,15 @@ export default function ClassRoster() {
                           </TableCell>
                           <TableCell className="text-right space-x-2">
                             {!attendee.isCancelled && !attendee.isCheckedIn && !attendee.isNoShow && (
-                              <Button size="sm" variant="outline" onClick={() => checkInMutation.mutate(attendee.bookingId)} disabled={checkInMutation.isPending}>
+                              <Button size="sm" variant="outline" className="hidden md:inline-flex" onClick={() => checkInMutation.mutate(attendee.bookingId)} disabled={checkInMutation.isPending}>
                                 <UserCheck className="h-4 w-4 mr-1" /> Check In
                               </Button>
                             )}
                             {!attendee.isCancelled && !attendee.isCheckedIn && !attendee.isNoShow && (
                               <Button
                                 size="sm"
-                                variant="ghost"
+                                variant="outline"
+                                className="hidden md:inline-flex"
                                 onClick={() => {
                                   if (!window.confirm(`Mark ${attendee.name} as no-show? Their class credit/pass will NOT be refunded.`)) return;
                                   noShowMutation.mutate(attendee.bookingId);
@@ -1576,7 +1614,7 @@ export default function ClassRoster() {
                                 disabled={noShowMutation.isPending}
                                 title="Mark as no-show (credit/pass not refunded)"
                               >
-                                <UserX className="h-4 w-4" />
+                                <UserX className="h-4 w-4 mr-1" /> No show
                               </Button>
                             )}
                             {!attendee.isCancelled && !attendee.isNoShow && (
@@ -1611,6 +1649,7 @@ export default function ClassRoster() {
                               <Button
                                 size="sm"
                                 variant="outline"
+                                className="hidden md:inline-flex"
                                 onClick={() => undoNoShowMutation.mutate([attendee.bookingId])}
                                 disabled={undoNoShowMutation.isPending}
                                 title="Undo No Show — restore to Registered"

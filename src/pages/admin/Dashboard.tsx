@@ -1,8 +1,11 @@
+import { MembershipAgreementAlerts } from "@/components/admin/MembershipAgreementAlerts";
 import { useState } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 
 
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { PhoneMessagesSummary } from "@/components/phone-messages/PhoneMessagesSummary";
+import { canAccessPage } from "@/lib/permissions";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -44,7 +47,9 @@ import { BillingHealthWidget } from "@/components/admin/BillingHealthWidget";
 import { CardSyncFailuresWidget } from "@/components/admin/CardSyncFailuresWidget";
 import { SupportAlertCard } from "@/components/admin/SupportAlertCard";
 import { SpaRequestAlert } from "@/components/admin/SpaRequestAlert";
+import { SpaHoldsAtRisk } from "@/components/admin/spa/SpaHoldsAtRisk";
 import { CafeAlertCard } from "@/components/admin/CafeAlertCard";
+import { CafeLowReviewsCard } from "@/components/admin/CafeLowReviewsCard";
 import { AdminWidgetBoundary } from "@/components/admin/AdminWidgetBoundary";
 import { SocietySignupsWidget } from "@/components/admin/SocietySignupsWidget";
 import { toast } from "@/hooks/use-toast";
@@ -56,8 +61,9 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const { user, authReady } = useAuth();
   const attendance = useUnifiedAttendance();
-  const { isAdmin } = useUserRoles();
+  const { isAdmin, roles } = useUserRoles();
   const showAdminOnly = isAdmin();
+  const showManagerPhone = canAccessPage(roles, "/admin/phone-messages");
 
   const currentDate = new Date().toLocaleDateString('en-US', { 
     weekday: 'long', 
@@ -371,8 +377,17 @@ export default function Dashboard() {
   return (
     <AdminLayout title="Dashboard">
       <div className="space-y-6">
+        {showAdminOnly && <AdminWidgetBoundary title="Membership agreement signatures"><MembershipAgreementAlerts /></AdminWidgetBoundary>}
+        {showManagerPhone && (
+          <AdminWidgetBoundary title="Phone messages">
+            <PhoneMessagesSummary to="/admin/phone-messages" />
+          </AdminWidgetBoundary>
+        )}
         <AdminWidgetBoundary title="Spa appointment requests">
           <SpaRequestAlert to="/admin/spa-management?tab=requests" />
+        </AdminWidgetBoundary>
+        <AdminWidgetBoundary title="Spa holds at risk">
+          <SpaHoldsAtRisk showSettings={showAdminOnly} />
         </AdminWidgetBoundary>
         {showAdminOnly && (
           <AdminWidgetBoundary>
@@ -417,6 +432,13 @@ export default function Dashboard() {
         <AdminWidgetBoundary title="Cafe orders">
           <CafeAlertCard />
         </AdminWidgetBoundary>
+
+        {/* Low café reviews (Admin only) */}
+        {showAdminOnly && (
+          <AdminWidgetBoundary title="Cafe reviews">
+            <CafeLowReviewsCard />
+          </AdminWidgetBoundary>
+        )}
 
         {/* Date and Quick Actions */}
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

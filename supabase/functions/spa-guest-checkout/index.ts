@@ -104,7 +104,9 @@ Deno.serve(async req => {
       const {data:windows} = await admin.from('spa_service_availability').select('*').eq('service_id',s.id).eq('is_active',true);
       const minutes=(t:string)=>Number(t.slice(0,2))*60+Number(t.slice(3,5));
       // Same rule as the public time list: the treatment itself must end within the window (cleanup may run past it).
-      const a=windows?.find(w => (!w.starts_on || p.date>=w.starts_on) && (w.specific_date ? w.specific_date===p.date : w.day_of_week===day) && minutes(p.time)>=minutes(w.start_time) && minutes(p.time)+duration<=minutes(w.end_time));
+      const {data:chosenWindow,error:assignmentError}=await admin.rpc('spa_online_assignment',{p_service_id:s.id,p_date:p.date,p_time:p.time,p_duration:duration});
+      if (assignmentError) return reject('conflict_check_failed','We could not check that time just now. Please try again in a moment.',409);
+      const a=windows?.find(w => w.id===chosenWindow);
       if (!a || (!a.therapist_id && !a.room_id)) return reject('outside_availability','That time is no longer available. Please choose another time.',409);
       const {data:conflicts,error:conflictError}=await admin.rpc('check_spa_appointment_conflict',{p_appointment_date:p.date,p_appointment_time:p.time,p_duration_minutes:duration,p_cleanup_minutes:cleanup,p_staff_id:a.therapist_id,p_room_id:a.room_id,p_exclude_appointment_id:null});
       if (conflictError) return reject('conflict_check_failed','We could not check that time just now. Please try again in a moment.',409);
@@ -143,7 +145,7 @@ Deno.serve(async req => {
         coupon=result;
       }
       const amount=amountDueCents(baseCents,coupon?.coveredCents ?? 0);
-      const {error:insertError}=await admin.from('spa_guest_checkouts').upsert({id:p.id,user_id:userId,access_hash:accessHash,service_id:s.id,availability_id:a.id,appointment_date:p.date,appointment_time:p.time,duration_minutes:duration,cleanup_minutes:cleanup,staff_id:a.therapist_id,room_id:a.room_id,guest_name:p.name,guest_email:email,guest_phone:p.phone,sms_opt_in:p.smsOptIn,notes:p.notes,service_price:price,member_price:memberPrice,amount_cents:amount,coupon_kind:coupon?.kind ?? null,coupon_code:coupon?.code ?? null,covered_cents:coupon?.coveredCents ?? 0});
+      const {error:insertError}=await admin.from('spa_guest_checkouts').upsert({id:p.id,booking_source_capture_id:p.bookingSourceCaptureId ?? null,user_id:userId,access_hash:accessHash,service_id:s.id,availability_id:a.id,appointment_date:p.date,appointment_time:p.time,duration_minutes:duration,cleanup_minutes:cleanup,staff_id:a.therapist_id,room_id:a.room_id,guest_name:p.name,guest_email:email,guest_phone:p.phone,sms_opt_in:p.smsOptIn,notes:p.notes,service_price:price,member_price:memberPrice,amount_cents:amount,coupon_kind:coupon?.kind ?? null,coupon_code:coupon?.code ?? null,covered_cents:coupon?.coveredCents ?? 0});
       if (insertError) throw insertError;
       // One unpaid payment per guest: cancel this same caller's earlier unfinished attempts so Stripe isn't left with "Incomplete" piles.
       // Only attempts from the same signed-in account (or, for guests, the same private checkout token) are touched:

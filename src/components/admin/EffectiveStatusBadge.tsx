@@ -1,3 +1,4 @@
+import { isAccountPaused } from "@/lib/accountPause";
 import { Badge } from "@/components/ui/badge";
 import {
   Tooltip,
@@ -32,6 +33,7 @@ export interface MemberBillingIssue {
 }
 
 interface EffectiveStatusBadgeProps {
+  memberId?: string;
   memberStatus: string;
   billingIssues?: MemberBillingIssue[];
   showTooltip?: boolean;
@@ -40,8 +42,12 @@ interface EffectiveStatusBadgeProps {
 
 export function getEffectiveStatus(
   memberStatus: string,
-  billingIssues?: MemberBillingIssue[]
+  billingIssues?: MemberBillingIssue[],
+  memberId?: string
 ): EffectiveStatus {
+  if (isAccountPaused({ id: memberId, status: memberStatus })) {
+    return { status: "suspended", canCheckIn: false, label: "Account paused", description: "Account paused" };
+  }
   const issues = billingIssues || [];
   const status = memberStatus?.toLowerCase() || '';
 
@@ -225,12 +231,13 @@ const statusConfig: Record<EffectiveStatus['status'], {
 };
 
 export function EffectiveStatusBadge({
+  memberId,
   memberStatus,
   billingIssues,
   showTooltip = true,
   size = 'md',
 }: EffectiveStatusBadgeProps) {
-  const effectiveStatus = getEffectiveStatus(memberStatus, billingIssues);
+  const effectiveStatus = getEffectiveStatus(memberStatus, billingIssues, memberId);
   const config = statusConfig[effectiveStatus.status];
   const Icon = config.icon;
 

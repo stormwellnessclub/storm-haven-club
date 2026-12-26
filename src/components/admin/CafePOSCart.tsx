@@ -12,6 +12,7 @@ import type { POSCartItem } from "./CafePOSMenu";
 import { POSCustomerSearch, type POSCustomer } from "./POSCustomerSearch";
 import { useMemberCafeCredit, formatCents } from "@/hooks/useMemberCafeCredit";
 import { CafeCreditPanel } from "./cafe/CafeCreditPanel";
+import { PaymentFailureNotice } from "./PaymentFailureNotice";
 
 export interface CreditApplication {
   prepaidUsage: Record<string, number>; // menu_item_id -> qty used from prepaid
@@ -27,6 +28,8 @@ interface CafePOSCartProps {
   onPlaceOrder: (paymentMethod: "card" | "cash", credit: CreditApplication | null, note: string) => void;
   onClearCart: () => void;
   isPlacing: boolean;
+  paymentFailure?: string | null;
+  onDismissPaymentFailure?: () => void;
 }
 
 function getItemUnitPrice(item: POSCartItem) {
@@ -45,6 +48,8 @@ export function CafePOSCart({
   onPlaceOrder,
   onClearCart,
   isPlacing,
+  paymentFailure,
+  onDismissPaymentFailure,
 }: CafePOSCartProps) {
   const canChargeCard = selectedCustomer?.cardOnFile && selectedCustomer?.stripeCustomerId;
   const [paymentMethod, setPaymentMethod] = useState<"card" | "cash">(canChargeCard ? "card" : "cash");
@@ -384,6 +389,7 @@ export function CafePOSCart({
 
       {/* Payment Buttons */}
       <div className="space-y-2">
+        <PaymentFailureNotice message={paymentFailure ?? null} onDismiss={onDismissPaymentFailure ?? (() => {})} />
         <Button
           className="w-full"
           disabled={cart.length === 0 || isPlacing}

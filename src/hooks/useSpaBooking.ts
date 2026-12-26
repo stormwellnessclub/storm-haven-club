@@ -1,3 +1,4 @@
+import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { trackSpaBooked } from "@/lib/classAdEvents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { SPA_PATHS } from "@/lib/spaRoutes";
@@ -100,6 +101,35 @@ export function spaSetupText(o: {
   return `Storm Wellness Club: Before your ${o.service} on ${o.date}, ${main}${card} Reply STOP to opt out.`;
 }
 
+/**
+ * Which links the "before your visit" text carries. The main link (account set-up or the booking's
+ * forms) goes out whenever an account, waiver or intake is still open; the card link whenever an
+ * existing account has no saved card.
+ */
+export function spaSetupLinks(o: {
+  confirm: boolean; isGuest: boolean; waiverPending: boolean; needsIntake: boolean; needsCard: boolean;
+  setupUrlPath: string | null; bookingsPath: string; cardUrlPath: string; appointmentId: string;
+}): { main: string | null; card: string | null } {
+  if (!o.confirm) return { main: null, card: null };
+  const forms = `${o.bookingsPath}?intake=${o.appointmentId}`;
+  const main = o.isGuest ? o.setupUrlPath || forms : o.waiverPending || o.needsIntake ? forms : null;
+  const card = o.needsCard && !o.isGuest ? o.cardUrlPath : null;
+  return { main, card };
+}
+
+/** True when this appointment already has its signed intake; lookup problems count as "not done". */
+async function spaIntakeAlreadyDone(appointmentId: string, category?: string | null, name?: string | null): Promise<boolean> {
+  const cat = (category || "").toLowerCase();
+  const wrap = /wrap/.test(`${cat} ${(name || "").toLowerCase()}`);
+  const table = wrap ? "spa_body_wrap_intakes" : cat.includes("facial") ? "spa_facial_intakes" : "spa_intake_forms";
+  try {
+    let q = (supabase.from as any)(table).select("id").eq("appointment_id", appointmentId).limit(1);
+    q = table === "spa_intake_forms" ? q.eq("consent_signed", true) : q.not("signed_at", "is", null);
+    const { data, error } = await q;
+    return !error && (data?.length ?? 0) > 0;
+  } catch { return false; }
+}
+
 export async function sendSpaNotifications(args: {
   appointment: SpaAppointment;
   kind: "confirmation" | "cancellation";
@@ -152,13 +182,7 @@ export async function sendSpaNotifications(args: {
   }
   if (args.textConsent && phone) smsOptIn = true;
 
-  // Provider name (optional).
-  let provider = "Storm Wellness";
-  if (a.staff_id) {
-    const { data: publicStaff } = await (supabase.rpc as any)("get_public_spa_therapists");
-    const staff = (publicStaff || []).find((t: any) => t.id === a.staff_id);
-    if (staff?.full_name) provider = staff.full_name;
-  }
+  const provider = "Storm Wellness";
 
   const dateStr = format(parse(a.appointment_date, "yyyy-MM-dd", new Date()), "EEE MMM d");
   const timeStr = format(
@@ -210,16 +234,13 @@ export async function sendSpaNotifications(args: {
     isGuest && args.kind === "confirmation"
       ? `/auth?mode=signup${email ? `&email=${encodeURIComponent(email)}` : ""}&redirect=${encodeURIComponent(`/portal/bookings?intake=${a.id}`)}`
       : null;
-  // One link for the text: new clients create their account; existing accounts open the booking
-  // (portal asks for the waiver, then the intake).
   const confirm = args.kind === "confirmation";
-  const textLinkPath =
-    confirm && (isGuest || args.waiverPending)
-      ? setupUrlPath || `${bookingsPath}?intake=${a.id}`
-      : null;
-  // Existing account with no saved card: the text links to their payment methods.
-  const cardTextPath = confirm && needsCard && !isGuest ? cardUrlPath : null;
-  const mainTextPath = textLinkPath || (needsIntake && cardTextPath ? `${bookingsPath}?intake=${a.id}` : null);
+  // Per-appointment forms: don't ask again when this appointment's intake is already signed.
+  if (confirm && needsIntake && !isSculpt) needsIntake = !(await spaIntakeAlreadyDone(a.id, a.service_category, a.service_name));
+  const { main: mainTextPath, card: cardTextPath } = spaSetupLinks({
+    confirm, isGuest, waiverPending: !!args.waiverPending, needsIntake, needsCard,
+    setupUrlPath, bookingsPath, cardUrlPath, appointmentId: a.id,
+  });
   const setupText = mainTextPath || cardTextPath
     ? spaSetupText({
         service: a.service_name,
@@ -229,7 +250,7 @@ export async function sendSpaNotifications(args: {
         intake: needsIntake,
         card: confirm && needsCard,
         link: `https://stormwellnessclub.com${mainTextPath || cardTextPath}`,
-        cardLink: mainTextPath && cardTextPath ? `https://stormwellnessclub.com${cardTextPath}` : null,
+        cardLink: mainTextPath && cardTextPath && !isGuest ? `https://stormwellnessclub.com${cardTextPath}` : null,
       })
     : null;
 
@@ -316,7 +337,7 @@ export function useSpaBookAppointment() {
       );
 
       // Server-side conflict check (therapist + room aware)
-      if (params.staffId || params.roomId) {
+      {
         const { data: conflictCheck, error: conflictError } = await (supabase.rpc as any)(
           "check_spa_appointment_conflict",
           {
@@ -341,6 +362,9 @@ export function useSpaBookAppointment() {
           }
         } else if (conflictCheck && conflictCheck.length > 0 && conflictCheck[0].has_conflict) {
           const kind = conflictCheck[0].conflict_type;
+          if (kind === "schedule_closed") {
+            throw new Error("The spa schedule is closed during the selected time.");
+          }
           if (kind === "room") {
             throw new Error("This treatment room is already booked at that time. Please choose a different time.");
           }
@@ -382,6 +406,7 @@ export function useSpaBookAppointment() {
       try {
         const { data, error } = await (supabase.from as any)("spa_appointments")
           .insert({
+            booking_source_capture_id: await bookingSourceCaptureId(),
             user_id: user.id,
             member_id: memberData?.id || null,
             service_id: params.serviceId,
@@ -458,12 +483,6 @@ export function useCheckSpaAvailability() {
       roomId,
       excludeAppointmentId,
     }: CheckAvailabilityParams) => {
-      // Without resource constraints, treat as available — resource conflicts
-      // are enforced at booking time by the database.
-      if (!staffId && !roomId) {
-        return { available: true, conflictingAppointments: [] };
-      }
-
       const cleanup = cleanupMinutes ?? 15;
       const appointmentTimeStr = format(parse(appointmentTime, "HH:mm", new Date()), "HH:mm:ss");
 
@@ -478,7 +497,8 @@ export function useCheckSpaAvailability() {
           p_room_id: roomId || null,
           p_exclude_appointment_id: excludeAppointmentId || null,
         });
-        if (!error && data && data.length > 0) {
+        if (error) throw error;
+        if (data && data.length > 0) {
           if (data[0].has_conflict) {
             return {
               available: false,
@@ -493,7 +513,8 @@ export function useCheckSpaAvailability() {
           return { available: true, conflictingAppointments: [] };
         }
       } catch {
-        // fall through to client-side check
+        // Never bypass whole-spa closures through the legacy resource-only fallback.
+        throw new Error("Spa availability could not be verified. Please try again.");
       }
 
       // Client-side fallback (legacy path)
@@ -569,6 +590,8 @@ export function useMySpaAppointments() {
       if (!user) return [];
 
       try {
+        // Pick up appointments staff booked under this person's confirmed email before listing them.
+        try { await (supabase.rpc as any)("claim_my_spa_guest_appointments"); } catch { /* listing still works */ }
         const { data: memberData } = await supabase
           .from("members")
           .select("id")
@@ -685,37 +708,46 @@ export function useSpaBookedSlots(date: Date | undefined | null) {
     queryKey: ["spa-booked-slots", date ? format(date, "yyyy-MM-dd") : null],
     queryFn: async (): Promise<BookedSlot[]> => {
       if (!date) return [];
-      try {
-        // Uses a SECURITY DEFINER RPC so customers (who cannot read other people's
-        // appointments under RLS) still see accurate busy blocks — no personal data.
-        const { data, error } = await (supabase as any).rpc("get_spa_busy_slots", {
-          p_date: format(date, "yyyy-MM-dd"),
-        });
-
-        if (error) {
-          if (error.code === "42883" || error.code === "42P01" || error.message?.includes("does not exist")) {
-            return [];
-          }
-          throw error;
-        }
-
-        return (data || []).map((d: any) => ({
+      const day = format(date, "yyyy-MM-dd");
+      // The legacy busy RPC has no source tag: a null-resource booking and a
+      // whole-spa closure look identical. Read the dedicated closure calendar too,
+      // retaining its closure_date so all consumers can distinguish them safely.
+      const [busy, closures] = await Promise.all([
+        (supabase as any).rpc("get_spa_busy_slots", { p_date: day }),
+        supabase.rpc("get_spa_closure_slots", { p_from: day, p_to: day }),
+      ]);
+      if (closures.error) throw closures.error;
+      if (busy.error && !(busy.error.code === "42883" || busy.error.code === "42P01" || busy.error.message?.includes("does not exist"))) {
+        throw busy.error;
+      }
+      return [
+        ...(busy.data || []).map((d: any) => ({
           appointment_time: d.appointment_time,
           duration_minutes: d.duration_minutes ?? 60,
           cleanup_minutes: d.cleanup_minutes ?? 15,
           staff_id: d.staff_id,
           room_id: d.room_id,
-        }));
-      } catch (error: any) {
-        if (error?.code === "42883" || error?.code === "42P01" || error?.message?.includes("does not exist")) {
-          return [];
-        }
-        throw error;
-      }
-
+        })),
+        ...(closures.data || []),
+      ];
     },
     enabled: !!date,
-    staleTime: 30_000,
+    staleTime: 0,
+  });
+}
+
+/** Public date/time-only closure data; never exposes notes or existing-booking exceptions. */
+export function useSpaClosureSlots() {
+  const from = format(new Date(), "yyyy-MM-dd");
+  return useQuery({
+    queryKey: ["spa-closure-slots", from],
+    queryFn: async () => {
+      const to = format(addMinutes(new Date(), 120 * 24 * 60), "yyyy-MM-dd");
+      const { data, error } = await supabase.rpc("get_spa_closure_slots", { p_from: from, p_to: to });
+      if (error) throw error;
+      return data || [];
+    },
+    staleTime: 0,
   });
 }
 

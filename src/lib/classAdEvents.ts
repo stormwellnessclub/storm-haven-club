@@ -10,11 +10,15 @@ function cookie(name: string): string | undefined {
 }
 
 /** Server copy for Meta (same event id as the pixel), only with advertising consent; never throws. */
-export async function sendMetaServerEvent(kind: "class_booking" | "class_pass", id: string): Promise<void> {
+export async function sendMetaServerEvent(
+  kind: "class_booking" | "class_pass" | "spa_booking" | "spa_guest_booking",
+  id: string,
+  guestToken?: string,
+): Promise<void> {
   try {
     if (!(await canTrack("advertising"))) return;
     await supabase.functions.invoke("meta-conversions", {
-      body: { kind, id, fbp: cookie("_fbp"), fbc: cookie("_fbc"), url: window.location.href.split("?")[0] },
+      body: { kind, id, ...(guestToken ? { token: guestToken } : {}), fbp: cookie("_fbp"), fbc: cookie("_fbc"), url: window.location.href.split("?")[0] },
     });
   } catch {
     // Reporting must never affect a booking or payment.
@@ -57,20 +61,38 @@ export function trackClassPassPurchased(pass: {
 
 // Spa and café, same rules: value in dollars, deduped by appointment or
 // payment id, no personal data. GA4 "purchase" dedupes on transaction_id.
+// A treatment's name or category never goes to Meta or Google: names such as
+// prenatal or lymphatic can count as health information, which Meta forbids.
 
-export function trackSpaBooked(appt: { id: string; serviceName?: string | null; category?: string | null; value?: number | string | null }): void {
+const SPA_AD_NAME = "Spa treatment";
+
+export function trackSpaBooked(appt: {
+  id: string;
+  serviceName?: string | null;
+  category?: string | null;
+  value?: number | string | null;
+  /** Private checkout token when the booking was made without an account. */
+  guestToken?: string;
+}): void {
   const value = Number(appt.value);
-  const name = appt.serviceName || "Spa treatment";
   const priced = Number.isFinite(value) && value > 0;
   trackMetaEvent(
     "Schedule",
-    { content_name: name, content_category: "Spa", ...(priced ? { value, currency: "USD" } : {}) },
+    { content_name: SPA_AD_NAME, content_category: "Spa", ...(priced ? { value, currency: "USD" } : {}) },
     `spa-booking-${appt.id}`,
   );
-  trackGoogleEvent("spa_booked", { service_name: name, ...(appt.category ? { service_category: appt.category } : {}) });
+  // Server copy with the same id, so a blocked browser report is not lost and Meta counts it once.
+  void (appt.guestToken ? sendMetaServerEvent("spa_guest_booking", appt.id, appt.guestToken) : sendMetaServerEvent("spa_booking", appt.id));
+  trackGoogleEvent("spa_booked", {});
   if (priced) {
-    trackGoogleEvent("purchase", { value, currency: "USD", transaction_id: `spa-${appt.id}`, item_category: "Spa", item_name: name });
+    trackGoogleEvent("purchase", { value, currency: "USD", transaction_id: `spa-${appt.id}`, item_category: "Spa", item_name: SPA_AD_NAME });
   }
+}
+
+/** A submitted spa appointment request (facials and other request-only treatments): a request, not a booking. */
+export function trackSpaRequested(): void {
+  trackMetaEvent("Lead", { content_category: "Spa" });
+  trackGoogleEvent("spa_request", {});
 }
 
 export function trackCafeOrder(order: { paymentIntentId?: string | null; value: number; itemCount: number }): void {

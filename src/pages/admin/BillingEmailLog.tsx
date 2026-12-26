@@ -52,6 +52,10 @@ const TYPE_LABELS: Record<string, string> = {
   application_card_declined: "App Card Declined",
   card_expiring: "Card Expiring",
   admin_payment_failed_alert: "Admin Alert",
+  renewal_monthly_dues_3day: "Dues Reminder (3 days)",
+  renewal_annual_dues_14day: "Annual Dues Reminder (14 days)",
+  renewal_annual_fee_14day: "Annual Club Fee (14 days)",
+  renewal_annual_fee_3day: "Annual Club Fee (3 days)",
 };
 
 const TYPE_COLORS: Record<string, string> = {
@@ -63,6 +67,10 @@ const TYPE_COLORS: Record<string, string> = {
   application_card_declined: "bg-rose-100 text-rose-800 dark:bg-rose-900 dark:text-rose-200",
   card_expiring: "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200",
   admin_payment_failed_alert: "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200",
+  renewal_monthly_dues_3day: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
+  renewal_annual_dues_14day: "bg-slate-100 text-slate-800 dark:bg-slate-800 dark:text-slate-200",
+  renewal_annual_fee_14day: "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200",
+  renewal_annual_fee_3day: "bg-teal-100 text-teal-800 dark:bg-teal-900 dark:text-teal-200",
 };
 
 function statusBadge(status: string) {
@@ -194,7 +202,7 @@ export default function BillingEmailLog() {
           <div className="flex items-center gap-2 text-muted-foreground">
             <Mail className="h-5 w-5" />
             <span className="text-sm">
-              Dunning, card expiry, and payment failure emails sent across the platform.
+              Payment reminders, card expiry, dunning and payment failure emails sent across the platform.
             </span>
           </div>
           <div className="flex gap-2">

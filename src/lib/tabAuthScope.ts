@@ -7,7 +7,8 @@
  *
  * Fix: when a window is opened on a front-desk/kiosk route (or /auth?scope=frontdesk),
  * we mark that tab and transparently redirect ONLY the Supabase auth keys ("sb-*")
- * to sessionStorage, which is per-tab. We also namespace the auth client's
+ * to their own prefixed keys, shared by this browser's front desk windows and kept
+ * after the window closes. We also namespace the auth client's
  * BroadcastChannel so auth events cannot leak between Admin and Front Desk.
  * Every other localStorage key, and every unmarked tab, behaves as before.
  *
@@ -55,63 +56,77 @@ function isAuthKey(key: string): boolean {
   return key.startsWith("sb-");
 }
 
-function installTabScopedAuthStorage() {
-  const real = window.localStorage;
-  const tab = window.sessionStorage;
+/**
+ * Front desk sign-ins are kept in the browser's lasting storage under their own
+ * prefix, so they stay separate from the Admin sign-in ("sb-*") but survive a
+ * closed window or a restarted computer. They used to live in per-tab storage,
+ * which made every reopened front desk window ask for the password again.
+ */
+export function createScopedAuthStorage(real: Storage): Storage {
+  const visibleKeys = (): string[] => {
+    const keys: string[] = [];
+    for (let i = 0; i < real.length; i++) {
+      const k = real.key(i);
+      if (!k) continue;
+      if (k.startsWith(PREFIX)) keys.push(k.slice(PREFIX.length));
+      else if (!isAuthKey(k)) keys.push(k);
+    }
+    return keys;
+  };
 
-  const shim: Storage = {
+  return {
     get length() {
-      let count = 0;
-      for (let i = 0; i < real.length; i++) {
-        const k = real.key(i);
-        if (k && !isAuthKey(k)) count++;
-      }
-      for (let i = 0; i < tab.length; i++) {
-        const k = tab.key(i);
-        if (k && k.startsWith(PREFIX)) count++;
-      }
-      return count;
+      return visibleKeys().length;
     },
     key(index: number): string | null {
-      const keys: string[] = [];
-      for (let i = 0; i < real.length; i++) {
-        const k = real.key(i);
-        if (k && !isAuthKey(k)) keys.push(k);
-      }
-      for (let i = 0; i < tab.length; i++) {
-        const k = tab.key(i);
-        if (k && k.startsWith(PREFIX)) keys.push(k.slice(PREFIX.length));
-      }
-      return keys[index] ?? null;
+      return visibleKeys()[index] ?? null;
     },
     getItem(key: string): string | null {
-      return isAuthKey(key) ? tab.getItem(PREFIX + key) : real.getItem(key);
+      return real.getItem(isAuthKey(key) ? PREFIX + key : key);
     },
     setItem(key: string, value: string): void {
-      if (isAuthKey(key)) tab.setItem(PREFIX + key, value);
-      else real.setItem(key, value);
+      real.setItem(isAuthKey(key) ? PREFIX + key : key, value);
     },
     removeItem(key: string): void {
-      if (isAuthKey(key)) tab.removeItem(PREFIX + key);
-      else real.removeItem(key);
+      real.removeItem(isAuthKey(key) ? PREFIX + key : key);
     },
     clear(): void {
-      // Clear this tab's auth keys, plus non-auth localStorage keys.
-      const tabKeys: string[] = [];
-      for (let i = 0; i < tab.length; i++) {
-        const k = tab.key(i);
-        if (k && k.startsWith(PREFIX)) tabKeys.push(k);
-      }
-      tabKeys.forEach((k) => tab.removeItem(k));
-
-      const realKeys: string[] = [];
+      // Clear the front desk sign-in and other keys; never the Admin sign-in.
+      const doomed: string[] = [];
       for (let i = 0; i < real.length; i++) {
         const k = real.key(i);
-        if (k && !isAuthKey(k)) realKeys.push(k);
+        if (k && !isAuthKey(k)) doomed.push(k);
       }
-      realKeys.forEach((k) => real.removeItem(k));
+      doomed.forEach((k) => real.removeItem(k));
     },
   };
+}
+
+/**
+ * A front desk window that is open while this update arrives still holds its
+ * sign-in in per-tab storage: carry it over once so nobody is signed out.
+ */
+export function carryOverTabSignIn(tab: Storage, real: Storage): void {
+  const tabKeys: string[] = [];
+  for (let i = 0; i < tab.length; i++) {
+    const k = tab.key(i);
+    if (k && k.startsWith(PREFIX)) tabKeys.push(k);
+  }
+  for (const k of tabKeys) {
+    const value = tab.getItem(k);
+    if (value !== null && real.getItem(k) === null) real.setItem(k, value);
+    tab.removeItem(k);
+  }
+}
+
+function installTabScopedAuthStorage() {
+  const real = window.localStorage;
+  try {
+    carryOverTabSignIn(window.sessionStorage, real);
+  } catch {
+    /* storage unavailable */
+  }
+  const shim = createScopedAuthStorage(real);
 
   try {
     Object.defineProperty(window, "localStorage", {
@@ -143,7 +158,7 @@ function installTabScopedAuthBroadcastChannel() {
   }
 }
 
-if (detectFrontDeskTab()) {
+if (typeof window !== "undefined" && detectFrontDeskTab()) {
   installTabScopedAuthStorage();
   installTabScopedAuthBroadcastChannel();
 }

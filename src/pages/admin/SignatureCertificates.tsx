@@ -49,6 +49,26 @@ export default function SignatureCertificates() {
   const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
   const [agreementType, setAgreementType] = useState<string>("single_class_pass");
   const [downloading, setDownloading] = useState(false);
+  const [acceptanceId, setAcceptanceId] = useState<string>("");
+  const acceptanceQuery = useQuery({
+    queryKey: ["membership-certificate-acceptances", selectedUserId], enabled: !!selectedUserId,
+    queryFn: async () => {
+      const { data: members, error: memberError } = await supabase.from("members").select("id").eq("user_id", selectedUserId!);
+      if (memberError) throw memberError;
+      const ids = (members || []).map(m => m.id);
+      const rows: {id:string; version_id:string|null; signed_at:string|null; source:string}[] = [];
+      let offset = 0;
+      for (;;) {
+        const { data, error } = await supabase.from("membership_agreement_acceptances").select("id, version_id, signed_at, source")
+          .or(`user_id.eq.${selectedUserId}${ids.length ? ",member_id.in.(" + ids.join(",") + ")" : ""}`).order("recorded_at", { ascending: false }).order("id").range(offset, offset + 99);
+        if (error) throw error;
+        if (!data?.length) break;
+        rows.push(...data); offset += data.length;
+      }
+      return rows;
+    },
+  });
+  const selectedAcceptance = acceptanceQuery.data?.find(a => a.id === acceptanceId) || acceptanceQuery.data?.[0];
 
   const { data: results = [], isFetching } = useQuery({
     queryKey: ["sig-cert-search", search],
@@ -80,7 +100,7 @@ export default function SignatureCertificates() {
     try {
       const { data: sess } = await supabase.auth.getSession();
       const token = sess.session?.access_token;
-      const url = `https://cqzmrdzwgsujgbjqpoxh.supabase.co/functions/v1/generate-signature-certificate`;
+      const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-signature-certificate`;
       const res = await fetch(url, {
         method: "POST",
         headers: {
@@ -88,7 +108,7 @@ export default function SignatureCertificates() {
           Authorization: `Bearer ${token}`,
           apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
         },
-        body: JSON.stringify({ user_id: selected.user_id, agreement_type: agreementType }),
+        body: JSON.stringify({ user_id: selected.user_id, agreement_type: agreementType, ...(agreementType === "membership_agreement" && selectedAcceptance ? { acceptance_id: selectedAcceptance.id } : {}) }),
       });
       if (!res.ok) {
         const text = await res.text();
@@ -103,7 +123,7 @@ export default function SignatureCertificates() {
       document.body.appendChild(a);
       a.click();
       a.remove();
-      URL.revokeObjectURL(objectUrl);
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 30_000);
       toast.success("Certificate downloaded");
     } catch (e: any) {
       toast.error(e?.message ?? "Failed to generate certificate");
@@ -152,7 +172,7 @@ export default function SignatureCertificates() {
               {results.map((r) => (
                 <button
                   key={r.user_id}
-                  onClick={() => setSelectedUserId(r.user_id)}
+                  onClick={() => { setSelectedUserId(r.user_id); setAcceptanceId(""); }}
                   className={`w-full text-left p-3 rounded-md border transition-colors ${
                     selectedUserId === r.user_id
                       ? "border-primary bg-primary/5"
@@ -181,7 +201,7 @@ export default function SignatureCertificates() {
               <div className="grid sm:grid-cols-2 gap-2">
                 {AGREEMENTS.map((a) => {
                   const signedAt = selected[a.column] as string | null;
-                  const signed = !!signedAt;
+                  const signed = a.type === "membership_agreement" ? !!acceptanceQuery.data?.length : !!signedAt;
                   return (
                     <button
                       key={a.type}
@@ -214,8 +234,12 @@ export default function SignatureCertificates() {
                 })}
               </div>
 
+              {agreementType === "membership_agreement" && <div className="space-y-2">
+                <Label>Preserved agreement acceptance</Label>
+                {acceptanceQuery.isLoading ? <p>Loading acceptance records…</p> : acceptanceQuery.error ? <p role="alert">Acceptance records could not be loaded.</p> : !acceptanceQuery.data?.length ? <p>No preserved acceptance record found.</p> : <Select value={selectedAcceptance?.id} onValueChange={setAcceptanceId}><SelectTrigger><SelectValue /></SelectTrigger><SelectContent>{acceptanceQuery.data.map(a => <SelectItem key={a.id} value={a.id}>{a.version_id ? "Versioned agreement" : "Historical acceptance — version unverified"} · {a.signed_at ? format(new Date(a.signed_at), "MMM d, yyyy") : "Date not recorded"}</SelectItem>)}</SelectContent></Select>}
+              </div>}
               <div className="pt-2 flex items-center gap-3">
-                <Button onClick={handleDownload} disabled={downloading}>
+                <Button onClick={handleDownload} disabled={downloading || (agreementType === "membership_agreement" && !selectedAcceptance)}>
                   {downloading ? (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   ) : (
@@ -224,7 +248,7 @@ export default function SignatureCertificates() {
                   Generate Certificate PDF
                 </Button>
                 <p className="text-xs text-muted-foreground">
-                  Includes cover page + embedded agreement PDF. Upload directly to Stripe.
+                  Membership records use the saved acceptance and its exact document; unverified historical versions are clearly identified.
                 </p>
               </div>
             </CardContent>

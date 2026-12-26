@@ -10,10 +10,11 @@ import { format, parseISO } from "date-fns";
 import { Phone, Mail, Clock, CalendarPlus } from "lucide-react";
 import { toast } from "sonner";
 import { AdminSpaBookingModal } from "@/components/admin/spa/AdminSpaBookingModal";
-import { useSpaServiceRequests, setSpaRequestStatus, useBookedRequestSetup, type SpaRequest } from "@/hooks/useSpaServiceRequests";
+import { useSpaServiceRequests, setSpaRequestStatus, useBookedRequestSetup, useSpaRequestExistingBookings, type SpaRequest } from "@/hooks/useSpaServiceRequests";
 import { formatTime12h } from "@/lib/timeFormat";
 import { useIntakeFormStatuses } from "@/hooks/useSpaIntake";
 import { UnfinishedOnlineBookings } from "@/components/admin/spa/UnfinishedOnlineBookings";
+import { SpaRequestAssignment } from "./SpaRequestAssignment";
 
 const STATUS_LABEL: Record<string, string> = {
   new: "New",
@@ -36,6 +37,7 @@ export function SpaRequestsTab() {
   const apptIds = (data ?? []).map((r) => r.appointment_id).filter(Boolean) as string[];
   const { data: setup } = useBookedRequestSetup(apptIds);
   const { data: intakes } = useIntakeFormStatuses(apptIds);
+  const { data: existing } = useSpaRequestExistingBookings();
 
   const mark = async (r: SpaRequest, status: string) => {
     try {
@@ -131,6 +133,12 @@ export function SpaRequestsTab() {
                 </a>
               </div>
               {req.message && <p className="text-muted-foreground">{req.message}</p>}
+              {req.status !== "booked" && req.status !== "declined" && <SpaRequestAssignment request={req} />}
+              {req.status === "new" && existing?.[req.id] && (
+                <Badge variant="destructive" data-testid="request-already-booked">
+                  Already booked — {existing[req.id].service_name}, {fmtWhen(existing[req.id].appointment_date, existing[req.id].appointment_time)}
+                </Badge>
+              )}
               {req.status === "booked" && req.appointment_id && (
                 <div className="flex flex-wrap gap-1.5">
                   {req.notified_at ? (
@@ -178,6 +186,7 @@ export function SpaRequestsTab() {
             email: booking.email,
             phone: booking.phone,
             notes: booking.message,
+            therapistId: booking.assigned_therapist_id,
           }}
           onBooked={async (apptId, notified) => {
             try {

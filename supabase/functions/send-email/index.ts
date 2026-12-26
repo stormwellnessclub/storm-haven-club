@@ -3,8 +3,13 @@ import { spaArrivalNote } from "../_shared/spaArrival.ts";
 import { intakeCopy, preparationHtml } from "../_shared/spaPreparationEmail.ts";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { likeLiteral, publicConfirmationDecision } from "../_shared/applicationCustomer.ts";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { withMarketingFooter, marketingHeaders, isSuppressed } from "../_shared/marketingEmail.ts";
+import { renewalReminderCopy, cardExpiringCopy } from "../_shared/renewalEmailCopy.ts";
+import { formatLongDate } from "../_shared/renewalReminders.ts";
+import { attachmentPreview, validatePdfAttachments, validateScheduledSend, sendPdfEmail } from "./pdfAttachments.ts";
+import { z } from "npm:zod@3.25.76";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -41,7 +46,7 @@ async function isKnownClubContact(admin: ReturnType<typeof createClient>, email:
   return results.some(Boolean);
 }
 
-async function authorizeRequest(req: Request, type: string, to?: string, preview = false): Promise<{ ok: true } | { ok: false; status: number; error: string }> {
+async function authorizeRequest(req: Request, type: string, to?: string, preview = false): Promise<{ ok: true; publicCaller?: boolean; quiet?: boolean } | { ok: false; status: number; error: string }> {
   const authHeader = req.headers.get('Authorization') ?? '';
   const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7) : '';
 
@@ -63,16 +68,14 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
     if (!email) return { ok: false, status: 400, error: 'Recipient required' };
     const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
     const since = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const { data: apps } = await admin
-      .from('membership_applications')
-      .select('id')
-      .ilike('email', email)
-      .gte('created_at', since)
-      .limit(1);
-    if (!apps || apps.length === 0) {
-      return { ok: false, status: 403, error: 'Unauthorized' };
-    }
-    return { ok: true };
+    const [{ data: apps }, { data: sent }] = await Promise.all([
+      admin.from('membership_applications').select('id').ilike('email', likeLiteral(email)).gte('created_at', since).limit(1),
+      admin.from('email_audit_log').select('id').eq('email_type', type).ilike('recipient_email', likeLiteral(email)).gte('created_at', since).limit(1),
+    ]);
+    // Same answer whether or not this address applied, and one confirmation per application:
+    // the caller can neither learn who applied nor make the email send again.
+    const decision = publicConfirmationDecision(!!apps?.length, !!sent?.length);
+    return { ok: true, publicCaller: true, quiet: preview || decision === 'quiet' };
   }
 
   // All other email types require a STAFF JWT. A plain authenticated member
@@ -125,10 +128,13 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved';
+  type: 'gift_card_sent_confirmation' | 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
   to: string;
   data: Record<string, any>;
 }
+
+import { membershipInvitationCopy } from "../_shared/membershipInvitationCopy.ts";
+import { addCampaignTracking } from "../_shared/campaignTracking.ts";
 
 const BASE_URL = Deno.env.get('APP_BASE_URL') ?? 'https://stormwellnessclub.com';
 
@@ -203,7 +209,7 @@ serve(async (req) => {
   const resend = new Resend(resendApiKey);
 
   try {
-    const { type, to, data, preview }: EmailRequest & { preview?: boolean } = await req.json();
+    const { type, to, data, preview, attachments: inputAttachments, scheduledAt: inputScheduledAt, idempotencyKey }: EmailRequest & { preview?: boolean; attachments?: unknown; scheduledAt?: unknown; idempotencyKey?: unknown } = await req.json();
 
     // Authorize: require service-role key or valid JWT, except for whitelisted public types
     const authz = await authorizeRequest(req, type, to, preview === true);
@@ -213,6 +219,24 @@ serve(async (req) => {
         JSON.stringify({ error: authz.error }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: authz.status }
       );
+    }
+
+    let attachments;
+    let scheduledAt;
+    try {
+      attachments = validatePdfAttachments(inputAttachments, !authz.publicCaller);
+      scheduledAt = validateScheduledSend(inputScheduledAt, idempotencyKey);
+      if (scheduledAt && (authz.publicCaller || type !== 'membership_documents')) throw new Error('Scheduling is supported only for staff membership-document emails.');
+      if (attachments.length && !idempotencyKey) throw new Error('PDF emails require an idempotency key.');
+      if (type === 'membership_documents' && !attachments.length) throw new Error('Membership document emails require a PDF attachment.');
+    } catch (error) {
+      return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Invalid attachment request' }),
+        { status: authz.publicCaller ? 403 : 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    }
+
+    const publicOk = { success: true };
+    if (authz.publicCaller && authz.quiet) {
+      return new Response(JSON.stringify(publicOk), { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 });
     }
 
     // One approval letter per application: skip repeats within 10 minutes (double taps, two staff).
@@ -257,6 +281,61 @@ serve(async (req) => {
     let html = '';
 
     switch (type) {
+      case 'membership_invitation': {
+        // Wording approved by the owner; the link is always the club's own application page.
+        const parsed = z.object({
+          firstName: z.string().trim().min(1).max(80),
+          inviteToken: z.string().uuid(),
+          reminder: z.boolean().optional(),
+        }).safeParse(data);
+        if (!parsed.success) return new Response(JSON.stringify({ error: 'An invitation needs a first name and a private link.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        const invite = membershipInvitationCopy(parsed.data.reminder === true);
+        const firstName = parsed.data.firstName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const link = `https://stormwellnessclub.com/apply?invite=${parsed.data.inviteToken.toLowerCase()}`;
+        subject = invite.subject;
+        data.replyTo = 'admin@stormwellnessclub.com';
+        html = `<div style="${emailStyles.container}">
+          ${getEmailHeader()}
+          <div style="${emailStyles.content}">
+            <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">Dear ${firstName},</p>
+            ${invite.paragraphs.map((p) => `<p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">${p}</p>`).join('')}
+            <p style="text-align:center;margin:30px 0 10px;"><a href="${link}" style="${emailStyles.button}">${invite.button}</a></p>
+          </div>
+          <div style="${emailStyles.footer}">
+            <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club</p>
+            <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
+              This email was sent from a no-reply address. Please send replies to <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a>.<br />
+              <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />
+              18340 Middlebelt Rd, Livonia, MI 48152<br />
+              <a href="${BASE_URL}" style="color:#DEDACE;">stormwellnessclub.com</a>
+            </p>
+          </div>
+        </div>`;
+        break;
+      }
+      case 'membership_documents': {
+        const parsed = z.object({ body: z.string().min(1).max(20000), replyTo: z.literal('admin@stormwellnessclub.com') }).safeParse(data);
+        if (!parsed.success) return new Response(JSON.stringify({ error: 'A document email requires body text and the club reply address.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        subject = 'Requested Membership Documents';
+        const escaped = parsed.data.body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        html = `<div style="${emailStyles.container}">
+          ${getEmailHeader()}
+          <div style="${emailStyles.content}">
+            <div style="font-size:16px;line-height:1.8;color:#1C170F;white-space:pre-wrap;">${escaped}</div>
+          </div>
+          <div style="${emailStyles.footer}">
+            <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club<br /><span style="font-size:14px;">Administration</span></p>
+            <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
+              This email was sent from a no-reply address. Please send replies to <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a>.<br />
+              <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />
+              18340 Middlebelt Rd, Livonia, MI 48152<br />
+              <a href="${BASE_URL}" style="color:#DEDACE;">stormwellnessclub.com</a>
+            </p>
+          </div>
+        </div>`;
+        break;
+      }
+
       case 'application_submitted':
         subject = 'We received your application — Storm Wellness Club';
         html = `
@@ -265,10 +344,7 @@ serve(async (req) => {
             <div style="${emailStyles.content}">
               <h2 style="${emailStyles.heading}">Hi ${data.firstName || data.name},</h2>
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                Thank you for applying to Storm Wellness Club. We personally review every application — yours is in our hands now.
-              </p>
-              <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                You'll hear from us within 24–48 hours.
+                Thank you for applying to Storm Wellness Club.
               </p>
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 In the meantime, feel free to explore what awaits you:
@@ -1435,18 +1511,22 @@ serve(async (req) => {
         } else if (!data?.replyTo) {
           data.replyTo = 'reply@reply.stormwellnessclub.com';
         }
+        // The greeting and the reply are plain text typed by staff: never treated as HTML.
+        const replyText = (v: unknown) => String(v ?? '')
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         html = `
           <div style="${emailStyles.container}">
             ${getEmailHeader()}
             <div style="${emailStyles.content}">
-              <h2 style="${emailStyles.heading}">Hello ${data.name || 'Member'},</h2>
+              <h2 style="${emailStyles.heading}">Hello ${replyText(data.name || 'Member')},</h2>
               
               ${data.plainNote ? '' : `<p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 Thank you for reaching out to us. We've received your message and wanted to respond:
               </p>`}
               
               <div style="background: #f9fafb; border-left: 4px solid #C9A227; padding: 20px; margin: 25px 0; border-radius: 4px;">
-                <div style="white-space: pre-wrap; color: #374151; line-height: 1.8;">${data.message || ''}</div>
+                <div style="white-space: pre-wrap; color: #374151; line-height: 1.8;">${replyText(data.message || '')}</div>
               </div>
               
 ${data.plainNote ? '' : `
@@ -3171,26 +3251,11 @@ ${data.plainNote ? '' : `
       case 'renewal_annual_fee_14day':
       case 'renewal_annual_fee_3day': {
         const firstName = data.first_name || data.name || 'Member';
-        const amountStr = data.amount ? `$${Number(data.amount).toFixed(2)}` : 'your scheduled amount';
-        const chargeDate = data.charge_date || 'your next billing date';
-        const cardBrand = data.card_brand || 'card on file';
-        const last4 = data.card_last4 ? ` ending in ${data.card_last4}` : '';
         const updateUrl = `${BASE_URL}/member/payment-methods`;
-
-        let body = '';
-        if (type === 'renewal_monthly_dues_3day') {
-          subject = 'Your upcoming Storm monthly dues';
-          body = `This is a courtesy reminder that your Storm monthly dues of ${amountStr} are scheduled to be charged on <strong>${chargeDate}</strong> to your ${cardBrand}${last4}. No action is needed if everything looks correct &mdash; we simply wish to keep you informed.`;
-        } else if (type === 'renewal_annual_dues_14day') {
-          subject = 'Your Storm annual dues renew in 14 days';
-          body = `As a courtesy, we are writing to let you know that your Storm annual dues of ${amountStr} are scheduled to renew on <strong>${chargeDate}</strong>, billed to your ${cardBrand}${last4}. Should you wish to review or update the payment method on file, you may do so at any time.`;
-        } else if (type === 'renewal_annual_fee_14day') {
-          subject = 'Your Storm annual fee renews in 14 days';
-          body = `This is a courtesy notice that your Storm annual fee of ${amountStr} &mdash; the yearly facility fee billed separately from your dues &mdash; is scheduled to renew on <strong>${chargeDate}</strong> to your ${cardBrand}${last4}.`;
-        } else {
-          subject = 'Reminder: Storm annual fee charges in 3 days';
-          body = `A brief reminder that your Storm annual fee of ${amountStr} will post to your ${cardBrand}${last4} on <strong>${chargeDate}</strong>. If you wish to update the payment method on file, please do so before that date.`;
-        }
+        // Wording lives in _shared/renewalEmailCopy.ts (tested; never says "renews").
+        const copy = renewalReminderCopy(type, data);
+        subject = copy.subject;
+        const body = copy.body;
 
         html = `
           <div style="${emailStyles.container}">
@@ -3383,24 +3448,21 @@ ${data.plainNote ? '' : `
         const last4 = data.card_last4 || '••••';
         const expMonth = String(data.exp_month ?? '').padStart(2, '0');
         const expYear = String(data.exp_year ?? '').slice(-2);
-        const nextBillingDate = data.next_billing_date || 'your next billing date';
+        // Card expiry is easy to misread as the membership ending: the wording
+        // (_shared/renewalEmailCopy.ts) says plainly that only the card is affected.
+        const nextBillingDate = formatLongDate(data.next_billing_date) || 'your next billing date';
         const nextAmount = data.next_amount != null ? `$${Number(data.next_amount).toFixed(2)}` : null;
-        const daysOut = Number(data.days_out ?? 60);
         const portalUrl = `${BASE_URL}/member/payment-methods`;
-        const urgencyNote = daysOut <= 7
-          ? `Your card expires within the next week. Please update immediately to prevent a failed charge.`
-          : daysOut <= 30
-            ? `Your card expires within the next 30 days.`
-            : `Your card expires within the next two months.`;
+        const cardCopy = cardExpiringCopy(data);
 
-        subject = `Your card on file expires soon — update to avoid interruption`;
+        subject = cardCopy.subject;
         html = `
           <div style="${emailStyles.container}">
             ${getEmailHeader()}
             <div style="${emailStyles.content}">
               <h2 style="${emailStyles.heading}">Hi ${firstName},</h2>
               <p style="font-size: 16px; line-height: 1.8; color: #1C170F; margin-bottom: 20px;">
-                The credit card we have on file for your Storm Wellness Club membership is expiring soon. ${urgencyNote}
+                ${cardCopy.intro} ${cardCopy.urgency}
               </p>
               <div style="${emailStyles.warningBox}">
                 <p style="margin:4px 0; font-family:Georgia,serif; color:#1C170F;"><strong>Card:</strong> ${cardBrand} ending in ${last4}</p>
@@ -3408,14 +3470,11 @@ ${data.plainNote ? '' : `
                 ${nextAmount ? `<p style="margin:4px 0; font-family:Georgia,serif; color:#1C170F;"><strong>Next charge:</strong> ${nextBillingDate} — ${nextAmount}</p>` : `<p style="margin:4px 0; font-family:Georgia,serif; color:#1C170F;"><strong>Next charge:</strong> ${nextBillingDate}</p>`}
               </div>
               <p style="font-size: 16px; line-height: 1.8; color: #1C170F; margin-top: 20px;">
-                To avoid a failed payment and any interruption to your membership benefits — including class bookings, recovery services, and club access — please update your payment method before your next billing date.
+                If your bank has already sent you a replacement card, adding it in your portal takes less than a minute.
               </p>
               <div style="text-align: center; margin: 30px 0;">
                 <a href="${portalUrl}" style="${emailStyles.button}">Update Payment Method</a>
               </div>
-              <p style="font-size: 15px; line-height: 1.7; color: #1C170F; margin-top: 20px;">
-                If your card has already been replaced, updating now takes less than a minute and prevents late fees or service holds.
-              </p>
               <p style="font-size: 15px; line-height: 1.7; color: #1C170F; margin-top: 20px;">
                 Questions? Reply to this email or contact us at <a href="mailto:admin@stormwellnessclub.com" style="${emailStyles.link}">admin@stormwellnessclub.com</a>.
               </p>
@@ -3470,7 +3529,6 @@ ${data.plainNote ? '' : `
                   <tr><td style="padding: 8px 0; color: #6b7280;">Service</td><td style="padding: 8px 0; font-weight: 600;">${data.service}</td></tr>
                   <tr><td style="padding: 8px 0; color: #6b7280;">Date</td><td style="padding: 8px 0; font-weight: 600;">${data.date}</td></tr>
                   <tr><td style="padding: 8px 0; color: #6b7280;">Time</td><td style="padding: 8px 0; font-weight: 600;">${data.time}</td></tr>
-                  ${data.provider ? `<tr><td style="padding: 8px 0; color: #6b7280;">With</td><td style="padding: 8px 0; font-weight: 600;">${data.provider}</td></tr>` : ''}
                   ${data.duration ? `<tr><td style="padding: 8px 0; color: #6b7280;">Duration</td><td style="padding: 8px 0; font-weight: 600;">${data.duration} min</td></tr>` : ''}
                 </table>
               </div>
@@ -3550,6 +3608,54 @@ ${data.plainNote ? '' : `
         break;
       }
 
+      case 'spa_setup_reminder': {
+        // Owner-approved wording; names only the steps still missing (computed in _shared/spaSetupCopy.ts).
+        const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        subject = String(data.subject || 'Please complete your set-up to hold your appointment');
+        html = `
+          <div style="${emailStyles.container}">
+            ${getEmailHeader()}
+            <div style="${emailStyles.content}">
+              <p>Hi ${esc(data.firstName) || 'there'},</p>
+              <p>Your <strong>${esc(data.service)}</strong> is ${esc(data.when)}${data.provider ? ` with ${esc(data.provider)}` : ''}.</p>
+              <p>Please ${esc(data.steps)} so we can hold your appointment. Without it we are unable to hold the time.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${esc(data.url)}" style="${emailStyles.button}">${esc(data.buttonLabel)}</a>
+              </div>
+              <p style="margin: 30px 0 5px 0; color: #1C170F;">— The Storm Wellness Club Team</p>
+            </div>
+            ${getEmailFooter()}
+          </div>
+        `;
+        break;
+      }
+
+      case 'spa_hold_alert': {
+        // Staff-facing alert to the owner: an appointment is close and still incomplete.
+        const esc = (v: unknown) => String(v ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const lastMsg = data.lastMessage
+          ? new Date(data.lastMessage).toLocaleString('en-US', { timeZone: 'America/Detroit', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+          : null;
+        subject = `Spa hold at risk — ${data.client}, ${data.service} ${data.when}`;
+        html = `
+          <div style="${emailStyles.container}">
+            ${getEmailHeader()}
+            <div style="${emailStyles.content}">
+              <h2 style="${emailStyles.heading}">Spa hold at risk</h2>
+              <p><strong>${esc(data.client)}</strong> has <strong>${esc(data.service)}</strong> ${esc(data.when)}.</p>
+              <p>Still needed: <strong>${esc(data.missing)}</strong></p>
+              <p>${lastMsg ? `Last set-up reminder to the client: ${esc(lastMsg)}.` : 'No set-up reminder has been sent to the client from the Holds at risk list.'}</p>
+              <p>The time is still being held. Nothing is cancelled automatically.</p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${esc(data.url)}" style="${emailStyles.button}">Open Spa Appointments</a>
+              </div>
+            </div>
+            ${getEmailFooter()}
+          </div>
+        `;
+        break;
+      }
+
       case 'spa_appointment_cancellation': {
         subject = `Spa appointment cancelled — ${data.service}`;
         html = `
@@ -3566,6 +3672,35 @@ ${data.plainNote ? '' : `
             ${getEmailFooter()}
           </div>
         `;
+        break;
+      }
+
+      case 'gift_card_sent_confirmation': {
+        // Tells the buyer their gift card went out. Wording approved by the owner (Dec 25 2026); do not reword.
+        const escC = (v: unknown) => String(v ?? '').trim().replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').slice(0, 80);
+        const buyerFirst = escC(data?.firstName);
+        const recipientFirst = escC(data?.recipientFirstName);
+        if (!buyerFirst || !recipientFirst) return new Response(JSON.stringify({ error: 'This confirmation needs the buyer and recipient first names.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        const para = 'font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;';
+        subject = 'Your gift card has been sent';
+        html = `<div style="${emailStyles.container}">
+          ${getEmailHeader()}
+          <div style="${emailStyles.content}">
+            <p style="${para}">Hi ${buyerFirst},</p>
+            <p style="${para}">Your gift card has been sent to ${recipientFirst}.</p>
+            <p style="${para}">To view your gift card and save it, you may access your member dashboard.</p>
+            <p style="${para}">If ${recipientFirst} did not receive it, please have them check their junk folder.</p>
+            <p style="text-align:center;margin:28px 0 24px;"><a href="https://stormwellnessclub.com/portal/gift-cards" style="${emailStyles.button}">View my gift card</a></p>
+            <p style="${para}margin-bottom:0;">Storm Wellness Club</p>
+          </div>
+          <div style="${emailStyles.footer}">
+            <p style="color: #88766B; font-size: 12px; margin: 0; font-family: Georgia, serif;">Storm Wellness Club · <a href="${BASE_URL}" style="color: #88766B;">stormwellnessclub.com</a></p>
+          </div>
+        </div>`;
+        // Opens and link taps are recorded under the tracking id the sender supplies.
+        if (preview !== true && typeof data?.trackingId === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(data.trackingId)) {
+          html = await addCampaignTracking(html, data.trackingId, String(to));
+        }
         break;
       }
 
@@ -3830,7 +3965,7 @@ ${data.plainNote ? '' : `
     // Preview mode: render the email and return it WITHOUT sending anything.
     if (preview === true) {
       return new Response(
-        JSON.stringify({ preview: true, subject, html }),
+        JSON.stringify({ preview: true, subject, html, attachments: attachmentPreview(attachments), ...(scheduledAt ? { scheduledAt } : {}) }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
       );
     }
@@ -3842,7 +3977,9 @@ ${data.plainNote ? '' : `
       'activation_payment_failed',
     ]);
 
-    const senderAddress = type === 'application_submitted'
+    const senderAddress = type === 'membership_documents' || type === 'membership_invitation'
+      ? 'Storm Wellness Club <no-reply@stormwellnessclub.com>'
+      : type === 'application_submitted'
       ? 'Storm Wellness Club <membership@stormwellnessclub.com>'
       : billingSenderTypes.has(type)
         ? 'Storm Wellness Club Billing <billing@stormwellnessclub.com>'
@@ -3862,7 +3999,12 @@ ${data.plainNote ? '' : `
     if (marketingHdrs) sendPayload.headers = marketingHdrs;
 
 
-    const emailResponse = await resend.emails.send(sendPayload);
+    if (attachments.length) sendPayload.attachments = attachments;
+    if (scheduledAt) sendPayload.scheduled_at = scheduledAt;
+    const emailResponse = attachments.length || scheduledAt
+      ? await sendPdfEmail(sendPayload, resendApiKey, String(idempotencyKey))
+      : await resend.emails.send(sendPayload);
+    if (emailResponse?.error) throw new Error(`Email provider rejected the request: ${JSON.stringify(emailResponse.error)}`);
 
 
     console.log("Email sent successfully:", emailResponse);
@@ -3878,10 +4020,10 @@ ${data.plainNote ? '' : `
         recipient_email: to,
         recipient_name: data?.name || data?.first_name || null,
         subject,
-        status: 'sent',
-        sent_at: new Date().toISOString(),
+        status: scheduledAt ? 'scheduled' : 'sent',
+        sent_at: scheduledAt ? null : new Date().toISOString(),
         trigger_source: 'send-email-function',
-        template_data: data || null,
+        template_data: attachments.length ? { ...data, attachments: attachmentPreview(attachments), provider_email_id: emailResponse.id, scheduled_at: scheduledAt || null } : data || null,
         ...(type === 'approval_letter_personalized' ? {
           application_id: (data as any)?.applicationId || null,
           triggered_by: (data as any)?.triggeredBy || null,
@@ -3894,7 +4036,7 @@ ${data.plainNote ? '' : `
     }
 
     return new Response(
-      JSON.stringify({ success: true, data: emailResponse }),
+      JSON.stringify(authz.publicCaller ? publicOk : { success: true, data: emailResponse, ...(scheduledAt ? { status: 'scheduled', scheduledAt } : {}) }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
     );
   } catch (error: unknown) {

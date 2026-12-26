@@ -2,16 +2,14 @@
 // Confirms an online gift card purchase: verifies the PaymentIntent succeeded,
 // activates the pending gift card, and sends the recipient gift email
 // (or leaves it queued for the scheduled send job) plus a purchaser receipt.
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { isServerCaller } from "../_shared/security.ts";
+import { confirmationDelivery } from "./delivery.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
-};
+
 
 const json = (body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -54,12 +52,17 @@ serve(async (req) => {
 
     // Already processed → return the card as-is (idempotent).
     if (card.status !== "pending") {
-      return json({ success: true, alreadyProcessed: true, card: publicCard(card) });
+      // Read delivery evidence only; buyer retries never activate or resend a gift.
+      const { data: audit } = card.email_sent_at ? { data: null } : await supabase
+        .from("email_audit_log").select("status")
+        .eq("email_type", "gift_card_delivery").eq("template_data->>code", card.code)
+        .order("created_at", { ascending: false }).limit(1).maybeSingle();
+      return json({ success: true, alreadyProcessed: true, ...confirmationDelivery(card, audit?.status), card: publicCard(card) });
     }
 
     // Activation is webhook-only; buyers get a read-only view until the webhook lands.
     if (!isServerCaller(req)) {
-      return json({ success: true, processing: true, scheduled: !!scheduled, card: publicCard(card) });
+      return json({ success: true, ...confirmationDelivery(card), card: publicCard(card) });
     }
 
     const { data: updated, error: upErr } = await supabase
@@ -70,12 +73,15 @@ serve(async (req) => {
       .select("*")
       .maybeSingle();
     if (upErr) throw upErr;
-    const finalCard = updated ?? card;
+    // Only the activation winner may send; another call may already be sending.
+    if (!updated) return json({ success: true, ...confirmationDelivery(card), card: publicCard(card) });
+    const finalCard = updated;
 
     let emailSent = false;
+    let emailFailed = false;
     if (!scheduled) {
       try {
-        const { error: emailErr } = await supabase.functions.invoke("send-email", {
+        const { data: emailData, error: emailErr } = await supabase.functions.invoke("send-email", {
           body: {
             type: "gift_card_delivery",
             to: finalCard.recipient_email,
@@ -94,16 +100,18 @@ serve(async (req) => {
             },
           },
         });
-        if (!emailErr) {
+        if (!emailErr && emailData?.success === true && !emailData?.skipped) {
           emailSent = true;
           await supabase
             .from("gift_cards")
             .update({ email_sent_at: new Date().toISOString(), delivered_at: new Date().toISOString() })
             .eq("id", finalCard.id);
         } else {
-          console.error("[CONFIRM-GIFT-CARD] recipient email failed", emailErr);
+          emailFailed = true;
+          console.error("[CONFIRM-GIFT-CARD] recipient email failed", emailErr || emailData?.error);
         }
       } catch (e) {
+        emailFailed = true;
         console.error("[CONFIRM-GIFT-CARD] recipient email threw", String(e));
       }
     }
@@ -134,7 +142,7 @@ serve(async (req) => {
       }
     }
 
-    return json({ success: true, emailSent, scheduled: !!scheduled, card: publicCard(finalCard) });
+    return json({ success: true, emailSent, emailFailed, processing: false, scheduled: !!scheduled, card: publicCard(finalCard) });
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     console.error("[CONFIRM-GIFT-CARD] ERROR", msg);

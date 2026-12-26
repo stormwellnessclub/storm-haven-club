@@ -21,6 +21,7 @@ import {
   LogOut,
   Eye,
 } from "lucide-react";
+import { markDeliberateSignOut } from "@/lib/signOutLog";
 
 const NAV = [
   { key: "today",         label: "Today",          to: "/instructor",              icon: LayoutDashboard },
@@ -46,6 +47,7 @@ export function InstructorShell({ children }: { children: ReactNode }) {
     : "";
 
   const handleSignOut = async () => {
+    markDeliberateSignOut();
     await supabase.auth.signOut({ scope: "local" });
     navigate("/auth", { replace: true });
   };

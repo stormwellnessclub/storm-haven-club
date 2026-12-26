@@ -1,3 +1,5 @@
+import { MembershipAgreementHistory } from "@/components/member/MembershipAgreementPanel";
+import { accountPauseLabel } from "@/lib/accountPause";
 import { useState, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
@@ -944,7 +946,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
                       <p className="font-mono">{member.member_id}</p>
                     </div>
                     <Badge variant="secondary" className={getStatusColor(member.status)}>
-                      {formatStatus(member.status)}
+                      {accountPauseLabel(member) || formatStatus(member.status)}
                     </Badge>
                   </div>
 
@@ -1326,6 +1328,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
             </TabsContent>
 
             <TabsContent value="contract" className="space-y-4 mt-4">
+              <MembershipAgreementHistory memberId={member.id} />
               <Card>
                 <CardHeader>
                   <CardTitle className="text-lg">Membership Contract</CardTitle>

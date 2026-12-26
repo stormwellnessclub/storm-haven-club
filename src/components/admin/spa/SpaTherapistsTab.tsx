@@ -140,6 +140,7 @@ export function SpaTherapistsTab() {
                               <label key={svc.id} className="flex items-center gap-2 text-sm cursor-pointer py-0.5">
                                 <Checkbox checked={isAssigned} onCheckedChange={() => toggleServiceAssignment(therapist.id, svc.id)} />
                                 {svc.name}
+                                {svc.is_active && !assignments?.some(a => a.service_id === svc.id) && <Badge variant="outline" className="text-xs">No therapist approved yet</Badge>}
                               </label>
                             );
                           })}

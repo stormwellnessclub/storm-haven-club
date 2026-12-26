@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { PTCard, ptButtonClass } from "@/components/admin/pt/PTUI";
 import { PTClientPicker } from "@/components/admin/pt/PTClientPicker";
 import { Input } from "@/components/ui/input";
+import { detroitDay, splitPast, waitlistPast } from "@/lib/ptPastSchedule";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 const FLEX: Record<string, string> = { exact: "Exact time", window: "Within window", any_time_that_day: "Any time that day", any_day: "Any day" };
@@ -65,6 +66,20 @@ export function PTWaitlistPanel({ trainers, types, clientName }: { trainers: { i
     if (error) return toast.error(error.message);
     qc.invalidateQueries({ queryKey: ["pt-waitlist"] });
   }
+  const today = detroitDay();
+  const { current, past } = splitPast(rows, (w) => waitlistPast(w, today));
+  const entry = (w: any) => (
+    <div key={w.id} className="p-3 flex flex-wrap items-center gap-2 text-sm">
+      <div className="flex-1 min-w-[200px]">
+        <div><span className="font-medium">{clientName?.(w.client_user_id) ?? "Client"}</span> · {tName(w.preferred_trainer_id)} · {sName(w.session_type_id)}</div>
+        <div className="text-xs text-muted-foreground">{line(w)} · added {fmt(new Date(w.created_at), "MMM d, h:mm a")}{w.notes ? ` · ${w.notes}` : ""}</div>
+      </div>
+      <Select value={w.status} onValueChange={(v) => setStatus(w.id, v)}>
+        <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
+        <SelectContent>{STATUS.map((s) => <SelectItem key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
+      </Select>
+    </div>
+  );
   const tName = (id?: string | null) => trainers.find((t) => t.id === id)?.name ?? "Any trainer";
   const sName = (id?: string | null) => types.find((t) => t.id === id)?.name ?? "Any session";
   const line = (w: any) => [w.preferred_date ? fmt(new Date(`${w.preferred_date}T00:00:00`), "MMM d") : "Any date",
@@ -122,19 +137,14 @@ export function PTWaitlistPanel({ trainers, types, clientName }: { trainers: { i
       </div>
 
       <div className="divide-y border rounded-md">
-        {rows.length === 0 ? <div className="p-3 text-sm text-muted-foreground">No one on the waitlist.</div> : rows.map((w) => (
-          <div key={w.id} className="p-3 flex flex-wrap items-center gap-2 text-sm">
-            <div className="flex-1 min-w-[200px]">
-              <div><span className="font-medium">{clientName?.(w.client_user_id) ?? "Client"}</span> · {tName(w.preferred_trainer_id)} · {sName(w.session_type_id)}</div>
-              <div className="text-xs text-muted-foreground">{line(w)} · added {fmt(new Date(w.created_at), "MMM d, h:mm a")}{w.notes ? ` · ${w.notes}` : ""}</div>
-            </div>
-            <Select value={w.status} onValueChange={(v) => setStatus(w.id, v)}>
-              <SelectTrigger className="w-32"><SelectValue /></SelectTrigger>
-              <SelectContent>{STATUS.map((s) => <SelectItem key={s} value={s}>{s[0].toUpperCase() + s.slice(1)}</SelectItem>)}</SelectContent>
-            </Select>
-          </div>
-        ))}
+        {current.length === 0 ? <div className="p-3 text-sm text-muted-foreground">No one on the waitlist.</div> : current.map(entry)}
       </div>
+      {past.length > 0 && (
+        <details className="border rounded-md">
+          <summary className="px-3 py-2 text-sm font-medium cursor-pointer">Past requests <span className="text-muted-foreground font-normal">({past.length})</span></summary>
+          <div className="divide-y border-t">{[...past].reverse().map(entry)}</div>
+        </details>
+      )}
     </PTCard>
   );
 }

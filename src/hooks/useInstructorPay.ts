@@ -22,6 +22,7 @@ export interface PayItem {
   start_time: string | null;
   description: string;
   attendance_count: number;
+  no_show_count?: number;
   rate: number;
   amount: number;
   is_manual: boolean;
@@ -54,7 +55,7 @@ export function useInstructorPay(instructorId?: string | null) {
         const { data: rows, error: itemsError } = await supabase
           .from("instructor_pay_items")
           .select(
-            "id, period_id, session_id, item_date, start_time, description, attendance_count, rate, amount, is_manual, is_paid_class, notes",
+            "id, period_id, session_id, item_date, start_time, description, attendance_count, no_show_count, rate, amount, is_manual, is_paid_class, notes",
           )
           .in("period_id", ids)
           .order("item_date", { ascending: true });

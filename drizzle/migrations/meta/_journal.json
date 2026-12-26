@@ -1737,6 +1737,384 @@
       "when": 1797342264928,
       "tag": "0247_reapplication_requires_matching_birth_date",
       "breakpoints": true
+    },
+    {
+      "idx": 248,
+      "version": "7",
+      "when": 1797346833274,
+      "tag": "0248_member_link_requires_emailed_code",
+      "breakpoints": true
+    },
+    {
+      "idx": 249,
+      "version": "7",
+      "when": 1797346913597,
+      "tag": "0249_member_link_codes_server_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 250,
+      "version": "7",
+      "when": 1797386570108,
+      "tag": "0250_campaign_owner_supplied_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 251,
+      "version": "7",
+      "when": 1797388640210,
+      "tag": "0251_security_owner_checks_reports_waitlist_reviews",
+      "breakpoints": true
+    },
+    {
+      "idx": 252,
+      "version": "7",
+      "when": 1797395134709,
+      "tag": "0252_cafe_review_owner_flag_and_blocked_approval",
+      "breakpoints": true
+    },
+    {
+      "idx": 253,
+      "version": "7",
+      "when": 1797397428641,
+      "tag": "0253_event_guest_print_request_forms",
+      "breakpoints": true
+    },
+    {
+      "idx": 254,
+      "version": "7",
+      "when": 1797398052554,
+      "tag": "0254_campaign_text_link_taps",
+      "breakpoints": true
+    },
+    {
+      "idx": 255,
+      "version": "7",
+      "when": 1797404464727,
+      "tag": "0255_event_unfinished_reservation_reminders",
+      "breakpoints": true
+    },
+    {
+      "idx": 256,
+      "version": "7",
+      "when": 1797455325988,
+      "tag": "0256_checkout_outreach",
+      "breakpoints": true
+    },
+    {
+      "idx": 257,
+      "version": "7",
+      "when": 1797478268439,
+      "tag": "0257_event_guest_preparation",
+      "breakpoints": true
+    },
+    {
+      "idx": 258,
+      "version": "7",
+      "when": 1797484660233,
+      "tag": "0258_event_intake_portal_open",
+      "breakpoints": true
+    },
+    {
+      "idx": 259,
+      "version": "7",
+      "when": 1797562846270,
+      "tag": "0259_spa_setup_holds",
+      "breakpoints": true
+    },
+    {
+      "idx": 260,
+      "version": "7",
+      "when": 1797566597044,
+      "tag": "0260_spa_nudge_log_append",
+      "breakpoints": true
+    },
+    {
+      "idx": 261,
+      "version": "7",
+      "when": 1797663582911,
+      "tag": "0261_admin_only_spa_booking_sources",
+      "breakpoints": true
+    },
+    {
+      "idx": 262,
+      "version": "7",
+      "when": 1797663705962,
+      "tag": "0262_spa_booking_source_consent_and_request_snapshots",
+      "breakpoints": true
+    },
+    {
+      "idx": 263,
+      "version": "7",
+      "when": 1797663979128,
+      "tag": "0263_explicit_spa_source_privileges",
+      "breakpoints": true
+    },
+    {
+      "idx": 264,
+      "version": "7",
+      "when": 1797700168791,
+      "tag": "0264_spa_guest_claim_allowed_by_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 265,
+      "version": "7",
+      "when": 1797714278729,
+      "tag": "0265_unexpected_signout_log",
+      "breakpoints": true
+    },
+    {
+      "idx": 266,
+      "version": "7",
+      "when": 1797714338729,
+      "tag": "0266_payroll_pay_rules",
+      "breakpoints": true
+    },
+    {
+      "idx": 267,
+      "version": "7",
+      "when": 1797725877287,
+      "tag": "0267_staff_instant_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 268,
+      "version": "7",
+      "when": 1797747504910,
+      "tag": "0268_spa_therapist_request_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 269,
+      "version": "7",
+      "when": 1797747543599,
+      "tag": "0269_spa_online_assignment_choice",
+      "breakpoints": true
+    },
+    {
+      "idx": 270,
+      "version": "7",
+      "when": 1797747726965,
+      "tag": "0270_spa_assignment_alternate_rooms",
+      "breakpoints": true
+    },
+    {
+      "idx": 271,
+      "version": "7",
+      "when": 1797752888914,
+      "tag": "0271_respect_noor_account_pause_on_scan",
+      "breakpoints": true
+    },
+    {
+      "idx": 272,
+      "version": "7",
+      "when": 1797758877966,
+      "tag": "0272_membership_interest_and_application_closure",
+      "breakpoints": true
+    },
+    {
+      "idx": 273,
+      "version": "7",
+      "when": 1797795663217,
+      "tag": "0273_spa_requests_wait_for_staff_assignment",
+      "breakpoints": true
+    },
+    {
+      "idx": 274,
+      "version": "7",
+      "when": 1797796097709,
+      "tag": "0274_membership_invitation_tracking",
+      "breakpoints": true
+    },
+    {
+      "idx": 275,
+      "version": "7",
+      "when": 1797796639807,
+      "tag": "0275_membership_application_signatures",
+      "breakpoints": true
+    },
+    {
+      "idx": 276,
+      "version": "7",
+      "when": 1797811381858,
+      "tag": "0276_versioned_membership_agreements",
+      "breakpoints": true
+    },
+    {
+      "idx": 277,
+      "version": "7",
+      "when": 1797811534945,
+      "tag": "0277_approved_membership_acknowledgment",
+      "breakpoints": true
+    },
+    {
+      "idx": 278,
+      "version": "7",
+      "when": 1797814202497,
+      "tag": "0278_membership_agreement_notice_at_renewal",
+      "breakpoints": true
+    },
+    {
+      "idx": 279,
+      "version": "7",
+      "when": 1797814487690,
+      "tag": "0279_independent_membership_commitment_acknowledgment",
+      "breakpoints": true
+    },
+    {
+      "idx": 280,
+      "version": "7",
+      "when": 1797821636202,
+      "tag": "0280_limit_agreement_versions_read_to_current",
+      "breakpoints": true
+    },
+    {
+      "idx": 281,
+      "version": "7",
+      "when": 1797836201237,
+      "tag": "0281_staff_class_no_show",
+      "breakpoints": true
+    },
+    {
+      "idx": 282,
+      "version": "7",
+      "when": 1797908360783,
+      "tag": "0282_spa_date_specific_closures",
+      "breakpoints": true
+    },
+    {
+      "idx": 283,
+      "version": "7",
+      "when": 1797908453910,
+      "tag": "0283_public_spa_closure_calendar",
+      "breakpoints": true
+    },
+    {
+      "idx": 284,
+      "version": "7",
+      "when": 1797908532629,
+      "tag": "0284_keep_spa_closure_exception_fixed",
+      "breakpoints": true
+    },
+    {
+      "idx": 285,
+      "version": "7",
+      "when": 1797912406802,
+      "tag": "0285_pt_manual_waitlist_times",
+      "breakpoints": true
+    },
+    {
+      "idx": 286,
+      "version": "7",
+      "when": 1797912545144,
+      "tag": "0286_pt_manual_waitlist_no_blocked_fallback",
+      "breakpoints": true
+    },
+    {
+      "idx": 287,
+      "version": "7",
+      "when": 1797989623619,
+      "tag": "0287_track_emailed_card_links",
+      "breakpoints": true
+    },
+    {
+      "idx": 288,
+      "version": "7",
+      "when": 1798070777401,
+      "tag": "0288_pt_trainer_schedule_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 289,
+      "version": "7",
+      "when": 1798071653619,
+      "tag": "0289_spa_exact_room_pair",
+      "breakpoints": true
+    },
+    {
+      "idx": 290,
+      "version": "7",
+      "when": 1798071680207,
+      "tag": "0290_spa_room_pair_policy_cached_identity",
+      "breakpoints": true
+    },
+    {
+      "idx": 291,
+      "version": "7",
+      "when": 1798176114685,
+      "tag": "0291_daily_operations_accountability",
+      "breakpoints": true
+    },
+    {
+      "idx": 292,
+      "version": "7",
+      "when": 1798176390038,
+      "tag": "0292_operations_handoff_inspection_details",
+      "breakpoints": true
+    },
+    {
+      "idx": 293,
+      "version": "7",
+      "when": 1798176640376,
+      "tag": "0293_operations_explicit_access_grants",
+      "breakpoints": true
+    },
+    {
+      "idx": 294,
+      "version": "7",
+      "when": 1798178542604,
+      "tag": "0294_phone_message_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 295,
+      "version": "7",
+      "when": 1798178602604,
+      "tag": "0295_founder_dashboard",
+      "breakpoints": true
+    },
+    {
+      "idx": 296,
+      "version": "7",
+      "when": 1798181733024,
+      "tag": "0296_reapplication_needs_invitation",
+      "breakpoints": true
+    },
+    {
+      "idx": 297,
+      "version": "7",
+      "when": 1798181776765,
+      "tag": "0297_security_selected_findings_dec25",
+      "breakpoints": true
+    },
+    {
+      "idx": 298,
+      "version": "7",
+      "when": 1798182130804,
+      "tag": "0298_security_policies_faster_checks",
+      "breakpoints": true
+    },
+    {
+      "idx": 299,
+      "version": "7",
+      "when": 1798193923109,
+      "tag": "0299_membership_invitation_sex",
+      "breakpoints": true
+    },
+    {
+      "idx": 300,
+      "version": "7",
+      "when": 1798193983109,
+      "tag": "0300_founder_agents",
+      "breakpoints": true
+    },
+    {
+      "idx": 301,
+      "version": "7",
+      "when": 1798201044030,
+      "tag": "0301_apply_pending_founder_agents",
+      "breakpoints": true
     }
   ]
 }

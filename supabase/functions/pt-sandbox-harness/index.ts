@@ -38,6 +38,11 @@ Deno.serve(async (req) => {
 
     switch (op) {
       case "create_webhook_endpoint": {
+        // Sandbox events may only be delivered to this project's own functions.
+        const ownBase = `${Deno.env.get("SUPABASE_URL") ?? ""}/functions/v1/`;
+        if (typeof args.url !== "string" || !Deno.env.get("SUPABASE_URL") || !args.url.startsWith(ownBase)) {
+          return json({ success: false, error: "Webhook address must be one of this project's own functions" });
+        }
         const existing = await stripe.webhookEndpoints.list({ limit: 100 });
         for (const e of existing.data) {
           if (e.url === args.url) await stripe.webhookEndpoints.del(e.id);

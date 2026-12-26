@@ -4,6 +4,7 @@ import { BringAFriendCard } from "@/components/portal/BringAFriendCard";
 import { HolidayHoursBanner } from "@/components/portal/HolidayHoursBanner";
 import { Link } from "react-router-dom";
 import { MemberLayout } from "@/components/member/MemberLayout";
+import { MyGiftCardsNotice } from "@/components/gift-cards/MyGiftCardsNotice";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +37,7 @@ import { PTSessionRequestCard } from "@/components/portal/PTSessionRequestCard";
 import { UpcomingSpaAppointmentsCard } from "@/components/portal/UpcomingSpaAppointmentsCard";
 import { MySpaCreditCard } from "@/components/portal/MySpaCreditCard";
 import { EventAnnouncementBanner } from "@/components/events/EventAnnouncementBanner";
+import { MyEventFormsCard } from "@/components/events/MyEventFormsCard";
 import { UpcomingRitualsSection } from "@/components/events/UpcomingRitualsSection";
 
 import {
@@ -160,6 +162,8 @@ export default function MemberDashboard() {
   // Helper to get frozen reason message
   const getFrozenReasonMessage = () => {
     switch (frozenReason) {
+      case "account_paused":
+        return "Account paused";
       case "pending_activation":
         return "Complete your membership activation to unlock all benefits.";
       case "past_due":
@@ -177,6 +181,8 @@ export default function MemberDashboard() {
     <MemberLayout title="Dashboard">
       <div className="space-y-8">
         {/* Upcoming Event Announcement */}
+        <MyGiftCardsNotice basePath="/member" />
+        <MyEventFormsCard />
         <EventAnnouncementBanner />
         <HolidayHoursBanner />
         <BlackFridayPortalCard />

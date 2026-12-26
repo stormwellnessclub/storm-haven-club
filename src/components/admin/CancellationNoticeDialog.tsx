@@ -125,7 +125,7 @@ export function CancellationNoticeDialog({ open, onOpenChange, targets, onSent }
             .eq("id", t.id);
           ok++;
         } catch (e) {
-          console.error("Cancellation notice failed for", t.email, e);
+          console.error("Cancellation notice failed", e);
           failed++;
         }
       }

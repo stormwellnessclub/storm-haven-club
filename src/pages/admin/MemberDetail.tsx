@@ -1,3 +1,5 @@
+import { MembershipAgreementHistory } from "@/components/member/MembershipAgreementPanel";
+import { accountPauseLabel } from "@/lib/accountPause";
 import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
 import { PersonActivityCard } from "@/components/admin/PersonActivityCard";
 import { useState } from "react";
@@ -1212,7 +1214,7 @@ export default function MemberDetail() {
                 <h1 className="text-2xl font-bold">{member.first_name} {member.last_name}</h1>
                 <p className="text-muted-foreground font-mono text-sm">{member.member_id}</p>
               </div>
-              <Badge className={getStatusColor(member.status)}>{formatStatus(member.status)}</Badge>
+              <Badge className={getStatusColor(member.status)}>{accountPauseLabel(member) || formatStatus(member.status)}</Badge>
               {member.is_founding_member && (
                 <Badge className="bg-amber-100 text-amber-800"><Crown className="h-3 w-3 mr-1" />Founding</Badge>
               )}
@@ -1585,6 +1587,7 @@ export default function MemberDetail() {
 
           {/* Profile Tab */}
           <TabsContent value="profile">
+              <MembershipAgreementHistory memberId={member.id} />
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>

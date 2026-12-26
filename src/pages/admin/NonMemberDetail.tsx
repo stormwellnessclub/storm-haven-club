@@ -1,4 +1,5 @@
 import { StormCreditCard } from "@/components/account-credit/StormCreditCard";
+import { CardLinkStatus, cardLinkStatusKey } from "@/components/admin/CardLinkStatus";
 import { PersonActivityCard } from "@/components/admin/PersonActivityCard";
 import { SellGiftCardDialog } from "@/components/admin/SellGiftCardDialog";
 import { PurchasedGiftCardsList } from "@/components/admin/GiftCardEmailCopy";
@@ -302,6 +303,7 @@ export default function NonMemberDetail() {
       return { ...data, _sendEmail: sendEmail };
     },
     onSuccess: async (data: any) => {
+      queryClient.invalidateQueries({ queryKey: cardLinkStatusKey(userId) });
       if (data._sendEmail) {
         toast.success(data.emailSent ? `Setup link emailed to ${data.recipient}` : "Link generated (email failed — copy below)");
       }
@@ -677,20 +679,7 @@ export default function NonMemberDetail() {
                       <p className="text-xs text-muted-foreground">
                         {profile.card_last4 ? "Send a secure link so they can update their card." : "Send a secure link so they can add a card on file."}
                       </p>
-                      {latestCardAttempt && (
-                        <p className="text-xs">
-                          <span className="text-muted-foreground">
-                            Link sent {format(new Date(latestCardAttempt.created_at), "MMM d, yyyy h:mm a")} ·{" "}
-                          </span>
-                          {latestCardAttempt.status === "completed" ? (
-                            <span className="text-green-600 font-medium">
-                              completed{latestCardAttempt.completed_at ? ` ${format(new Date(latestCardAttempt.completed_at), "MMM d")}` : ""}
-                            </span>
-                          ) : (
-                            <span className="text-amber-600 font-medium">not completed yet</span>
-                          )}
-                        </p>
-                      )}
+                      <CardLinkStatus userId={userId} />
                       {canEnterCard && !cardEntrySecret && (
                         <Button variant="default" size="sm" className="w-full" onClick={startCardEntry} disabled={cardEntryLoading}>
                           {cardEntryLoading ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <CreditCard className="h-4 w-4 mr-2" />}

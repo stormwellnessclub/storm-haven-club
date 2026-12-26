@@ -4,6 +4,8 @@ import { createClient } from 'npm:@supabase/supabase-js@2';
 const ALLOWED_BUCKETS = ['cafe-menu-images', 'merch-images', 'equipment-images'];
 const STAFF_ROLES = ['super_admin', 'admin', 'manager', 'cafe_staff', 'front_desk'];
 const SHOP_ROLES = ['super_admin', 'admin', 'manager'];
+// Same roles the database allows to edit café menu items.
+const CAFE_MENU_ROLES = ['super_admin', 'admin', 'manager', 'front_desk'];
 const RESPONSE_VERSION = 'upload-image-v3';
 
 const jsonResponse = (body: Record<string, unknown>, status = 200) => new Response(
@@ -72,6 +74,9 @@ Deno.serve(async (req) => {
     }
     if (targetType === 'merch_product' && !roleNames.some((role: string) => SHOP_ROLES.includes(role))) {
       return jsonResponse({ error: 'Admin or manager access is required to edit shop products.', requestId }, 403);
+    }
+    if (targetType === 'cafe_menu_item' && !roleNames.some((role: string) => CAFE_MENU_ROLES.includes(role))) {
+      return jsonResponse({ error: 'Manager or front desk access is required to change menu images.', requestId }, 403);
     }
     if (targetType && !['cafe_menu_item', 'merch_product'].includes(targetType)) {
       return jsonResponse({ error: 'This image attachment type is not allowed.', requestId }, 400);

@@ -16,6 +16,10 @@ import { SupportAlertBanner } from "@/components/frontdesk/SupportAlertBanner";
 import { SpaRequestAlert } from "@/components/admin/SpaRequestAlert";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUserRoles } from "@/hooks/useUserRoles";
+import { SignOutOtherBrowsers } from "@/components/auth/SignOutOtherBrowsers";
+import { MonitorX, Phone } from "lucide-react";
+import { usePhoneMessagePendingCount } from "@/hooks/usePhoneMessages";
 
 
 const SHIFT_KEY = "frontdeskActiveShift";
@@ -28,6 +32,8 @@ interface ShiftState {
 }
 
 const TABS = [
+  { key: "operations", label: "Duties & Operations", to: "/frontdesk/operations", icon: ClipboardList },
+  { key: "phone",       label: "Phone Messages", to: "/frontdesk/phone-messages", icon: Phone },
   { key: "reception",   label: "Reception",    to: "/frontdesk",              icon: UserCheck },
   { key: "members",     label: "Member Lookup", to: "/frontdesk/members",     icon: Users },
   { key: "non-members", label: "Non-Members",  to: "/frontdesk/non-members",  icon: UserSearch },
@@ -54,8 +60,13 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, signOut } = useAuth();
+  // Only an administrator using this screen under their own account sees the
+  // option; the shared front desk login cannot sign the other desks out.
+  const { roles } = useUserRoles();
+  const isAdminHere = roles.includes("admin") || roles.includes("super_admin");
   const { data: supportNotif } = useAdminSupportNotifications();
   const messagesBadge = (supportNotif?.openCount || 0) + (supportNotif?.unreadCount || 0);
+  const { data: phonePending = 0 } = usePhoneMessagePendingCount();
   const [shift, setShift] = useState<ShiftState | null>(null);
   const [now, setNow] = useState(() => new Date());
 
@@ -123,14 +134,22 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
               </span>
             </div>
 
-            <div className="ml-auto flex items-center gap-2">
+            <div className="ml-auto flex items-center gap-2 min-w-0 max-w-full flex-wrap justify-end">
               <ChimeSoundControls compact />
-              <Badge variant="secondary" className="gap-1.5">
+              <Badge variant="secondary" className="gap-1.5 min-w-0 max-w-[180px] sm:max-w-none">
 
                 <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse" />
-                <span className="font-medium">{shift.staffName}</span>
+                <span className="font-medium truncate">{shift.staffName}</span>
                 <span className="text-muted-foreground">· {shiftDuration}</span>
               </Badge>
+              {isAdminHere && (
+                <SignOutOtherBrowsers>
+                  <Button type="button" size="sm" variant="ghost" className="gap-1.5 h-8 px-2.5">
+                    <MonitorX className="h-3.5 w-3.5" />
+                    <span className="text-xs">Sign out of all other browsers</span>
+                  </Button>
+                </SignOutOtherBrowsers>
+              )}
               <Button
                 type="button"
                 size="sm"
@@ -171,6 +190,11 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
                     >
                       <Icon className="h-4 w-4 shrink-0" />
                       <span className="text-sm font-medium truncate">{label}</span>
+                      {key === "phone" && phonePending > 0 && (
+                        <Badge variant="destructive" className="ml-auto h-5 min-w-5 px-1.5 text-[10px]" aria-label={`${phonePending} follow-up pending`}>
+                          {phonePending}
+                        </Badge>
+                      )}
                       {key === "messages" && messagesBadge > 0 && (
                         <Badge variant="destructive" className="ml-auto h-5 min-w-5 px-1.5 text-[10px]">
                           {messagesBadge}
@@ -201,6 +225,11 @@ export function FrontDeskShell({ children }: { children: ReactNode }) {
                     >
                       <Icon className="h-3.5 w-3.5" />
                       <span className="text-xs font-medium">{label}</span>
+                      {key === "phone" && phonePending > 0 && (
+                        <Badge variant="destructive" className="h-4 min-w-4 px-1 text-[9px]">
+                          {phonePending}
+                        </Badge>
+                      )}
                       {key === "messages" && messagesBadge > 0 && (
                         <Badge variant="destructive" className="h-4 min-w-4 px-1 text-[9px]">
                           {messagesBadge}

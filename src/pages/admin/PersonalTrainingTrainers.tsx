@@ -1,8 +1,8 @@
 import { formatTime12h } from "@/lib/timeFormat";
 import { TimeSelect12h } from "@/components/admin/TimeSelect12h";
 import { PTSchedulingReadiness } from "@/components/admin/pt/PTSchedulingReadiness";
-import { useMemo, useState } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -29,6 +29,8 @@ import { format as fmtDate, parseISO } from "date-fns";
 import { Link } from "react-router-dom";
 import { PT_FORMAT_LABEL, PT_FORMATS, PtFormat } from "@/lib/ptFormat";
 import { TrainerFormDialog, TrainerFormValues } from "@/components/admin/pt/TrainerFormDialog";
+import { PreviousRow, PreviousSection, UndoBar, removedLine, useRemovedSchedule, useScheduleRemoval } from "@/components/admin/pt/TrainerScheduleHistory";
+import { detroitDay, exceptionPassed, hoursEnded, splitPast } from "@/lib/ptPastSchedule";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -400,6 +402,13 @@ function TrainerDetailSheet({
 
 /* Availability */
 function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!editingId) return;
+    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    editorRef.current?.focus({ preventScroll: true });
+  }, [editingId]);
   const qc = useQueryClient();
   const [weekday, setWeekday] = useState(1);
   const [start, setStart] = useState("08:00");
@@ -421,25 +430,53 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
     },
   });
 
+  const saveWindow = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const table = (supabase as any).from("pt_trainer_availability");
+      const request = editingId
+        ? table.update(payload).eq("id", editingId).eq("instructor_id", trainer.id)
+        : table.insert(payload);
+      const { error } = await request.select("id").single();
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("pt-") }),
+  });
+  function cancelEdit() {
+    setEditingId(null); setWeekday(1); setStart("08:00"); setEnd("12:00");
+    setEffStart(""); setEffEnd(""); setLabel(""); setIsPublic(true);
+  }
+  function edit(a: Availability) {
+    setEditingId(a.id); setWeekday(a.weekday); setStart(a.start_time.slice(0, 5)); setEnd(a.end_time.slice(0, 5));
+    setEffStart(a.effective_start ?? ""); setEffEnd(a.effective_end ?? ""); setLabel(a.label ?? ""); setIsPublic(a.is_public);
+  }
   async function add() {
     if (end <= start) return toast.error("End time must be after start");
     if (effStart && effEnd && effEnd < effStart) return toast.error("End date must be on or after start date");
     setSaving(true);
     try {
-      const { error } = await (supabase as any).from("pt_trainer_availability").insert({
+      await saveWindow.mutateAsync({
         instructor_id: trainer.id, weekday, start_time: start, end_time: end,
         effective_start: effStart || null, effective_end: effEnd || null,
         is_public: isPublic, label: label.trim() || null,
       });
-      if (error) throw error;
-      setLabel("");
-      qc.invalidateQueries({ queryKey: ["pt-availability", trainer.id] });
+      toast.success(editingId ? "Weekly hours updated" : "Weekly hours added");
+      cancelEdit();
     } catch (e: any) { toast.error(e?.message ?? "Failed"); } finally { setSaving(false); }
   }
-  async function remove(id: string) {
-    const { error } = await (supabase as any).from("pt_trainer_availability").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["pt-availability", trainer.id] });
+  const { remove, restore, justRemoved } = useScheduleRemoval(trainer.id, "pt_trainer_availability");
+  const { data: removed = [] } = useRemovedSchedule<Availability>(trainer.id, "pt_trainer_availability");
+  const hoursText = (a: Pick<Availability, "weekday" | "start_time" | "end_time">) =>
+    `${WEEKDAYS[a.weekday]} ${formatTime12h(a.start_time)} – ${formatTime12h(a.end_time)}`;
+  const datesText = (a: Pick<Availability, "effective_start" | "effective_end">) =>
+    a.effective_start || a.effective_end
+      ? `${a.effective_start ? fmtDate(parseISO(a.effective_start), "MMM d, yyyy") : "Always"} – ${a.effective_end ? fmtDate(parseISO(a.effective_end), "MMM d, yyyy") : "ongoing"}`
+      : "Ongoing";
+  function addAgain(a: Availability) {
+    setEditingId(null); setWeekday(a.weekday); setStart(a.start_time.slice(0, 5)); setEnd(a.end_time.slice(0, 5));
+    setEffStart(""); setEffEnd(""); setLabel(a.label ?? ""); setIsPublic(a.is_public);
+    editorRef.current?.scrollIntoView({ block: "start" });
+    editorRef.current?.focus({ preventScroll: true });
+    toast("Times filled in above. Choose the dates, then tap Add window.");
   }
   async function togglePublic(a: Availability, next: boolean) {
     const { error } = await (supabase as any).from("pt_trainer_availability")
@@ -448,13 +485,14 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
     qc.invalidateQueries({ queryKey: ["pt-availability", trainer.id] });
   }
 
+  const today = detroitDay();
+  const { current, past: ended } = useMemo(() => splitPast(rows, (r) => hoursEnded(r, today)), [rows, today]);
   const grouped = useMemo(() => {
     const m: Record<number, Availability[]> = {};
-    rows.forEach((r) => { (m[r.weekday] ||= []).push(r); });
+    current.forEach((r) => { (m[r.weekday] ||= []).push(r); });
     return m;
-  }, [rows]);
+  }, [current]);
 
-  const today = fmtDate(new Date(), "yyyy-MM-dd");
   function status(a: Availability): "active" | "scheduled" | "ended" {
     if (a.effective_end && a.effective_end < today) return "ended";
     if (a.effective_start && a.effective_start > today) return "scheduled";
@@ -463,8 +501,8 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
 
   return (
     <div className="space-y-4">
-      <div className="border rounded-md p-3 space-y-3 bg-muted/30">
-        <div className="text-xs font-medium">Add weekly window</div>
+      <div ref={editorRef} tabIndex={-1} aria-label="Weekly hours editor" className="border rounded-md p-3 space-y-3 bg-muted/30 scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div className="text-xs font-medium">{editingId ? "Edit weekly window" : "Add weekly window"}</div>
         <div className="grid grid-cols-3 gap-2 items-end">
           <div>
             <Label className="text-xs">Day</Label>
@@ -481,17 +519,17 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label className="text-xs">Starts on (optional)</Label>
-            <Input type="date" value={effStart} onChange={(e) => setEffStart(e.target.value)} />
+            <Input aria-label="Starts on (optional)" type="date" value={effStart} onChange={(e) => setEffStart(e.target.value)} />
           </div>
           <div>
             <Label className="text-xs">Ends on (optional)</Label>
-            <Input type="date" value={effEnd} onChange={(e) => setEffEnd(e.target.value)} />
+            <Input aria-label="Ends on (optional)" type="date" value={effEnd} onChange={(e) => setEffEnd(e.target.value)} />
           </div>
         </div>
         <p className="text-[11px] text-muted-foreground">Leave dates empty for an ongoing weekly window.</p>
         <div>
           <Label className="text-xs">Label (optional)</Label>
-          <Input value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Summer hours" />
+          <Input aria-label="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Summer hours" />
         </div>
         <div className="flex items-center justify-between border rounded-md px-3 py-2 bg-background">
           <div>
@@ -500,13 +538,15 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
           </div>
           <Switch checked={isPublic} onCheckedChange={setIsPublic} />
         </div>
-        <div className="flex justify-end">
-          <Button size="sm" onClick={add} disabled={saving}><Plus className="h-3 w-3 mr-1" />Add window</Button>
+        <div className="flex justify-end gap-2">
+          {editingId && <Button size="sm" variant="outline" onClick={cancelEdit} disabled={saving}>Cancel edit</Button>}
+          <Button size="sm" onClick={add} disabled={saving}>{editingId ? "Save changes" : "Add window"}</Button>
         </div>
       </div>
 
+      <UndoBar removed={justRemoved} onUndo={restore} />
       {isLoading ? <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin" /></div> :
-        rows.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No availability set.</div> :
+        current.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No current availability set.</div> :
         <div className="border rounded-md divide-y">
           {WEEKDAYS.map((d, i) => (grouped[i] ?? []).length === 0 ? null : (
             <div key={i} className="px-3 py-2">
@@ -514,7 +554,7 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
               {(grouped[i] ?? []).map((a) => {
                 const st = status(a);
                 return (
-                  <div key={a.id} className={`flex items-center gap-2 text-sm py-1 ${st === "ended" ? "opacity-50" : ""}`}>
+                  <div key={a.id} className={`flex items-center gap-2 text-sm py-1 ${st === "ended" ? "opacity-50" : ""} ${editingId === a.id ? "bg-accent/10 rounded-md" : ""}`}>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 flex-wrap">
                         <span className="tabular-nums">{formatTime12h(a.start_time)} – {formatTime12h(a.end_time)}</span>
@@ -542,7 +582,8 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
                     </div>
                     <Switch checked={a.is_public} onCheckedChange={(v) => togglePublic(a, v)}
                       aria-label="Visible to public" />
-                    <Button size="sm" variant="ghost" onClick={() => remove(a.id)}><Trash2 className="h-3 w-3" /></Button>
+                    <Button size="sm" variant="outline" disabled={saving} onClick={() => edit(a)} aria-label={`Edit ${WEEKDAYS[a.weekday]} ${formatTime12h(a.start_time)} weekly hours`}><Pencil className="h-3 w-3 mr-1" />Edit</Button>
+                    <Button size="sm" variant="ghost" disabled={saving || editingId === a.id} onClick={() => remove(a.id, `${hoursText(a)} (${datesText(a)})`)} aria-label={`Remove ${hoursText(a)} weekly hours`}><Trash2 className="h-3 w-3" /></Button>
                   </div>
                 );
               })}
@@ -550,12 +591,31 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
           ))}
         </div>
       }
+      <PreviousSection title="Previous hours" count={ended.length + removed.length}>
+        {removed.map((r) => (
+          <PreviousRow key={r.historyId} primary={hoursText(r.row)}
+            secondary={`${datesText(r.row)} · ${r.row.is_public ? "Public" : "Internal"} · ${removedLine(r)}`}
+            onAddAgain={() => addAgain(r.row)} onRestore={() => restore(r.historyId)} />
+        ))}
+        {[...ended].sort((a, z) => (z.effective_end ?? "").localeCompare(a.effective_end ?? "")).map((a) => (
+          <PreviousRow key={a.id} primary={hoursText(a)}
+            secondary={`${datesText(a)} · ${a.is_public ? "Public" : "Internal"}${a.label ? ` · ${a.label}` : ""} · Ended`}
+            onAddAgain={() => addAgain(a)} />
+        ))}
+      </PreviousSection>
     </div>
   );
 }
 
 /* Time off & blocks */
 function OverridesEditor({ trainer }: { trainer: Instructor }) {
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!editingId) return;
+    editorRef.current?.scrollIntoView({ block: "start", behavior: "instant" });
+    editorRef.current?.focus({ preventScroll: true });
+  }, [editingId]);
   const qc = useQueryClient();
   const [date, setDate] = useState(fmtDate(new Date(), "yyyy-MM-dd"));
   const [endDate, setEndDate] = useState("");
@@ -578,6 +638,27 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
     },
   });
 
+  const saveException = useMutation({
+    mutationFn: async (payload: Record<string, unknown>) => {
+      const table = (supabase as any).from("pt_trainer_overrides");
+      const request = editingId
+        ? table.update(payload).eq("id", editingId).eq("instructor_id", trainer.id)
+        : table.insert(payload);
+      const { error } = await request.select("id").single();
+      if (error) throw error;
+    },
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[0]).startsWith("pt-") }),
+  });
+  function cancelEdit() {
+    setEditingId(null); setDate(fmtDate(new Date(), "yyyy-MM-dd")); setEndDate(""); setKind("block");
+    setAllDay(true); setStart("08:00"); setEnd("12:00"); setNote(""); setPublicReason(false); setIsPublic(true);
+  }
+  function edit(o: Override) {
+    setEditingId(o.id); setDate(o.date); setEndDate(o.end_date ?? ""); setKind(o.kind);
+    setAllDay(!o.start_time || !o.end_time); setStart(o.start_time?.slice(0, 5) ?? "08:00");
+    setEnd(o.end_time?.slice(0, 5) ?? "12:00"); setNote(o.note ?? "");
+    setPublicReason(o.is_public_reason); setIsPublic(o.is_public);
+  }
   async function add() {
     if (endDate && endDate < date) return toast.error("End date must be on or after the start date");
     const timed = kind === "extra" || !allDay;
@@ -595,16 +676,28 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
         start_time: timed ? start : null,
         end_time: timed ? end : null,
       };
-      const { error } = await (supabase as any).from("pt_trainer_overrides").insert(payload);
-      if (error) throw error;
-      setNote("");
-      qc.invalidateQueries({ queryKey: ["pt-overrides", trainer.id] });
+      await saveException.mutateAsync(payload);
+      toast.success(editingId ? "Date exception updated" : "Date exception added");
+      cancelEdit();
     } catch (e: any) { toast.error(e?.message ?? "Failed"); } finally { setSaving(false); }
   }
-  async function remove(id: string) {
-    const { error } = await (supabase as any).from("pt_trainer_overrides").delete().eq("id", id);
-    if (error) return toast.error(error.message);
-    qc.invalidateQueries({ queryKey: ["pt-overrides", trainer.id] });
+  const { remove, restore, justRemoved } = useScheduleRemoval(trainer.id, "pt_trainer_overrides");
+  const { data: removed = [] } = useRemovedSchedule<Override>(trainer.id, "pt_trainer_overrides");
+  const today = detroitDay();
+  const { current, past: passed } = useMemo(() => splitPast(rows, (o) => exceptionPassed(o, today)), [rows, today]);
+  const kindText = (o: Pick<Override, "kind">) => o.kind === "block" ? "Blocked" : o.kind === "replace" ? "Changed hours" : "Extra";
+  const whenText = (o: Pick<Override, "date" | "end_date">) =>
+    `${fmtDate(parseISO(o.date), "EEE, MMM d, yyyy")}${o.end_date && o.end_date !== o.date ? ` – ${fmtDate(parseISO(o.end_date), "EEE, MMM d, yyyy")}` : ""}`;
+  const timeText = (o: Pick<Override, "kind" | "start_time" | "end_time">) =>
+    o.start_time && o.end_time ? `${formatTime12h(o.start_time)} – ${formatTime12h(o.end_time)}` : "All day";
+  function addAgain(o: Override) {
+    setEditingId(null); setDate(today); setEndDate(""); setKind(o.kind);
+    setAllDay(!o.start_time || !o.end_time); setStart(o.start_time?.slice(0, 5) ?? "08:00");
+    setEnd(o.end_time?.slice(0, 5) ?? "12:00"); setNote(o.note ?? "");
+    setPublicReason(o.is_public_reason); setIsPublic(o.is_public);
+    editorRef.current?.scrollIntoView({ block: "start" });
+    editorRef.current?.focus({ preventScroll: true });
+    toast("Details filled in above. Choose the dates, then tap Add.");
   }
   async function toggleReason(o: Override, next: boolean) {
     const { error } = await (supabase as any).from("pt_trainer_overrides")
@@ -615,8 +708,8 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
 
   return (
     <div className="space-y-4">
-      <div className="border rounded-md p-3 space-y-3 bg-muted/30">
-        <div className="text-xs font-medium">Add time off or an extra window</div>
+      <div ref={editorRef} tabIndex={-1} aria-label="Date exception editor" className="border rounded-md p-3 space-y-3 bg-muted/30 scroll-mt-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <div className="text-xs font-medium">{editingId ? "Edit time off or an extra window" : "Add time off or an extra window"}</div>
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label className="text-xs">Kind</Label>
@@ -641,11 +734,11 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label className="text-xs">From date</Label>
-            <Input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <Input aria-label="From date" type="date" value={date} onChange={(e) => setDate(e.target.value)} />
           </div>
           <div>
             <Label className="text-xs">To date (optional)</Label>
-            <Input type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
+            <Input aria-label="To date (optional)" type="date" value={endDate} onChange={(e) => setEndDate(e.target.value)} />
           </div>
         </div>
         {(kind === "extra" || !allDay) && (
@@ -656,7 +749,7 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
         )}
         <div>
           <Label className="text-xs">{kind === "block" ? "Reason (optional)" : "Note (optional)"}</Label>
-          <Input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Vacation" />
+          <Input aria-label={kind === "block" ? "Reason (optional)" : "Note (optional)"} value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Vacation" />
         </div>
         {kind === "block" ? (
           <div className="flex items-center justify-between border rounded-md px-3 py-2 bg-background">
@@ -675,15 +768,17 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
             <Switch checked={isPublic} onCheckedChange={setIsPublic} />
           </div>
         )}
-        <div className="flex justify-end">
-          <Button size="sm" onClick={add} disabled={saving}><Plus className="h-3 w-3 mr-1" />Add</Button>
+        <div className="flex justify-end gap-2">
+          {editingId && <Button size="sm" variant="outline" onClick={cancelEdit} disabled={saving}>Cancel edit</Button>}
+          <Button size="sm" onClick={add} disabled={saving}>{editingId ? "Save changes" : "Add"}</Button>
         </div>
       </div>
 
+      <UndoBar removed={justRemoved} onUndo={restore} />
       {isLoading ? <div className="flex justify-center py-4"><Loader2 className="h-4 w-4 animate-spin" /></div> :
-        rows.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No time off or extra windows.</div> :
+        current.length === 0 ? <div className="text-sm text-muted-foreground text-center py-4">No upcoming time off or extra windows.</div> :
         <div className="border rounded-md divide-y">
-          {rows.map((o) => (
+          {current.map((o) => (
             <div key={o.id} className="px-3 py-2 flex items-center gap-2">
               <div className="flex-1 min-w-0">
                 <div className="text-sm font-medium flex items-center gap-2 flex-wrap">
@@ -713,11 +808,24 @@ function OverridesEditor({ trainer }: { trainer: Instructor }) {
                     aria-label="Show reason publicly" />
                 </div>
               )}
-              <Button size="sm" variant="ghost" onClick={() => remove(o.id)}><Trash2 className="h-3 w-3" /></Button>
+              <Button size="sm" variant="outline" disabled={saving} onClick={() => edit(o)} aria-label={`Edit ${fmtDate(parseISO(o.date), "MMM d, yyyy")} exception`}><Pencil className="h-3 w-3 mr-1" />Edit</Button>
+              <Button size="sm" variant="ghost" disabled={saving || editingId === o.id} onClick={() => remove(o.id, `${kindText(o)} ${whenText(o)} (${timeText(o)})`)} aria-label={`Remove ${fmtDate(parseISO(o.date), "MMM d, yyyy")} exception`}><Trash2 className="h-3 w-3" /></Button>
             </div>
           ))}
         </div>
       }
+      <PreviousSection title="Previous time off and extra windows" count={passed.length + removed.length}>
+        {removed.map((r) => (
+          <PreviousRow key={r.historyId} primary={`${kindText(r.row)} · ${whenText(r.row)}`}
+            secondary={`${timeText(r.row)}${r.row.note ? ` · ${r.row.note}` : ""} · ${removedLine(r)}`}
+            onAddAgain={() => addAgain(r.row)} onRestore={() => restore(r.historyId)} />
+        ))}
+        {[...passed].sort((a, z) => z.date.localeCompare(a.date)).map((o) => (
+          <PreviousRow key={o.id} primary={`${kindText(o)} · ${whenText(o)}`}
+            secondary={`${timeText(o)}${o.note ? ` · ${o.note}` : ""} · Passed`}
+            onAddAgain={() => addAgain(o)} />
+        ))}
+      </PreviousSection>
     </div>
   );
 }

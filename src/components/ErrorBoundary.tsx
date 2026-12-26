@@ -2,6 +2,7 @@ import { Component, ErrorInfo, ReactNode } from "react";
 import { AlertTriangle, RefreshCw, LogIn, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { clearAuthStorage } from "@/lib/authStorage";
+import { noteSignOutReason } from "@/lib/signOutLog";
 
 interface Props {
   children: ReactNode;
@@ -38,6 +39,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   handleResetSession = async () => {
     try {
+      noteSignOutReason("Reset session button pressed");
       clearAuthStorage();
       // Dynamic import to avoid circular dependencies
       const { supabase } = await import("@/integrations/supabase/client");

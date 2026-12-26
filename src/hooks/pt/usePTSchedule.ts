@@ -251,6 +251,17 @@ export function usePTAppointmentActions() {
     return true;
   };
 
+  /** Corrects a past session the hourly job already completed. The session stays used; nothing is sent or charged. */
+  const setPastAttendance = async (id: string, attended: boolean) => {
+    const { error } = await (supabase as any).rpc("pt_set_past_attendance", { p_appointment_id: id, p_attended: attended });
+    if (error) { toast.error(error.message); return false; }
+    toast.success(attended ? "Recorded: the client came" : "Marked no-show · session stays used");
+    invalidate();
+    qc.invalidateQueries({ queryKey: ["pt-appt-history"] });
+    qc.invalidateQueries({ queryKey: ["payroll-sources"] });
+    return true;
+  };
+
   const confirm = (id: string) =>
     patch(id, { confirmation_status: "confirmed", confirmed_at: new Date().toISOString() }, "Marked confirmed");
 
@@ -385,7 +396,7 @@ export function usePTAppointmentActions() {
   });
 
   return {
-    override, checkIn, startSession, completeSession, markNoShow, confirm, setTentative,
+    override, checkIn, startSession, completeSession, markNoShow, setPastAttendance, confirm, setTentative,
     changeTrainer, addNote, setPackageDeducted, cancel, sendConfirmation, reschedule,
   };
 }

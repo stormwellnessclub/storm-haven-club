@@ -83,12 +83,6 @@ export function SpaAppointmentRow({
             {format(date, "EEE, MMM d, yyyy")} · {formatTime12h(appt.appointment_time)} ·{" "}
             {appt.duration_minutes} min
           </p>
-          {appt.staff_name && (
-            <p className="text-xs text-muted-foreground flex items-center gap-1">
-              <User className="h-3 w-3" />
-              {appt.staff_name}
-            </p>
-          )}
           {showIntake && needsIntake && intakeMissing && (
             <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
               <ClipboardCheck className="h-3 w-3" />

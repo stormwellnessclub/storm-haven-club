@@ -6,7 +6,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { Resend } from "https://esm.sh/resend@2.0.0";
 import { requireStaff } from "../_shared/requireStaff.ts";
 import { sendMarketingEmail, loadSuppressedEmails } from "../_shared/marketingEmail.ts";
-import { isAllowedTestRecipient } from "../_shared/security.ts";
+import { isAllowedTestRecipient, escapeHtml } from "../_shared/security.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -19,7 +19,7 @@ const TEST_TEMPLATE_KEY = "labor_day_hours_2026_09_07_test";
 const SUBJECT = "Updated Labor Day hours — open 9:00 AM to 4:00 PM today";
 
 function buildHtml(firstName: string | null): string {
-  const greeting = firstName ? `Hi ${firstName},` : "Hello,";
+  const greeting = firstName ? `Hi ${escapeHtml(firstName)},` : "Hello,";
   return `
     <div style="font-family:Georgia,'Times New Roman',Times,serif;max-width:600px;margin:0 auto;padding:0;">
       <div style="background:#DEDACE;padding:40px 30px;text-align:center;">

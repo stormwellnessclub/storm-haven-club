@@ -7,6 +7,7 @@ import { formatInTimeZone, fromZonedTime } from "date-fns-tz";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { GoogleReviewRequests } from "@/components/admin/GoogleReviewRequests";
 import { CampaignResults, CampaignResultsOverview } from "@/components/admin/CampaignResults";
+import { UnfinishedCheckouts } from "@/components/admin/UnfinishedCheckouts";
 import { SeasonalCampaignWeek } from "@/components/admin/SeasonalCampaignWeek";
 import { EventPhotoBlockEditor } from "@/components/admin/EventPhotoBlockEditor";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,6 +29,7 @@ type Campaign = {
   id: string; name: string; event_tag: string; send_email: boolean; send_sms: boolean; status: string;
   subject: string; preheader: string; blocks: Block[]; sms_body: string; sms_image_url: string | null;
   audience_key: string; scheduled_at: string | null; sent_at: string | null; stats: any; last_error: string | null; updated_at: string;
+  custom_html?: string | null;
 };
 
 const TZ = "America/Detroit";
@@ -72,7 +74,7 @@ export default function CampaignStudio() {
   const selectedId = params.get("id");
   const tagFilter = params.get("event") ?? "all";
   const initialTab = params.get("tab");
-  const [tab, setTab] = useState(initialTab && ["reviews", "results", "seasonal-week"].includes(initialTab) ? initialTab : "campaigns");
+  const [tab, setTab] = useState(initialTab && ["reviews", "results", "seasonal-week", "unfinished"].includes(initialTab) ? initialTab : "campaigns");
 
   const { data: campaigns = [], isLoading } = useQuery({
     queryKey: ["marketing-campaigns"],
@@ -142,7 +144,8 @@ export default function CampaignStudio() {
         </div>
 
         <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="flex h-auto flex-wrap justify-start"><TabsTrigger value="hot-list">Hot list</TabsTrigger><TabsTrigger value="campaigns">Campaigns</TabsTrigger><TabsTrigger value="seasonal-week">Seasonal Edit week</TabsTrigger><TabsTrigger value="results">Results</TabsTrigger><TabsTrigger value="reviews">Google reviews</TabsTrigger></TabsList>
+        <TabsList className="flex h-auto flex-wrap justify-start"><TabsTrigger value="hot-list">Hot list</TabsTrigger><TabsTrigger value="campaigns">Campaigns</TabsTrigger><TabsTrigger value="seasonal-week">Seasonal Edit week</TabsTrigger><TabsTrigger value="results">Results</TabsTrigger><TabsTrigger value="unfinished">Unfinished checkouts</TabsTrigger><TabsTrigger value="reviews">Google reviews</TabsTrigger></TabsList>
+        <TabsContent value="unfinished"><UnfinishedCheckouts /></TabsContent>
         <TabsContent value="seasonal-week"><SeasonalCampaignWeek campaigns={campaigns} onOpen={(id) => { setTab("campaigns"); select(id); }} /></TabsContent>
         <TabsContent value="hot-list"><SeasonalHotList /></TabsContent>
         <TabsContent value="reviews"><GoogleReviewRequests /></TabsContent>
@@ -234,10 +237,10 @@ function Editor({ campaign, audiences, onClose }: { campaign: Campaign; audience
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => {
       call("preview", { blocks: c.blocks, subject: c.subject, preheader: c.preheader, sms: c.send_sms ? c.sms_body : "" })
-        .then((d) => setPreview({ html: d.html, issues: d.issues ?? [] })).catch(() => {});
+        .then((d) => setPreview({ html: c.custom_html?.trim() || d.html, issues: d.issues ?? [] })).catch(() => {});
     }, 500);
     return () => window.clearTimeout(timer.current);
-  }, [c.blocks, c.subject, c.preheader, c.sms_body, c.send_sms]);
+  }, [c.blocks, c.subject, c.preheader, c.sms_body, c.send_sms, c.custom_html]);
 
   const save = async (silent = false) => {
     const { error } = await supabase.from("marketing_campaigns").update({
@@ -350,6 +353,7 @@ function Editor({ campaign, audiences, onClose }: { campaign: Campaign; audience
           </TabsList>
 
           <TabsContent value="design" className="space-y-4">
+            {c.custom_html?.trim() && <p className="rounded-lg border bg-card p-3 text-sm">This email has a custom design. The preview shows that saved design; changing the blocks below does not change it.</p>}
             {!locked && (
               <div className="rounded-lg border bg-card p-3">
                 <Label className="flex items-center gap-1.5"><Sparkles className="h-4 w-4" />Write with AI</Label>
@@ -503,7 +507,7 @@ function Editor({ campaign, audiences, onClose }: { campaign: Campaign; audience
           )}
           <div className="rounded-lg border bg-muted/40 p-2">
             <div className="mb-2 rounded bg-background p-2 text-xs"><div className="font-medium">{c.subject || "No subject yet"}</div><div className="text-muted-foreground">{c.preheader}</div></div>
-            <iframe title="Email preview" srcDoc={preview.html} className="mx-auto block max-w-full rounded bg-background" style={{ width: device === "phone" ? 375 : "100%", height: 640, border: 0 }} />
+            <iframe title="Email preview" sandbox="" srcDoc={preview.html} className="mx-auto block max-w-full rounded bg-background" style={{ width: device === "phone" ? 375 : "100%", height: 640, border: 0 }} />
           </div>
           {c.send_sms && c.sms_body && (
             <div className="rounded-lg border bg-card p-3 text-sm">

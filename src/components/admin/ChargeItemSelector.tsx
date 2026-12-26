@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { usePaymentFailure } from "@/hooks/usePaymentFailure";
+import { PaymentFailureNotice } from "./PaymentFailureNotice";
 import { supabase } from "@/integrations/supabase/client";
 import { kioskHeaders } from "@/lib/kiosk";
 import { useAuth } from "@/contexts/AuthContext";
@@ -166,6 +168,7 @@ export function ChargeItemSelector({
   const [manualPaymentMethod, setManualPaymentMethod] = useState("cash");
   const [alsoActivate, setAlsoActivate] = useState(false);
   const [isCharging, setIsCharging] = useState(false);
+  const { failure, showFailure, clearFailure } = usePaymentFailure();
   const [receiptNote, setReceiptNote] = useState("");
 
   // Cafe state
@@ -530,6 +533,7 @@ export function ChargeItemSelector({
     const hasTaxable = cartItems.some((item) => item.isTaxable);
     if (hasTaxable) desc += " (incl. MI 6% tax)";
 
+    clearFailure();
     setIsCharging(true);
     try {
       // Membership dues are collected through the member's open Stripe bill, never
@@ -688,7 +692,7 @@ export function ChargeItemSelector({
       onChargeSuccess?.();
       resetAndClose();
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Failed to process payment");
+      showFailure(error instanceof Error ? error.message : "Failed to process payment");
     } finally {
       setIsCharging(false);
     }
@@ -1109,6 +1113,7 @@ export function ChargeItemSelector({
           </div>
         </div>
 
+        <PaymentFailureNotice message={failure} onDismiss={clearFailure} />
         <DialogFooter>
           <Button variant="outline" onClick={resetAndClose} disabled={isCharging}>Cancel</Button>
         </DialogFooter>

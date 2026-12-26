@@ -16,8 +16,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { CheckCircle2, Loader2, Ticket, Trash2 } from "lucide-react";
+import { CheckCircle2, Loader2, Minus, Plus, Ticket, Trash2 } from "lucide-react";
 
+
+import { eventReservationsClosed } from "@/lib/blueprintEvent";
 
 const CLUB_TZ = "America/Detroit";
 
@@ -60,6 +62,8 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
   const [attendees, setAttendees] = useState<Attendee[]>([
     { first_name: "", last_name: "", email: "", phone: "" },
   ]);
+  // Named guests when the buyer attends and brings others (seat 1 is the buyer).
+  const [guests, setGuests] = useState<Attendee[]>([]);
 
 
   useEffect(() => {
@@ -71,6 +75,7 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
     setSubmitting(false);
     setForSomeoneElse(false);
     setAttendees([{ first_name: "", last_name: "", email: "", phone: "" }]);
+    setGuests([]);
     (async () => {
       const { data: u } = await supabase.auth.getUser();
       const user = u?.user;
@@ -144,6 +149,29 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
         phone: a.phone || undefined,
       }));
     }
+    let guestPayload: typeof attendeePayload;
+    if (!forSomeoneElse && quantity > 1) {
+      const trimmed = Array.from({ length: quantity - 1 }).map((_, i) => {
+        const g = guests[i] || { first_name: "", last_name: "", email: "", phone: "" };
+        return { first_name: g.first_name.trim(), last_name: g.last_name.trim(), email: g.email.trim(), phone: g.phone.trim() };
+      });
+      for (let i = 0; i < trimmed.length; i++) {
+        if (!trimmed[i].first_name || !trimmed[i].last_name) {
+          toast.error(`Guest ${i + 1}: please enter first and last name.`);
+          return;
+        }
+        if (trimmed[i].email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed[i].email)) {
+          toast.error(`Guest ${i + 1}: invalid email.`);
+          return;
+        }
+      }
+      guestPayload = trimmed.map((g) => ({
+        first_name: g.first_name,
+        last_name: g.last_name,
+        email: g.email || undefined,
+        phone: g.phone || undefined,
+      }));
+    }
     setSubmitting(true);
     try {
       const { data, error } = await supabase.functions.invoke("create-event-ticket-checkout", {
@@ -157,6 +185,7 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
           embedded: true,
           is_gift: forSomeoneElse,
           attendees: attendeePayload,
+          guests: guestPayload,
         },
       });
       if (error) throw error;
@@ -301,17 +330,69 @@ export function BuyTicketsDialog({ event, open, onOpenChange }: Props) {
                     </div>
                     <div className="sm:col-span-2">
                       <Label>Quantity</Label>
-                      <Input
-                        type="number"
-                        min={1}
-                        max={maxQty}
-                        value={quantity}
-                        onChange={(e) =>
-                          setQuantity(Math.max(1, Math.min(maxQty, Number(e.target.value) || 1)))
-                        }
-                      />
+                      <div className="mt-1 flex items-center gap-3" data-testid="ticket-quantity">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label="Remove one"
+                          disabled={quantity <= 1}
+                          onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="w-8 text-center text-lg font-semibold" aria-live="polite" data-testid="ticket-quantity-value">
+                          {quantity}
+                        </span>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          aria-label="Add one"
+                          disabled={quantity >= maxQty}
+                          onClick={() => setQuantity((q) => Math.min(maxQty, q + 1))}
+                        >
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
                   </div>
+
+                  {!forSomeoneElse && quantity > 1 && (
+                    <div className="mt-3 space-y-3">
+                      {Array.from({ length: quantity - 1 }).map((_, i) => {
+                        const g = guests[i] || { first_name: "", last_name: "", email: "", phone: "" };
+                        const update = (patch: Partial<typeof g>) =>
+                          setGuests((prev) => {
+                            const next = [...prev];
+                            while (next.length <= i) next.push({ first_name: "", last_name: "", email: "", phone: "" });
+                            next[i] = { ...next[i], ...patch };
+                            return next;
+                          });
+                        return (
+                          <div key={i} className="rounded-md border p-3" data-testid="guest-fields">
+                            <div className="mb-2 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                              Guest {i + 1}
+                            </div>
+                            <div className="grid gap-2 sm:grid-cols-2">
+                              <div>
+                                <Label className="text-xs" htmlFor={`guest-${i}-first`}>First name *</Label>
+                                <Input id={`guest-${i}-first`} value={g.first_name} onChange={(e) => update({ first_name: e.target.value })} />
+                              </div>
+                              <div>
+                                <Label className="text-xs" htmlFor={`guest-${i}-last`}>Last name *</Label>
+                                <Input id={`guest-${i}-last`} value={g.last_name} onChange={(e) => update({ last_name: e.target.value })} />
+                              </div>
+                              <div className="sm:col-span-2">
+                                <Label className="text-xs" htmlFor={`guest-${i}-email`}>Email (optional — they'll get a confirmation)</Label>
+                                <Input id={`guest-${i}-email`} type="email" value={g.email} onChange={(e) => update({ email: e.target.value })} />
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
 
                   <div className="mt-4 flex items-center justify-between rounded-md border p-3">
                     <div>
@@ -416,6 +497,9 @@ function EmbeddedTicketPayment({
     if (!stripe || !elements) return;
     setPaying(true);
     try {
+      const { data: liveEvent, error: deadlineError } = await supabase.from("events").select("signup_closes_at").eq("slug", eventSlug).single();
+      if (deadlineError || !liveEvent) throw new Error("We couldn't confirm current availability. Please refresh before reserving.");
+      if (eventReservationsClosed(liveEvent.signup_closes_at)) throw new Error("Reservations are not currently open.");
       const returnUrl = isAuthed
         ? `${window.location.origin}/portal/my-tickets?just_purchased=1`
         : `${window.location.origin}/events/${eventSlug}/success?payment_intent_id=${paymentIntentId}`;

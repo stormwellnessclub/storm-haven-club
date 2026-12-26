@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Ban, Plus, Trash2, Pencil } from "lucide-react";
-import { formatSpaTimeRange } from "@/lib/spaTime";
+import { formatSpaTime, formatSpaTimeRange } from "@/lib/spaTime";
 import { toast } from "sonner";
 
 export function TherapistBlocks({ date }: { date: string }) {
@@ -33,6 +33,16 @@ export function TherapistBlocks({ date }: { date: string }) {
     queryClient.invalidateQueries({ queryKey: ["spa-booked-slots"] });
     queryClient.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
   };
+  const { data: closures = [], isError: closuresError } = useQuery({
+    queryKey: ["spa-schedule-closures", date],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("spa_schedule_closures")
+        .select("id,start_time,end_time,therapist_id,note,exempt_appointment_id")
+        .eq("closure_date", date).order("start_time").order("id");
+      if (error) throw error;
+      return data || [];
+    },
+  });
   const save = useMutation({
     mutationFn: async () => {
       if (!therapistId || end <= start) throw new Error("Choose a therapist and an end time after the start time.");
@@ -58,6 +68,17 @@ export function TherapistBlocks({ date }: { date: string }) {
         <Button size="sm" variant="outline" onClick={() => { setId(null); setTherapistId(""); setNote(""); setEditing(true); }}><Plus className="h-4 w-4 mr-1" />Block Time</Button>
       </div>
       {isError && <p className="text-sm text-destructive">Time blocks could not load.</p>}
+      {closuresError && <p className="text-sm text-destructive">Spa closures could not load.</p>}
+      {closures.map(closure => (
+        <div key={closure.id} className="border border-border bg-muted/40 rounded-md p-3 space-y-1">
+          <p className="text-sm font-medium flex items-center gap-2"><Ban className="h-4 w-4" />
+            {closure.therapist_id ? therapists?.find(t => t.id === closure.therapist_id)?.full_name || "Therapist" : "All spa appointments"}
+            {closure.start_time === "00:00:00" && closure.end_time === "24:00:00" ? " · Closed all day" : ` · Closed from ${formatSpaTime(closure.start_time)} to midnight`}
+          </p>
+          <p className="text-sm text-muted-foreground">{closure.note}</p>
+          {closure.exempt_appointment_id && <p className="text-sm">One existing appointment is retained; no additional bookings during this closure.</p>}
+        </div>
+      ))}
       {blocks.map(block => (
         <div key={block.id} className="flex items-center gap-3 flex-wrap py-2">
           <Ban className="h-4 w-4 text-muted-foreground" />

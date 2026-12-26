@@ -1,3 +1,5 @@
+import { MembershipAgreementNotice } from "./MembershipAgreementPanel";
+import { isAccountPaused } from "@/lib/accountPause";
 import { useMemo } from "react";
 import { Link } from "react-router-dom";
 import { SidebarProvider, SidebarTrigger, SidebarInset } from "@/components/ui/sidebar";
@@ -101,7 +103,9 @@ export function MemberLayout({ children, title }: MemberLayoutProps) {
         items.push({
           id: "initiation_fee",
           priority: 3,
-          content: `Your annual initiation fee renews in ${daysUntilInitiation} day${daysUntilInitiation === 1 ? "" : "s"}.`,
+          content: daysUntilInitiation === 0
+            ? "Your Annual Club Fee is charged today. Your membership continues as usual."
+            : `Your Annual Club Fee is charged in ${daysUntilInitiation} day${daysUntilInitiation === 1 ? "" : "s"}. Your membership continues as usual.`,
         });
       }
     }
@@ -123,6 +127,14 @@ export function MemberLayout({ children, title }: MemberLayoutProps) {
 
         {/* Consolidated notification bar */}
         <NotificationBar items={notifications} />
+
+        {isAccountPaused(membership) && (
+          <div className="border-b border-border bg-muted/40 px-4 py-3">
+            <Alert className="mx-auto max-w-7xl border-accent/30 bg-background">
+              <AlertTitle>Account paused</AlertTitle>
+            </Alert>
+          </div>
+        )}
 
         {membership?.status === "frozen" && (
           <div className="border-b border-border bg-muted/40 px-4 py-3">
@@ -192,6 +204,7 @@ export function MemberLayout({ children, title }: MemberLayoutProps) {
             <PWAInstallPrompt />
             <SmsOptInGate />
             <main className="p-4 sm:p-6 pb-[calc(8rem+env(safe-area-inset-bottom))] md:pb-6">
+              <div className="mb-4"><MembershipAgreementNotice /></div>
               {children}
             </main>
           </SidebarInset>

@@ -275,6 +275,13 @@ serve(async (req) => {
       .update({ confirmation_email_sent_at: new Date().toISOString() })
       .in("id", tickets.map((t: any) => t.id));
 
+    // Guest personalization form: goes to new reservations on its own once the
+    // owner has approved the message for this event (the function checks that).
+    try {
+      await supabase.functions.invoke("event-intake-outreach", { body: { event_id: first.event_id, mode: "unsent" } });
+    } catch (e) {
+      console.error("guest form send failed:", (e as Error)?.message || e);
+    }
 
     return new Response(JSON.stringify({ success: true }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },

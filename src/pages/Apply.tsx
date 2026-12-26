@@ -1,3 +1,7 @@
+import { ContractualCommitmentAcknowledgment } from "@/components/membership/ContractualCommitmentAcknowledgment";
+import { useCurrentMembershipAgreement } from "@/hooks/useMembershipAgreement";
+import { ApplicationInitials, ApplicationSignature } from "@/components/membership/ApplicationSigningFields";
+import { APPLICATION_COMMITMENT, blankInitials, signingComplete, type ApplicationSigning, type InitialKey } from "@/lib/applicationSigning";
 import { isSelfReferral } from "@/lib/selfReferral";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { SEOHead } from "@/components/SEOHead";
@@ -33,6 +37,9 @@ import { trackMetaEvent } from "@/lib/metaPixel";
 
 
 import gymArea2 from "@/assets/gym-area-2.jpg";
+import { useQuery } from "@tanstack/react-query";
+import { MembershipInterestPage } from "@/components/membership/MembershipInterestPage";
+import { canApply, cleanInviteToken } from "@/lib/membershipInterest";
 
 // Draft persistence for form data across redirects
 const DRAFT_STORAGE_KEY = "storm_apply_draft_v2";
@@ -69,6 +76,7 @@ const initialFormData = {
   referredByMember: "",
   foundingMember: "",
   smsConsent: true,
+  applicationSigning: { initials: blankInitials(), mode: "typed", signature: "" } as ApplicationSigning,
   ackOneYearCommitment: false,
   ackInitiationFee: false,
   ackMembershipAgreement: false,
@@ -183,12 +191,11 @@ interface MembershipAgreementSectionProps {
 }
 
 function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAgreementSectionProps) {
-  const { data: membershipAgreements, isLoading: agreementsLoading } = useAgreements("membership_agreement");
+  const { data: currentAgreement, isLoading: agreementsLoading } = useCurrentMembershipAgreement();
   const isMobile = useIsMobile();
   
   const getPdfUrls = () => {
-    if (!membershipAgreements || membershipAgreements.length === 0) return [];
-    return membershipAgreements.map((a) => a.pdf_url).filter(Boolean);
+    return currentAgreement?.document_url ? [currentAgreement.document_url] : [];
   };
 
   const pdfUrls = getPdfUrls();
@@ -261,12 +268,12 @@ function MembershipAgreementSection({ isSigned, onCheckboxChange }: MembershipAg
             <FileText className="h-10 w-10 text-accent" />
             <p className="text-sm font-medium">Membership Agreement</p>
             <div className={`flex gap-2 w-full ${isMobile ? 'flex-col' : 'flex-row justify-center'}`}>
-              <Button size="lg" className="gap-2" onClick={() => downloadPdf(resolvePdfUrl('membership-agreement.pdf'), 'membership-agreement.pdf')}>
+              <Button size="lg" className="gap-2" onClick={() => downloadPdf(resolvePdfUrl('SWC_Membership_Agreement.pdf'), 'membership-agreement.pdf')}>
                 <Download className="h-4 w-4" />
                 Download Agreement
               </Button>
               <Button variant="outline" size="lg" className="gap-2" asChild>
-                <a href={resolvePdfUrl('membership-agreement.pdf')} target="_blank" rel="noopener noreferrer">
+                <a href={resolvePdfUrl('SWC_Membership_Agreement.pdf')} target="_blank" rel="noopener noreferrer">
                   <ExternalLink className="h-4 w-4" />
                   Open in Browser
                 </a>
@@ -326,7 +333,7 @@ function LiabilityWaiverSection({ isSigned, onCheckboxChange }: { isSigned: bool
       ) : pdfUrls.length > 0 ? (
         <div className="space-y-2">
           {pdfUrls.map((url, index) => {
-            const resolvedUrl = resolvePdfUrl(url);
+            const resolvedUrl = resolvePdfUrl("liability-waiver-2026-12-20.pdf");
             const filename = typeof url === 'string' ? (url.split('/').pop() || 'liability-waiver.pdf') : `waiver-${index + 1}.pdf`;
             return (
               <div key={index} className="flex flex-col items-center gap-2 p-4 rounded-lg border bg-muted/30">
@@ -573,7 +580,8 @@ function ApplicantPaymentFormInner({
   );
 }
 
-export default function Apply() {
+function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
+  const { data: requiredAgreement } = useCurrentMembershipAgreement();
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [currentStepId, setCurrentStepId] = useState("personal");
@@ -596,7 +604,7 @@ export default function Apply() {
   const [formData, setFormData] = useState(() => {
     const draft = getInitialDraft();
     if (draft?.formData) {
-      return draft.formData;
+      return { ...initialFormData, ...draft.formData, applicationSigning: draft.formData.applicationSigning || initialFormData.applicationSigning };
     }
     return initialFormData;
   });
@@ -649,6 +657,8 @@ export default function Apply() {
   const handleCheckboxChange = (name: string, checked: boolean) => {
     setFormData(prev => ({ ...prev, [name]: checked }));
   };
+
+  const setInitial = (key: InitialKey, value: string) => setFormData(prev => ({ ...prev, applicationSigning: { ...prev.applicationSigning, initials: { ...prev.applicationSigning.initials, [key]: value } } }));
 
   const handleMultiSelect = (field: "wellnessGoals" | "servicesInterested" | "motivations", value: string) => {
     setFormData(prev => ({
@@ -718,6 +728,18 @@ export default function Apply() {
         !formData.ackMembershipAgreement || !formData.ackLiabilityWaiver ||
         !formData.ackCardOnFile || !formData.ackFinalReadiness) {
       toast.error("Please review and check each acknowledgment before submitting.");
+      return;
+    }
+
+    if (formData.applicationSigning.independent_acknowledged !== true) {
+      toast.error("Please accept the independent twelve-month contractual commitment before signing.");
+      scrollToSection("agreements");
+      return;
+    }
+
+    if (!signingComplete(formData.applicationSigning)) {
+      toast.error("Please initial every acknowledgment and type or draw your signature.");
+      scrollToSection("agreements");
       return;
     }
 
@@ -813,6 +835,7 @@ export default function Apply() {
         card_last4: cardLast4 || null,
         card_exp_month: cardExpMonth || null,
         card_exp_year: cardExpYear || null,
+        application_signing: { ...formData.applicationSigning, membership_agreement_version_id: requiredAgreement?.id },
         one_year_commitment: formData.ackOneYearCommitment,
         membership_agreement_signed: formData.ackMembershipAgreement,
         liability_waiver_signed: formData.ackLiabilityWaiver,
@@ -820,7 +843,11 @@ export default function Apply() {
         ack_card_on_file: formData.ackCardOnFile,
         ack_final_readiness: formData.ackFinalReadiness,
         status: "pending",
+        // Private access link granted from the membership interest list.
+        ...(inviteToken ? { interest_invite_token: inviteToken } : {}),
       };
+
+      if (!requiredAgreement?.id) throw new Error("The current agreement is still loading. Please try again.");
 
       // Breadcrumb BEFORE the insert so a failed submit is provable afterwards.
       const submitKey = newSubmitKey(formData.email);
@@ -960,7 +987,7 @@ export default function Apply() {
               </div>
               <h2 className="font-serif text-3xl mb-4">Application Received</h2>
               <p className="text-lg text-muted-foreground mb-6">
-                Your application has been received. We review every submission personally and will be in touch within 24–48 hours.
+                Your application has been received.
               </p>
               <p className="text-muted-foreground mb-8">
                 We look forward to reading yours.
@@ -994,11 +1021,8 @@ export default function Apply() {
             <h1 className="heading-display text-primary-foreground mb-6">
               Membership is by application.
             </h1>
-            <p className="text-primary-foreground/80 text-lg leading-relaxed mb-6">
-              We review every application personally and respond within 24–48 hours. If your application is approved, we'll invite you for a private walkthrough of Storm Wellness Club — so you can experience everything before your membership begins.
-            </p>
             <Link to="/memberships">
-              <Button variant="gold" size="lg">
+              <Button variant="gold" size="lg" className="max-w-full whitespace-normal px-4 sm:px-10 h-auto min-h-14 py-3">
                 View Membership Tiers & Amenities
                 <ExternalLink className="ml-2 w-4 h-4" />
               </Button>
@@ -1026,6 +1050,27 @@ export default function Apply() {
           </p>
           
           <form onSubmit={handleSubmit}>
+            <div className="card-luxury border border-gold/40 p-4 sm:p-8 mb-6 sm:mb-8">
+                <div>
+                  <Label htmlFor="referredByMember" className="mb-2 block text-gold font-semibold">Member Referral</Label>
+                  <p className="font-medium mb-2">A member referral is highly favorable.</p>
+                  <p className="text-sm text-muted-foreground mb-2">
+                    Do you know a current Storm Wellness Club member? If so, include their name. A referral is not required.
+                  </p>
+                  <Input
+                    id="referredByMember"
+                    name="referral_member_lookup"
+                    type="text"
+                    autoComplete="off"
+                    data-lpignore="true"
+                    data-1p-ignore
+                    value={formData.referredByMember}
+                    onChange={(e) => setFormData(prev => ({ ...prev, referredByMember: e.target.value }))}
+                    maxLength={100}
+                    placeholder="Member's full name (optional)"
+                  />
+                </div>
+            </div>
             {/* Step 1 — Personal Information */}
             <div ref={(el) => sectionRefs.current["personal"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Personal Information</h2>
@@ -1121,7 +1166,7 @@ export default function Apply() {
             <div ref={(el) => sectionRefs.current["membership"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Membership Plan</h2>
               <p className="text-sm text-muted-foreground mb-2">
-                Select the tier that aligns with your wellness goals. You'll have the opportunity to discuss your choice during your private walkthrough — nothing is finalized until you've been approved and you visit the club.
+                Select the tier that aligns with your wellness goals.
               </p>
               <p className="text-xs mb-4 sm:mb-6">
                 <Link to="/memberships" className="text-muted-foreground hover:text-accent transition-colors underline underline-offset-2">
@@ -1153,7 +1198,7 @@ export default function Apply() {
             <div ref={(el) => sectionRefs.current["goals"] = el} className="card-luxury p-4 sm:p-8 mb-6 sm:mb-8">
               <h2 className="font-serif text-xl sm:text-2xl mb-2 sm:mb-3 text-gold">Wellness Goals and Interests</h2>
               <p className="text-sm text-muted-foreground mb-4 sm:mb-6">
-                This is the part we look forward to most. We read every response personally — your goals and motivations help us understand whether Storm Wellness Club is the right fit for you, and how we can best support your journey if you join.
+                This is the part we look forward to most. Your goals and motivations help us understand whether Storm Wellness Club is the right fit for you, and how we can best support your journey if you join.
               </p>
               
               <div className="space-y-6">
@@ -1259,24 +1304,7 @@ export default function Apply() {
                   <Textarea id="holisticWellness" name="holisticWellness" value={formData.holisticWellness} onChange={handleInputChange} className="mt-1 min-h-[100px]" />
                 </div>
 
-                <div>
-                  <Label htmlFor="referredByMember" className="mb-2 block">Member Referral</Label>
-                  <p className="text-sm text-muted-foreground mb-2">
-                    Do you know a current Storm Wellness Club member? If so, include their name. A referral is not required, but it is considered as part of your application review.
-                  </p>
-                  <Input
-                    id="referredByMember"
-                    name="referral_member_lookup"
-                    type="text"
-                    autoComplete="off"
-                    data-lpignore="true"
-                    data-1p-ignore
-                    value={formData.referredByMember}
-                    onChange={(e) => setFormData(prev => ({ ...prev, referredByMember: e.target.value }))}
-                    maxLength={100}
-                    placeholder="Member's full name (optional)"
-                  />
-                </div>
+
               </div>
             </div>
 
@@ -1287,7 +1315,7 @@ export default function Apply() {
               <div>
                 <Label className="mb-3 block">Would you like to become a founding member? *</Label>
                 <p className="text-sm text-muted-foreground mb-4">
-                  Founding members pay their membership annually in advance. If approved, you'll complete this during your walkthrough. This status grants you a special founding member card, exclusive branded apparel, a premium gym bag, and priority access to all private events.
+                  Founding members pay their membership annually in advance. This status grants you a special founding member card, exclusive branded apparel, a premium gym bag, and priority access to all private events.
                 </p>
                 <div className="flex gap-4">
                   <div className="flex items-center gap-2">
@@ -1333,9 +1361,6 @@ export default function Apply() {
                          </tbody>
                       </table>
                     </div>
-                    <p className="text-xs text-muted-foreground mt-3">
-                      If approved, payment details will be finalized during your private walkthrough.
-                    </p>
                   </div>
                 )}
               </div>
@@ -1468,9 +1493,11 @@ export default function Apply() {
                     className="mt-1"
                   />
                   <Label htmlFor="ackOneYearCommitment" className="font-normal cursor-pointer text-sm leading-relaxed text-foreground">
-                    I understand that Storm Wellness Club membership requires a one-year commitment. By submitting this application, I acknowledge that I am ready to commit to a full year of membership upon approval.
+                    {APPLICATION_COMMITMENT}
                   </Label>
                 </div>
+
+                <ApplicationInitials name="commitment" label="One year (12 months) commitment" value={formData.applicationSigning.initials.commitment} onChange={value => setInitial("commitment", value)} />
 
                 {/* 2 — Initiation fee */}
                 <div className="flex items-start gap-3">
@@ -1486,6 +1513,8 @@ export default function Apply() {
                   </Label>
                 </div>
 
+                <ApplicationInitials name="initiation_fee" label="Initiation fee" value={formData.applicationSigning.initials.initiation_fee} onChange={value => setInitial("initiation_fee", value)} />
+
                 {/* 3 — Membership Agreement (paired with the document) */}
                 <div className="space-y-3">
                   <MembershipAgreementSection
@@ -1494,6 +1523,8 @@ export default function Apply() {
                   />
                 </div>
 
+                <ApplicationInitials name="membership_agreement" label="Membership Agreement" value={formData.applicationSigning.initials.membership_agreement} onChange={value => setInitial("membership_agreement", value)} />
+
                 {/* 4 — Liability Waiver (paired with the document) */}
                 <div className="space-y-3">
                   <LiabilityWaiverSection
@@ -1501,6 +1532,8 @@ export default function Apply() {
                     onCheckboxChange={(checked) => handleCheckboxChange("ackLiabilityWaiver", checked as boolean)}
                   />
                 </div>
+
+                <ApplicationInitials name="liability_waiver" label="Liability Waiver" value={formData.applicationSigning.initials.liability_waiver} onChange={value => setInitial("liability_waiver", value)} />
 
                 {/* 5 — Card on file */}
                 <div className="flex items-start gap-3">
@@ -1516,6 +1549,8 @@ export default function Apply() {
                   </Label>
                 </div>
 
+                <ApplicationInitials name="card_on_file" label="Card on file" value={formData.applicationSigning.initials.card_on_file} onChange={value => setInitial("card_on_file", value)} />
+
                 {/* 6 — Final readiness */}
                 <div className="flex items-start gap-3">
                   <Checkbox
@@ -1529,12 +1564,15 @@ export default function Apply() {
                     I confirm that I have fully read this application, understand all terms and commitments, and am ready to move forward as a Storm Wellness Club member upon approval.
                   </Label>
                 </div>
+                <ApplicationInitials name="final_readiness" label="Final readiness" value={formData.applicationSigning.initials.final_readiness} onChange={value => setInitial("final_readiness", value)} />
+                <ContractualCommitmentAcknowledgment id="application-independent-commitment" checked={formData.applicationSigning.independent_acknowledged === true} onChange={checked => setFormData(prev => ({ ...prev, applicationSigning: { ...prev.applicationSigning, independent_acknowledged: checked } }))} />
+                <ApplicationSignature value={formData.applicationSigning} onChange={value => setFormData(prev => ({ ...prev, applicationSigning: value }))} />
               </div>
             </div>
 
             {/* Application notice */}
             <p className="text-sm text-muted-foreground text-center max-w-2xl mx-auto mb-6 leading-relaxed">
-              Storm Wellness Club reviews each application personally. In some cases, our team may reach out before a final decision is made. This is part of our process — and a sign of genuine interest.
+              In some cases, our team may reach out before a final decision is made. This is part of our process — and a sign of genuine interest.
             </p>
 
             {/* Validation Summary with Submit */}
@@ -1548,4 +1586,47 @@ export default function Apply() {
       </section>
     </Layout>
   );
+}
+
+const INVITE_STORAGE_KEY = "storm_membership_invite";
+
+/**
+ * /apply: the application shows only while applications are open, or to someone
+ * staff granted access from the membership interest list (private ?invite= link).
+ * Everyone else gets the membership interest form. The database enforces the same rule.
+ */
+export default function Apply() {
+  const [searchParams] = useSearchParams();
+  const [inviteToken, setInviteToken] = useState<string | null>(() => cleanInviteToken(searchParams.get("invite")));
+
+  // Keep the access link for this visit so a reload doesn't lose it.
+  useEffect(() => {
+    try {
+      if (inviteToken) sessionStorage.setItem(INVITE_STORAGE_KEY, inviteToken);
+      else setInviteToken(cleanInviteToken(sessionStorage.getItem(INVITE_STORAGE_KEY)));
+    } catch (e) { /* storage unavailable */ }
+  }, [inviteToken]);
+
+  const { data: access, isLoading } = useQuery({
+    queryKey: ["membership-application-access", inviteToken],
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("membership_application_access", { p_invite: inviteToken });
+      if (error) throw error;
+      return data as { open: boolean; invited: boolean };
+    },
+    staleTime: 60_000,
+  });
+
+  if (isLoading) {
+    return (
+      <Layout>
+        <SEOHead title="Membership" description="Storm Wellness Club membership in Livonia, MI." path="/apply" />
+        <section className="pt-40 pb-32 flex justify-center" aria-busy="true">
+          <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+        </section>
+      </Layout>
+    );
+  }
+  if (!canApply(access)) return <MembershipInterestPage />;
+  return <ApplicationForm inviteToken={access?.invited ? inviteToken : null} />;
 }

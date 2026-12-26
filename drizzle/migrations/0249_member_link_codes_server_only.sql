@@ -1,0 +1,1 @@
+REVOKE ALL ON public.member_link_codes FROM PUBLIC, anon, authenticated;

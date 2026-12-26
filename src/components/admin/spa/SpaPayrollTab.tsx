@@ -8,18 +8,20 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Loader2, Trash2, Plus, FileDown, Download, ChevronLeft, ChevronRight } from "lucide-react";
+import { AlertTriangle, Loader2, Trash2, Plus, FileDown, Download, ChevronLeft, ChevronRight } from "lucide-react";
 import { downloadCsv } from "@/lib/ptExport";
 import { useSpaTherapists } from "@/hooks/useSpaManagement";
 import {
   downloadPayrollPdf,
-  isPayoutTip,
+  fmtMinutes,
+  rowPay,
+  sheetTotals,
   TIP_METHOD_LABELS,
   type PayrollTipRow,
   type PayrollServiceRow,
   type PayrollMassageRow,
-  type TipMethod,
 } from "@/lib/spaPayrollPdf";
+import { payPeriod, positiveRate, TIP_METHODS, tipMethodOf, type TipMethod } from "@/lib/payroll";
 import { toast } from "sonner";
 
 interface PayrollAppointment {
@@ -28,34 +30,30 @@ interface PayrollAppointment {
   appointment_time: string;
   service_name: string;
   duration_minutes: number;
+  turnover_minutes: number;
   status: string;
   tip_amount: number | null;
   tip_payment_method: string | null;
   payment_method: string | null;
-  amount_paid: number | null;
   customer_name: string;
+  review_reason: "cancelled_but_charged" | "not_checked_out" | null;
 }
 
 interface PayrollData {
   therapist_id: string;
   therapist_name: string;
-  hourly_rate: number;
+  service_rate: number | null;
+  turnover_rate: number | null;
   start_date: string;
   end_date: string;
   appointments: PayrollAppointment[];
+  needs_review: PayrollAppointment[];
 }
 
-const TIP_METHODS: TipMethod[] = ["card", "cash", "clover", "other"];
-
-const inferMethod = (a: PayrollAppointment): TipMethod => {
-  const m = (a.tip_payment_method || "").toLowerCase();
-  if (TIP_METHODS.includes(m as TipMethod)) return m as TipMethod;
-  const pm = (a.payment_method || "").toLowerCase();
-  if (pm === "cash") return "cash";
-  if (pm.includes("clover")) return "clover";
-  if (pm === "card" || pm === "stripe") return "card";
-  return "other";
-};
+const REVIEW_TEXT = {
+  not_checked_out: "Not checked out yet, so it is not on this sheet.",
+  cancelled_but_charged: "Cancelled or no-show, but the client was charged. Not on this sheet. Add a row if the therapist should be paid for it.",
+} as const;
 
 const fmtTime = (t: string) => {
   const [h, m] = t.split(":");
@@ -65,22 +63,11 @@ const fmtTime = (t: string) => {
   return `${h12}:${m} ${ampm}`;
 };
 
-/** Bi-weekly pay cycle anchored to Mon Jul 13 2026 (period = 14 days). */
-const PAY_CYCLE_ANCHOR = new Date(2026, 6, 13);
-const payPeriod = (offset: number) => {
-  const days = Math.floor(
-    (startOfDay(new Date()).getTime() - PAY_CYCLE_ANCHOR.getTime()) / 86400000
-  );
-  const idx = Math.floor(days / 14) + offset;
-  const start = addDays(PAY_CYCLE_ANCHOR, idx * 14);
-  return { start, end: addDays(start, 13) };
-};
-
 export function SpaPayrollTab() {
   const { data: therapists, isLoading: therapistsLoading } = useSpaTherapists();
   const [therapistId, setTherapistId] = useState<string>("");
-  const [startDate, setStartDate] = useState(format(payPeriod(0).start, "yyyy-MM-dd"));
-  const [endDate, setEndDate] = useState(format(payPeriod(0).end, "yyyy-MM-dd"));
+  const [startDate, setStartDate] = useState(() => payPeriod(0).start);
+  const [endDate, setEndDate] = useState(() => payPeriod(0).end);
 
   const { data: payroll, isLoading, refetch, isFetching, error } = useQuery({
     queryKey: ["therapist-payroll", therapistId, startDate, endDate],
@@ -100,22 +87,27 @@ export function SpaPayrollTab() {
   const [massages, setMassages] = useState<PayrollMassageRow[]>([]);
   const [serviceRows, setServiceRows] = useState<PayrollServiceRow[]>([]);
   const [tips, setTips] = useState<PayrollTipRow[]>([]);
-  const [hourlyRate, setHourlyRate] = useState<number>(26);
-  const [prepSessions, setPrepSessions] = useState<number>(0);
-  const [prepHours, setPrepHours] = useState<number>(0);
+  // Blank until a saved rate loads or someone types one: never a guessed number.
+  const [serviceRate, setServiceRate] = useState<string>("");
+  const [turnoverRate, setTurnoverRate] = useState<string>("");
+  const [turnoverSessions, setTurnoverSessions] = useState<number>(0);
+  const [turnoverMinutes, setTurnoverMinutes] = useState<number>(0);
 
   // Initialize state from payroll data
   useEffect(() => {
     if (!payroll) return;
-    setHourlyRate(Number(payroll.hourly_rate) || 26);
+    setServiceRate(String(positiveRate(payroll.service_rate) ?? ""));
+    setTurnoverRate(String(positiveRate(payroll.turnover_rate) ?? ""));
     const appts = payroll.appointments || [];
 
     setMassages(appts.map(a => ({
+      id: a.id,
       date: a.appointment_date,
       time: a.appointment_time,
       customer: a.customer_name,
       service: a.service_name,
       durationMinutes: a.duration_minutes,
+      turnoverMinutes: a.turnover_minutes,
     })));
 
     // Group by duration bucket
@@ -126,59 +118,34 @@ export function SpaPayrollTab() {
       buckets.set(a.duration_minutes, arr);
     });
 
-    const rate = Number(payroll.hourly_rate) || 26;
     const rows: PayrollServiceRow[] = Array.from(buckets.entries())
       .sort((a, b) => b[0] - a[0])
-      .map(([dur, items]) => {
-        const hours = (items.length * dur) / 60;
-        return {
-          label: `${dur}-min Services`,
-          count: items.length,
-          hours,
-          rate,
-          pay: hours * rate,
-        };
-      });
+      .map(([dur, items]) => ({ label: `${dur}-min Services`, count: items.length, minutes: items.length * dur }));
     setServiceRows(rows);
 
-    setPrepSessions(appts.length);
-    setPrepHours(appts.length * 0.25);
+    setTurnoverSessions(appts.length);
+    setTurnoverMinutes(appts.reduce((sum, a) => sum + a.turnover_minutes, 0));
 
     setTips(
       appts
         .filter(a => Number(a.tip_amount) > 0)
         .map(a => ({
+          appointmentId: a.id,
           customer: a.customer_name,
           amount: Number(a.tip_amount) || 0,
-          method: inferMethod(a),
+          method: tipMethodOf(a),
           date: a.appointment_date,
           service: a.service_name,
         }))
     );
   }, [payroll]);
 
-  const totals = useMemo(() => {
-    const serviceTotal = serviceRows.reduce((s, r) => s + r.pay, 0);
-    const prepPay = prepHours * hourlyRate;
-    const payoutTips = tips.filter(t => isPayoutTip(t.method));
-    const cashTips = tips.filter(t => t.method === "cash");
-    const payoutTotal = payoutTips.reduce((s, t) => s + t.amount, 0);
-    const cashTotal = cashTips.reduce((s, t) => s + t.amount, 0);
-    const byMethod = TIP_METHODS.map(m => ({
-      method: m,
-      total: tips.filter(t => t.method === m).reduce((s, t) => s + t.amount, 0),
-    })).filter(x => x.total > 0);
-    const totalHours = serviceRows.reduce((s, r) => s + r.hours, 0) + prepHours;
-    return {
-      serviceTotal,
-      prepPay,
-      payoutTotal,
-      cashTotal,
-      byMethod,
-      total: serviceTotal + prepPay + payoutTotal,
-      totalHours,
-    };
-  }, [serviceRows, prepHours, hourlyRate, tips]);
+  const sheet = useMemo(
+    () => ({ serviceRate: positiveRate(serviceRate) ?? 0, turnoverRate: positiveRate(turnoverRate) ?? 0, serviceRows, turnoverSessions, turnoverMinutes, tips }),
+    [serviceRate, turnoverRate, serviceRows, turnoverSessions, turnoverMinutes, tips],
+  );
+  const totals = useMemo(() => sheetTotals(sheet), [sheet]);
+  const ratesMissing = (totals.serviceMinutes > 0 && !sheet.serviceRate) || (turnoverMinutes > 0 && !sheet.turnoverRate);
 
   const setQuickRange = (days: number) => {
     const end = startOfDay(new Date());
@@ -190,113 +157,70 @@ export function SpaPayrollTab() {
   const applyPeriod = (offset: number) => {
     const { start, end } = payPeriod(offset);
     setPeriodOffset(offset);
-    setStartDate(format(start, "yyyy-MM-dd"));
-    setEndDate(format(end, "yyyy-MM-dd"));
+    setStartDate(start);
+    setEndDate(end);
   };
-
 
   const updateTip = (idx: number, patch: Partial<PayrollTipRow>) =>
     setTips(rows => rows.map((x, j) => (j === idx ? { ...x, ...patch } : x)));
 
   const handleDownload = () => {
-    if (!payroll || !therapists) return;
+    if (!canDownload || !therapists) return;
     const t = therapists.find(x => x.id === therapistId);
     if (!t) return;
 
-    // Recompute service rows with current rate
-    const recalcRows = serviceRows.map(r => ({ ...r, rate: hourlyRate, pay: r.hours * hourlyRate }));
-
     downloadPayrollPdf({
+      ...sheet,
       therapistName: t.full_name,
       startDate: new Date(startDate + "T00:00:00"),
       endDate: new Date(endDate + "T00:00:00"),
-      hourlyRate,
       massages,
-      serviceRows: recalcRows,
-      prepSessions,
-      prepHours,
-      tips,
     });
     toast.success("Pay summary downloaded");
   };
 
   const therapistName = therapists?.find(x => x.id === therapistId)?.full_name ?? "";
-  const canDownload = !!payroll && !!therapistName;
+  const canDownload = !!payroll && !!therapistName && !ratesMissing;
 
   const handleDownloadCsv = () => {
     if (!canDownload) return;
-    const rows: Record<string, unknown>[] = [];
-    massages.forEach(m => {
-      const tip = tips.find(t => t.date === m.date && t.customer === m.customer);
-      rows.push({
-        Section: "Massage",
-        Date: m.date,
-        Time: m.time,
-        Client: m.customer,
-        Service: m.service,
-        Minutes: m.durationMinutes,
-        Hours: (m.durationMinutes / 60).toFixed(2),
-        Amount: "",
-        TipAmount: tip ? tip.amount.toFixed(2) : "",
-        TipPaidBy: tip ? TIP_METHOD_LABELS[tip.method] : "",
-      });
-    });
-    serviceRows.forEach(r => {
-      rows.push({
-        Section: "Service Hours",
-        Date: "", Time: "", Client: "",
-        Service: r.label,
-        Minutes: "",
-        Hours: r.hours.toFixed(2),
-        Amount: (r.hours * hourlyRate).toFixed(2),
-        TipAmount: "", TipPaidBy: "",
-      });
-    });
-    rows.push({
-      Section: "Prep / Turnover", Date: "", Time: "", Client: "",
-      Service: `${prepSessions} sessions`, Minutes: "",
-      Hours: prepHours.toFixed(2), Amount: totals.prepPay.toFixed(2),
-      TipAmount: "", TipPaidBy: "",
-    });
-    tips.forEach(t => {
-      rows.push({
-        Section: "Tip", Date: t.date ?? "", Time: "", Client: t.customer,
-        Service: t.service ?? "", Minutes: "", Hours: "", Amount: "",
-        TipAmount: t.amount.toFixed(2), TipPaidBy: TIP_METHOD_LABELS[t.method],
-      });
-    });
-    totals.byMethod.forEach(x => {
-      rows.push({
-        Section: "Tip Subtotal", Date: "", Time: "", Client: "",
-        Service: TIP_METHOD_LABELS[x.method], Minutes: "", Hours: "", Amount: "",
-        TipAmount: x.total.toFixed(2), TipPaidBy: TIP_METHOD_LABELS[x.method],
-      });
-    });
-    rows.push({
-      Section: "TOTAL TO PAY", Date: startDate, Time: "", Client: therapistName,
-      Service: `Rate $${hourlyRate.toFixed(2)}/hr`, Minutes: "",
-      Hours: totals.totalHours.toFixed(2), Amount: totals.total.toFixed(2),
-      TipAmount: totals.payoutTotal.toFixed(2), TipPaidBy: "Owed",
-    });
+    const blank = { Date: "", Time: "", Client: "", Service: "", Minutes: "", TurnoverMinutes: "", Amount: "", TipAmount: "", TipPaidBy: "" };
+    const rows: Record<string, unknown>[] = [
+      ...massages.map(m => ({
+        ...blank, Section: "Massage", Date: m.date, Time: m.time, Client: m.customer, Service: m.service,
+        Minutes: m.durationMinutes, TurnoverMinutes: m.turnoverMinutes,
+      })),
+      ...serviceRows.map(r => ({
+        ...blank, Section: "Service time", Service: r.label, Minutes: r.minutes, Amount: rowPay(r.minutes, sheet.serviceRate).toFixed(2),
+      })),
+      {
+        ...blank, Section: "Turnover time", Service: `${turnoverSessions} sessions`,
+        TurnoverMinutes: turnoverMinutes, Amount: totals.turnoverPay.toFixed(2),
+      },
+      ...tips.map(t => ({
+        ...blank, Section: t.method === "cash" ? "Cash tip (already received)" : "Tip owed", Date: t.date ?? "", Client: t.customer,
+        Service: t.service ?? "", TipAmount: t.amount.toFixed(2), TipPaidBy: TIP_METHOD_LABELS[t.method],
+      })),
+      {
+        ...blank, Section: "TOTAL TO PAY", Date: startDate, Client: therapistName,
+        Service: `Massage $${sheet.serviceRate.toFixed(2)}/hr, turnover $${sheet.turnoverRate.toFixed(2)}/hr`,
+        Minutes: totals.serviceMinutes, TurnoverMinutes: turnoverMinutes, Amount: totals.total.toFixed(2),
+        TipAmount: totals.tipsOwed.toFixed(2), TipPaidBy: "Owed",
+      },
+    ];
 
     downloadCsv(
       `payroll-${therapistName.replace(/\s+/g, "_")}_${startDate}_to_${endDate}.csv`,
       rows,
-      ["Section", "Date", "Time", "Client", "Service", "Minutes", "Hours", "Amount", "TipAmount", "TipPaidBy"]
+      ["Section", "Date", "Time", "Client", "Service", "Minutes", "TurnoverMinutes", "Amount", "TipAmount", "TipPaidBy"]
     );
     toast.success("CSV downloaded");
   };
 
 
 
-  const updateServiceRow = (idx: number, patch: Partial<PayrollServiceRow>) => {
-    setServiceRows(rows => rows.map((r, i) => {
-      if (i !== idx) return r;
-      const merged = { ...r, ...patch };
-      merged.pay = merged.hours * merged.rate;
-      return merged;
-    }));
-  };
+  const updateServiceRow = (idx: number, patch: Partial<PayrollServiceRow>) =>
+    setServiceRows(rows => rows.map((r, i) => (i === idx ? { ...r, ...patch } : r)));
 
   return (
     <div className="space-y-4">
@@ -305,7 +229,7 @@ export function SpaPayrollTab() {
           <CardTitle>Generate Pay Summary</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="grid gap-4 md:grid-cols-4">
+          <div className="grid gap-4 md:grid-cols-5">
             <div>
               <Label>Therapist</Label>
               <Select value={therapistId} onValueChange={setTherapistId}>
@@ -326,10 +250,19 @@ export function SpaPayrollTab() {
               <Input type="date" value={endDate} onChange={e => setEndDate(e.target.value)} />
             </div>
             <div>
-              <Label>Hourly Rate</Label>
-              <Input type="number" step="0.01" value={hourlyRate} onChange={e => setHourlyRate(parseFloat(e.target.value) || 0)} />
+              <Label htmlFor="sheet-service-rate">Massage, $ per hour</Label>
+              <Input id="sheet-service-rate" type="number" min="0" step="0.01" value={serviceRate} onChange={e => setServiceRate(e.target.value)} />
+            </div>
+            <div>
+              <Label htmlFor="sheet-turnover-rate">Turnover, $ per hour</Label>
+              <Input id="sheet-turnover-rate" type="number" min="0" step="0.01" value={turnoverRate} onChange={e => setTurnoverRate(e.target.value)} />
             </div>
           </div>
+          {payroll && (payroll.service_rate == null || payroll.turnover_rate == null) && (
+            <p className="text-sm text-destructive">
+              This therapist's pay rates are not saved yet. Type both here to make the sheet. To save them for good, an admin can enter them on the Payroll page under this therapist.
+            </p>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             <Button size="sm" variant="outline" onClick={() => applyPeriod(periodOffset - 1)}>
               <ChevronLeft className="h-4 w-4" />
@@ -367,6 +300,20 @@ export function SpaPayrollTab() {
         <Card><CardContent className="py-12 text-center text-muted-foreground">Select a therapist to begin.</CardContent></Card>
       ) : !payroll ? null : (
         <>
+          {(payroll.needs_review ?? []).length > 0 && (
+            <Card className="border-destructive/50">
+              <CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-5 w-5 text-destructive" />Check before paying ({payroll.needs_review.length})</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-sm">
+                {payroll.needs_review.map(a => (
+                  <div key={a.id}>
+                    <div className="font-medium">{format(new Date(`${a.appointment_date}T00:00:00`), "EEE M/d")} {fmtTime(a.appointment_time)} · {a.customer_name} · {a.service_name} · {a.duration_minutes} min</div>
+                    <div className="text-muted-foreground">{a.review_reason ? REVIEW_TEXT[a.review_reason] : ""}</div>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader><CardTitle>Massages Performed</CardTitle></CardHeader>
             <CardContent>
@@ -381,6 +328,7 @@ export function SpaPayrollTab() {
                       <TableHead>Client</TableHead>
                       <TableHead>Service</TableHead>
                       <TableHead>Length</TableHead>
+                      <TableHead>Turnover</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -391,6 +339,7 @@ export function SpaPayrollTab() {
                         <TableCell className="font-medium">{m.customer}</TableCell>
                         <TableCell>{m.service}</TableCell>
                         <TableCell>{m.durationMinutes} min</TableCell>
+                        <TableCell>{m.turnoverMinutes} min</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -400,14 +349,14 @@ export function SpaPayrollTab() {
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Service Hours</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Service Time</CardTitle></CardHeader>
             <CardContent>
               <Table>
                 <TableHeader>
                   <TableRow>
                     <TableHead>Service Type</TableHead>
                     <TableHead>Count</TableHead>
-                    <TableHead>Hours</TableHead>
+                    <TableHead>Minutes</TableHead>
                     <TableHead>Pay</TableHead>
                     <TableHead></TableHead>
                   </TableRow>
@@ -422,9 +371,9 @@ export function SpaPayrollTab() {
                         <Input type="number" className="w-20" value={r.count} onChange={e => updateServiceRow(i, { count: parseInt(e.target.value) || 0 })} />
                       </TableCell>
                       <TableCell>
-                        <Input type="number" step="0.01" className="w-24" value={r.hours} onChange={e => updateServiceRow(i, { hours: parseFloat(e.target.value) || 0 })} />
+                        <Input type="number" min="0" className="w-24" value={r.minutes} onChange={e => updateServiceRow(i, { minutes: parseFloat(e.target.value) || 0 })} />
                       </TableCell>
-                      <TableCell className="font-medium">${r.pay.toFixed(2)}</TableCell>
+                      <TableCell className="font-medium">${rowPay(r.minutes, sheet.serviceRate).toFixed(2)}</TableCell>
                       <TableCell>
                         <Button size="icon" variant="ghost" onClick={() => setServiceRows(rows => rows.filter((_, j) => j !== i))}>
                           <Trash2 className="h-4 w-4" />
@@ -434,30 +383,30 @@ export function SpaPayrollTab() {
                   ))}
                   <TableRow>
                     <TableCell colSpan={3} className="text-right font-bold">Subtotal</TableCell>
-                    <TableCell colSpan={2} className="font-bold">${totals.serviceTotal.toFixed(2)}</TableCell>
+                    <TableCell colSpan={2} className="font-bold">${totals.servicePay.toFixed(2)}</TableCell>
                   </TableRow>
                 </TableBody>
               </Table>
-              <Button size="sm" variant="outline" className="mt-2" onClick={() => setServiceRows(r => [...r, { label: "Other", count: 0, hours: 0, rate: hourlyRate, pay: 0 }])}>
+              <Button size="sm" variant="outline" className="mt-2" onClick={() => setServiceRows(r => [...r, { label: "Other", count: 0, minutes: 0 }])}>
                 <Plus className="h-4 w-4 mr-1" />Add Row
               </Button>
             </CardContent>
           </Card>
 
           <Card>
-            <CardHeader><CardTitle>Prep / Turnover Time</CardTitle></CardHeader>
+            <CardHeader><CardTitle>Turnover Time</CardTitle></CardHeader>
             <CardContent className="grid gap-4 md:grid-cols-3">
               <div>
                 <Label># of Sessions</Label>
-                <Input type="number" value={prepSessions} onChange={e => setPrepSessions(parseInt(e.target.value) || 0)} />
+                <Input type="number" value={turnoverSessions} onChange={e => setTurnoverSessions(parseInt(e.target.value) || 0)} />
               </div>
               <div>
-                <Label>Total Hours</Label>
-                <Input type="number" step="0.01" value={prepHours} onChange={e => setPrepHours(parseFloat(e.target.value) || 0)} />
+                <Label>Total Minutes</Label>
+                <Input type="number" min="0" value={turnoverMinutes} onChange={e => setTurnoverMinutes(parseFloat(e.target.value) || 0)} />
               </div>
               <div>
                 <Label>Pay</Label>
-                <div className="h-10 flex items-center font-medium">${totals.prepPay.toFixed(2)}</div>
+                <div className="h-10 flex items-center font-medium">${totals.turnoverPay.toFixed(2)}</div>
               </div>
             </CardContent>
           </Card>
@@ -512,12 +461,12 @@ export function SpaPayrollTab() {
                   ))}
                   <TableRow>
                     <TableCell colSpan={2} className="text-right font-bold">Tips owed in payout</TableCell>
-                    <TableCell colSpan={3} className="font-bold">${totals.payoutTotal.toFixed(2)}</TableCell>
+                    <TableCell colSpan={3} className="font-bold">${totals.tipsOwed.toFixed(2)}</TableCell>
                   </TableRow>
-                  {totals.cashTotal > 0 && (
+                  {totals.cashTips > 0 && (
                     <TableRow>
                       <TableCell colSpan={2} className="text-right text-muted-foreground">Cash tips already received</TableCell>
-                      <TableCell colSpan={3} className="text-muted-foreground">${totals.cashTotal.toFixed(2)}</TableCell>
+                      <TableCell colSpan={3} className="text-muted-foreground">${totals.cashTips.toFixed(2)}</TableCell>
                     </TableRow>
                   )}
                 </TableBody>
@@ -532,24 +481,24 @@ export function SpaPayrollTab() {
             <CardHeader><CardTitle>Total Pay Summary</CardTitle></CardHeader>
             <CardContent>
               <div className="space-y-2">
-                <div className="flex justify-between"><span>Service Hours ({(totals.totalHours - prepHours).toFixed(2)} hrs)</span><span>${totals.serviceTotal.toFixed(2)}</span></div>
-                <div className="flex justify-between"><span>Prep/Turnover ({prepHours.toFixed(2)} hrs)</span><span>${totals.prepPay.toFixed(2)}</span></div>
-                <div className="flex justify-between"><span>Tips to be paid out</span><span>${totals.payoutTotal.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Service time, {fmtMinutes(totals.serviceMinutes)}</span><span>${totals.servicePay.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Turnover time, {fmtMinutes(turnoverMinutes)}</span><span>${totals.turnoverPay.toFixed(2)}</span></div>
+                <div className="flex justify-between"><span>Tips to be paid out</span><span>${totals.tipsOwed.toFixed(2)}</span></div>
                 <div className="flex justify-between border-t pt-2 text-lg font-bold bg-blue-50 dark:bg-blue-950/30 px-3 py-2 rounded">
-                  <span>TOTAL TO PAY ({totals.totalHours.toFixed(2)} hrs)</span>
-                  <span>${totals.total.toFixed(2)}</span>
+                  <span>TOTAL TO PAY, {fmtMinutes(totals.totalMinutes)}</span>
+                  <span>{ratesMissing ? "Enter both pay rates" : `$${totals.total.toFixed(2)}`}</span>
                 </div>
-                {totals.cashTotal > 0 && (
+                {totals.cashTips > 0 && (
                   <p className="text-xs text-muted-foreground">
-                    Cash tips of ${totals.cashTotal.toFixed(2)} were received directly and are not included above.
+                    Cash tips of ${totals.cashTips.toFixed(2)} were received directly and are not included above.
                   </p>
                 )}
               </div>
               <div className="mt-4 flex flex-col gap-2 sm:flex-row">
-                <Button className="flex-1" size="lg" onClick={handleDownload}>
+                <Button className="flex-1" size="lg" onClick={handleDownload} disabled={!canDownload}>
                   <FileDown className="h-4 w-4 mr-2" />Download PDF
                 </Button>
-                <Button className="flex-1" size="lg" variant="outline" onClick={handleDownloadCsv}>
+                <Button className="flex-1" size="lg" variant="outline" onClick={handleDownloadCsv} disabled={!canDownload}>
                   <Download className="h-4 w-4 mr-2" />Export CSV
                 </Button>
               </div>
