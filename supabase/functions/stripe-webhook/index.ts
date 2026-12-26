@@ -2609,8 +2609,17 @@ serve(async (req) => {
 
           // ── PT payment plan: cancelled or completed ──
           if (subscription.metadata?.type === 'pt_payment_plan') {
-            const passIds = (subscription.metadata.pt_pass_ids ?? '')
+            let passIds = (subscription.metadata.pt_pass_ids ?? '')
               .split(',').map((s: string) => s.trim()).filter(Boolean);
+            if (passIds.length === 0) {
+              // Plans sold on a schedule carry no pass ids: match the package by the ids it saved.
+              const scheduleId = typeof subscription.schedule === 'string' ? subscription.schedule : subscription.schedule?.id ?? null;
+              const endedIds = [subscription.id, scheduleId].filter(Boolean) as string[];
+              const { data: linked, error: linkedErr } = await supabase
+                .from('pt_passes').select('id').in('stripe_subscription_id', endedIds);
+              if (linkedErr) logError(linkedErr, 'PT_PLAN_ENDED_LOOKUP');
+              passIds = (linked ?? []).map((p: { id: string }) => p.id);
+            }
             if (passIds.length > 0) {
               const { data: rows } = await supabase
                 .from('pt_passes')
@@ -4213,6 +4222,48 @@ serve(async (req) => {
           }
 
 
+
+          // A card saved from a personal-training card reminder becomes the card the plan collects from.
+          if (metadata.type === 'pt_card_on_file' && metadata.card_link_request_id && customerId && paymentMethodId) {
+            try {
+              const { data: linkReq } = await supabase
+                .from('card_link_requests')
+                .select('id, pass_id, stripe_customer_id, recipient_name')
+                .eq('id', metadata.card_link_request_id)
+                .maybeSingle();
+              // Only the Stripe record the reminder was made for; anything else is ignored.
+              if (linkReq && linkReq.stripe_customer_id === customerId) {
+                await stripe.customers.update(customerId, {
+                  invoice_settings: { default_payment_method: paymentMethodId },
+                });
+                if (linkReq.pass_id) {
+                  const { error: instErr } = await supabase
+                    .from('pt_payment_plan_installments')
+                    .update({ payment_method_id: paymentMethodId, payment_method_brand: cardBrand, payment_method_last4: cardLast4 })
+                    .eq('pass_id', linkReq.pass_id)
+                    .in('status', ['scheduled', 'pending', 'failed', 'past_due']);
+                  if (instErr) throw new Error(instErr.message);
+                }
+                const { data: finished } = await supabase
+                  .from('card_link_requests')
+                  .update({ completed_at: new Date().toISOString(), payment_method_id: paymentMethodId })
+                  .eq('id', linkReq.id)
+                  .is('completed_at', null)
+                  .select('id');
+                if (finished?.length) {
+                  await supabase.from('founder_private_items').insert({
+                    kind: 'task',
+                    title: `${linkReq.recipient_name} saved a card for personal training payments`,
+                    note: cardLast4 ? `${cardBrand ?? 'Card'} ending ${cardLast4}. Her training payments will now collect from this card.` : null,
+                    item_date: new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Detroit' }).format(new Date()),
+                  });
+                }
+                logStep("PT card reminder completed", { requestId: linkReq.id, cardLast4 });
+              }
+            } catch (ptCardErr) {
+              logError(ptCardErr, "SETUP_INTENT_PT_CARD_LINK");
+            }
+          }
 
           // Sync to membership_applications if this is an application setup
           if (metadata.type === 'application_card_setup' || metadata.type === 'admin_card_setup') {

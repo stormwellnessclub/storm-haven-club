@@ -6,6 +6,7 @@
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { requireStaff } from "../_shared/requireStaff.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 import { addOneMonth } from "./dates.ts";
 import { replaceCancelledSchedule, replacementSchema } from "./replaceCancelledSchedule.ts";
 
@@ -23,6 +24,19 @@ function detroitNoonEpoch(isoDate: string): number {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+
+  // A one-time managed timer may run an owner-approved restart of a cancelled plan, and nothing else.
+  if (authenticateCronRequest(req) === null) {
+    const json = { ...corsHeaders, "Content-Type": "application/json" };
+    try {
+      const parsed = replacementSchema.safeParse(await req.json());
+      if (!parsed.success) return new Response(JSON.stringify({ error: "Invalid replacement schedule", fields: parsed.error.flatten().fieldErrors }), { status: 400, headers: json });
+      return new Response(JSON.stringify(await replaceCancelledSchedule(parsed.data)), { headers: json });
+    } catch (err) {
+      console.error("[admin-create-pt-payment-plan] timed restart failed:", err);
+      return new Response(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }), { status: 400, headers: json });
+    }
+  }
 
   const auth = await requireStaff(req, ["super_admin", "admin", "manager"]);
   if (!auth.ok) return auth.response;

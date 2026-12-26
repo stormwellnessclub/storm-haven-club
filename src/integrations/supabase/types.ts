@@ -1722,6 +1722,103 @@ export type Database = {
           },
         ]
       }
+      card_link_requests: {
+        Row: {
+          claimed_at: string | null
+          completed_at: string | null
+          created_at: string
+          email_error: string | null
+          email_sent_at: string | null
+          id: string
+          member_id: string | null
+          pass_id: string | null
+          payment_method_id: string | null
+          purpose: string
+          recipient_email: string
+          recipient_name: string
+          send_at: string
+          sms_result: string | null
+          stripe_customer_id: string
+          token_hash: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          email_error?: string | null
+          email_sent_at?: string | null
+          id?: string
+          member_id?: string | null
+          pass_id?: string | null
+          payment_method_id?: string | null
+          purpose?: string
+          recipient_email: string
+          recipient_name: string
+          send_at: string
+          sms_result?: string | null
+          stripe_customer_id: string
+          token_hash?: string | null
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          completed_at?: string | null
+          created_at?: string
+          email_error?: string | null
+          email_sent_at?: string | null
+          id?: string
+          member_id?: string | null
+          pass_id?: string | null
+          payment_method_id?: string | null
+          purpose?: string
+          recipient_email?: string
+          recipient_name?: string
+          send_at?: string
+          sms_result?: string | null
+          stripe_customer_id?: string
+          token_hash?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_link_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_check_in_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_link_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_limited_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_link_requests_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "card_link_requests_pass_id_fkey"
+            columns: ["pass_id"]
+            isOneToOne: false
+            referencedRelation: "pt_pass_balances"
+            referencedColumns: ["pass_id"]
+          },
+          {
+            foreignKeyName: "card_link_requests_pass_id_fkey"
+            columns: ["pass_id"]
+            isOneToOne: false
+            referencedRelation: "pt_passes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       card_setup_attempts: {
         Row: {
           application_id: string | null
@@ -23835,6 +23932,7 @@ export type Database = {
         Returns: undefined
       }
       release_spa_guest_coupon: { Args: { p_id: string }; Returns: undefined }
+      remove_card_link_timer: { Args: { _id: string }; Returns: undefined }
       replace_kids_care_hour_slots: {
         Args: { p_date: string; p_slots: Json }
         Returns: undefined
@@ -23939,6 +24037,16 @@ export type Database = {
         Returns: string
       }
       sms_phone_is_blocked: { Args: { _phone: string }; Returns: boolean }
+      spa_account_matches: {
+        Args: {
+          p_account_phone: string
+          p_first: string
+          p_last: string
+          p_name: string
+          p_phone: string
+        }
+        Returns: boolean
+      }
       spa_assignment_candidates: {
         Args: {
           p_date: string
@@ -24093,6 +24201,10 @@ export type Database = {
           id: string
         }[]
       }
+      staff_link_spa_appointment_account: {
+        Args: { p_appointment_id: string; p_user_id: string }
+        Returns: undefined
+      }
       staff_record_spa_sms_consent: {
         Args: { _phone: string }
         Returns: boolean
@@ -24143,6 +24255,7 @@ export type Database = {
           therapist_id: string
         }[]
       }
+      staff_spa_booking_setup: { Args: { p_ids: string[] }; Returns: Json }
       staff_spa_guest_waiver: {
         Args: { p_appointment_id: string }
         Returns: {

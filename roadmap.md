@@ -651,3 +651,10 @@
 - [x] Dashboard confirmation for recent gift cards (member and non-member), buyer view with Download (PDF), Email it again, Email a copy to me; members get a My Gift Cards page; buyer-only server check and 3-a-day cap; phone header fit.
 - [x] 30 tests pass; desktop/402px checks with made-up cards and intercepted responses; live refusals confirmed for signed-out and non-buyer accounts. No real buyer re-send was made.
 - [ ] Owner publishes so customers see the dashboard confirmation and new buttons.
+
+## Saved cards on tomorrow's massage bookings
+- [x] Confirm both saved cards in Stripe; attach Unique's booking to her existing account and correct booking email, without charging.
+- [x] Show saved card, waiver and intake directly on admin/Front Desk bookings and therapist schedule; staff-controlled account linking with safe phone/name matching.
+- [x] Unique's intake-only text delivered; email recorded sent to corrected address. No message to Janeir, no charge.
+- [x] Four database rule tests pass; real saved cards visible in admin, Front Desk and therapist schedule on desktop/phone; practice-only linking request exercised without live client changes. Code check passed.
+- [ ] Owner publishes the new staff card/status display.

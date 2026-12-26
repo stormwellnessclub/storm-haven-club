@@ -1,3 +1,5 @@
+import { SpaSetupStatus } from "./SpaSetupStatus";
+import { useStaffSpaSetup } from "@/hooks/useStaffSpaSetup";
 import { useState, useMemo } from "react";
 import { spaServiceLabel } from "@/lib/spaZones";
 import {
@@ -103,6 +105,8 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
   const { data: dayAppointments } = useAdminSpaAppointments({
     appointmentDate: new Date(scheduleDate + "T12:00:00"),
   });
+
+  const { data: setupStatuses, isError: setupError } = useStaffSpaSetup((dayAppointments || []).map(a => a.id));
 
   // Bulk-load intake form submission status so we can show a per-appointment badge.
   const appointmentIds = useMemo(
@@ -331,6 +335,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
             <CalendarDays className="h-4 w-4 text-muted-foreground" />
             <Input 
               type="date" 
+              aria-label="Schedule date"
               value={scheduleDate} 
               onChange={e => setScheduleDate(e.target.value)}
               className="w-auto"
@@ -380,7 +385,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
                           return (
                             <div
                               key={apt.id}
-                              className={`flex items-center gap-3 px-4 py-2 text-sm bg-primary/5 ${
+                              className={`flex flex-wrap items-center gap-3 px-4 py-2 text-sm bg-primary/5 ${
                                 (isActionable || needsCharge) ? 'cursor-pointer hover:bg-primary/10 transition-colors' : ''
                               }`}
                               onClick={() => {
@@ -394,6 +399,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
                                 {apt.customer?.type === "non_member" && <span className="ml-1 text-muted-foreground">(Non-Member)</span>}
                               </span>
                               <span className="text-xs">{spaServiceLabel(apt)}</span>
+                              <SpaSetupStatus status={setupStatuses?.[apt.id]} error={setupError} />
                               {intakeStatuses?.[apt.id] && (
                                 <Badge
                                   variant="secondary"
@@ -446,7 +452,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
                         return (
                           <div
                             key={apt.id}
-                            className={`flex items-center gap-3 px-4 py-2 text-sm bg-primary/5 ${
+                            className={`flex flex-wrap items-center gap-3 px-4 py-2 text-sm bg-primary/5 ${
                               (isActionable || needsCharge) ? 'cursor-pointer hover:bg-primary/10 transition-colors' : ''
                             }`}
                             onClick={() => {
@@ -460,6 +466,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
                               {apt.customer?.type === "non_member" && <span className="ml-1 text-muted-foreground">(Non-Member)</span>}
                             </span>
                             <span className="text-xs">{spaServiceLabel(apt)}</span>
+                              <SpaSetupStatus status={setupStatuses?.[apt.id]} error={setupError} />
                             {intakeStatuses?.[apt.id] && (
                               <Badge
                                 variant="secondary"
@@ -512,7 +519,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
                         return (
                           <div
                             key={apt.id}
-                            className={`flex items-center gap-3 px-4 py-2 text-sm bg-amber-500/5 ${
+                            className={`flex flex-wrap items-center gap-3 px-4 py-2 text-sm bg-amber-500/5 ${
                               (isActionable || needsCharge) ? 'cursor-pointer hover:bg-amber-500/10 transition-colors' : ''
                             }`}
                             onClick={() => {
@@ -526,6 +533,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
                               {apt.customer?.type === "non_member" && <span className="ml-1 text-muted-foreground">(Non-Member)</span>}
                             </span>
                             <span className="text-xs">{spaServiceLabel(apt)}</span>
+                              <SpaSetupStatus status={setupStatuses?.[apt.id]} error={setupError} />
                             {intakeStatuses?.[apt.id] && (
                               <Badge
                                 variant="secondary"

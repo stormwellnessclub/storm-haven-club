@@ -33,6 +33,7 @@ const SKIP_EXACT = new Set([
   "/sms-terms",
   "/.lovable/oauth/consent",
   "/card-added",
+  "/add-card",
   "/guest-feedback",
   "/my-bookings",
   "/auth",
