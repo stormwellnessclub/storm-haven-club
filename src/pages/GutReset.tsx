@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Layout } from "@/components/Layout";
 import { SEOHead } from "@/components/SEOHead";
@@ -109,16 +109,16 @@ function ReserveDialog({ open, onOpenChange, session, option }: ReserveDialogPro
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
 
-  // Prefill from profile
-  useMemo(() => {
-    if (profile) {
-      setName(((profile.first_name || "") + " " + (profile.last_name || "")).trim());
-      setEmail(profile.email || user?.email || "");
-      setPhone(profile.phone || "");
-    } else if (user?.email) {
-      setEmail(user.email);
-    }
-  }, [profile, user?.email]);
+  // Prefill from the account, but never a field the visitor has already typed in (even if cleared).
+  const typed = useRef({ name: false, email: false, phone: false });
+  const accountName = `${profile?.first_name || ""} ${profile?.last_name || ""}`.trim();
+  const accountEmail = profile?.email || user?.email || "";
+  const accountPhone = profile?.phone || "";
+  useEffect(() => {
+    if (!typed.current.name) setName(accountName);
+    if (!typed.current.email) setEmail(accountEmail);
+    if (!typed.current.phone) setPhone(accountPhone);
+  }, [accountName, accountEmail, accountPhone]);
 
   const handleCheckout = async () => {
     if (!session || !option) return;
@@ -164,15 +164,15 @@ function ReserveDialog({ open, onOpenChange, session, option }: ReserveDialogPro
         <div className="space-y-4 py-2">
           <div>
             <Label htmlFor="gr-name">Full name</Label>
-            <Input id="gr-name" value={name} onChange={(e) => setName(e.target.value)} />
+            <Input id="gr-name" value={name} onChange={(e) => { typed.current.name = true; setName(e.target.value); }} />
           </div>
           <div>
             <Label htmlFor="gr-email">Email</Label>
-            <Input id="gr-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+            <Input id="gr-email" type="email" value={email} onChange={(e) => { typed.current.email = true; setEmail(e.target.value); }} />
           </div>
           <div>
             <Label htmlFor="gr-phone">Phone (optional)</Label>
-            <Input id="gr-phone" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <Input id="gr-phone" type="tel" value={phone} onChange={(e) => { typed.current.phone = true; setPhone(e.target.value); }} />
           </div>
           <Button className="w-full" size="lg" onClick={handleCheckout} disabled={loading}>
             {loading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

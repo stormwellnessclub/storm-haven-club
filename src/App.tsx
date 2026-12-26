@@ -99,6 +99,7 @@ const KidsCare = lazyPage(() => import("./pages/KidsCare"));
 const Reviews = lazyPage(() => import("./pages/Reviews"));
 const Memberships = lazyPage(() => import("./pages/Memberships"));
 const Apply = lazyPage(() => import("./pages/Apply"));
+const JoinRedirect = lazyPage(() => import("./pages/JoinRedirect"));
 const Auth = lazyPage(() => import("./pages/Auth"));
 const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
 const UpdatePassword = lazyPage(() => import("./pages/UpdatePassword"));
@@ -398,6 +399,8 @@ export const AppRoutes = () => (
       <Route path="/class-passes" element={<HashRedirect to="/schedule" hash="passes" />} />
       <Route path="/memberships" element={<Memberships />} />
       <Route path="/apply" element={<Apply />} />
+      {/* Members shared /join?ref=CODE links; keep them working */}
+      <Route path="/join" element={<JoinRedirect />} />
       <Route path="/auth" element={<Auth />} />
       <Route path="/reset-password" element={<ResetPassword />} />
       <Route path="/update-password" element={<UpdatePassword />} />
