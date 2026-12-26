@@ -1,3 +1,5 @@
+import { SpaSetupStatus } from "@/components/admin/spa/SpaSetupStatus";
+import { useStaffSpaSetup } from "@/hooks/useStaffSpaSetup";
 import { MothersDayArrivalNote } from "@/components/admin/spa/MothersDayArrivalNote";
 import { spaServiceLabel } from "@/lib/spaZones";
 import { SpaPaymentBadge } from "@/components/admin/spa/SpaPaymentBadge";
@@ -97,6 +99,7 @@ export default function Appointments() {
   const { data: appointments, isLoading } = useAdminSpaAppointments({ 
     appointmentDate: selectedDate 
   });
+  const { data: setupStatuses, isError: setupError } = useStaffSpaSetup((appointments || []).map(a => a.id));
   const updateStatus = useUpdateSpaAppointmentStatus();
   const deleteAppointment = useDeleteSpaAppointment();
 
@@ -285,6 +288,7 @@ export default function Appointments() {
           </Badge>
           <SpaPaymentBadge appointment={appointment} />
         </div>
+        <div className="mt-2"><SpaSetupStatus status={setupStatuses?.[appointment.id]} error={setupError} /></div>
         <div className="mt-2"><MothersDayArrivalNote appointment={appointment} /></div>
         {appointment.bookedBy ? (
           <p className="text-xs text-muted-foreground mt-1">
@@ -498,7 +502,7 @@ export default function Appointments() {
         <Card>
           <CardContent className="pt-6">
             <div className="flex items-center justify-between">
-              <Button variant="outline" size="icon" onClick={() => navigateDate("prev")}>
+              <Button aria-label="Previous day" variant="outline" size="icon" onClick={() => navigateDate("prev")}>
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <div className="text-center">
@@ -507,7 +511,7 @@ export default function Appointments() {
                   {stats.total} appointments scheduled
                 </p>
               </div>
-              <Button variant="outline" size="icon" onClick={() => navigateDate("next")}>
+              <Button aria-label="Next day" variant="outline" size="icon" onClick={() => navigateDate("next")}>
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>

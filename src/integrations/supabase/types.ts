@@ -23939,6 +23939,16 @@ export type Database = {
         Returns: string
       }
       sms_phone_is_blocked: { Args: { _phone: string }; Returns: boolean }
+      spa_account_matches: {
+        Args: {
+          p_account_phone: string
+          p_first: string
+          p_last: string
+          p_name: string
+          p_phone: string
+        }
+        Returns: boolean
+      }
       spa_assignment_candidates: {
         Args: {
           p_date: string
@@ -24093,6 +24103,10 @@ export type Database = {
           id: string
         }[]
       }
+      staff_link_spa_appointment_account: {
+        Args: { p_appointment_id: string; p_user_id: string }
+        Returns: undefined
+      }
       staff_record_spa_sms_consent: {
         Args: { _phone: string }
         Returns: boolean
@@ -24143,6 +24157,7 @@ export type Database = {
           therapist_id: string
         }[]
       }
+      staff_spa_booking_setup: { Args: { p_ids: string[] }; Returns: Json }
       staff_spa_guest_waiver: {
         Args: { p_appointment_id: string }
         Returns: {
