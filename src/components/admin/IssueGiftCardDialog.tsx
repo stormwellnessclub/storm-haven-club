@@ -51,7 +51,7 @@ export function IssueGiftCardDialog({ open, onOpenChange, onSuccess }: Props) {
   const [emailHtml, setEmailHtml] = useState<string | null>(null);
   const [emailSubject, setEmailSubject] = useState("");
   const [loadingEmail, setLoadingEmail] = useState(false);
-  const [issued, setIssued] = useState<{ code: string } | null>(null);
+  const [issued, setIssued] = useState<{ code: string; emailSent: boolean; scheduled: boolean } | null>(null);
 
   const scheduledSendAt = (() => {
     if (!scheduleEnabled || !scheduleDate) return undefined;
@@ -122,14 +122,15 @@ export function IssueGiftCardDialog({ open, onOpenChange, onSuccess }: Props) {
       });
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Failed to create gift card");
-      return { code: data.code as string };
+      return { code: data.code as string, emailSent: data.emailSent === true, scheduled: data.scheduled === true };
     },
     onSuccess: (result) => {
       setIssued(result);
-      toast.success(
-        scheduledSendAt
+      const notify = result.scheduled || result.emailSent ? toast.success : toast.warning;
+      notify(
+        result.scheduled
           ? `Gift card ${result.code} scheduled for ${format(scheduledSendAt, "PPP 'at' p")}`
-          : `Gift card ${result.code} sent to ${recipientEmail.trim()}`
+          : result.emailSent ? `Gift card ${result.code} sent to ${recipientEmail.trim()}` : `Card saved, but the email to ${recipientEmail.trim()} didn't send — resend it from Admin → Gift Cards.`
       );
       queryClient.invalidateQueries({ queryKey: ["admin-gift-cards"] });
       onSuccess?.();
@@ -196,8 +197,7 @@ export function IssueGiftCardDialog({ open, onOpenChange, onSuccess }: Props) {
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">
-              {scheduledSendAt ? "Scheduled for delivery to " : "Delivery email sent to "}
-              <strong>{recipientEmail.trim()}</strong>.
+              {issued.scheduled ? <>Scheduled for delivery to <strong>{recipientEmail.trim()}</strong>.</> : issued.emailSent ? <>Delivery email sent to <strong>{recipientEmail.trim()}</strong>.</> : <>Card saved, but the email to <strong>{recipientEmail.trim()}</strong> didn't send — resend it from Admin → Gift Cards.</>}
             </p>
             <DialogFooter>
               <Button onClick={close} className="w-full">Done</Button>

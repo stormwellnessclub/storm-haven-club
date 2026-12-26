@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { SEOHead } from "@/components/SEOHead";
 import { Layout } from "@/components/Layout";
 import { StripeProvider } from "@/components/StripeProvider";
+import { GiftCardDeliveryNotice } from "@/components/gift-cards/GiftCardDeliveryNotice";
 import { GiftCardPreview } from "@/components/gift-cards/GiftCardPreview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -118,10 +119,13 @@ export default function GiftCardStore({ embedded = false }: { embedded?: boolean
     scheduled: boolean;
     scheduledSendAt?: string | null;
     emailSent: boolean;
+    emailFailed: boolean;
     recipientEmail: string;
     tipCents: number;
     serviceLabel: string | null;
   }>(null);
+
+  const [deliveryCheck, setDeliveryCheck] = useState<null | { paymentIntentId: string; clientSecret: string; startedAt: number }>(null);
 
   // Restore a draft after sign-in
   useEffect(() => {
@@ -327,16 +331,7 @@ export default function GiftCardStore({ embedded = false }: { embedded?: boolean
               </p>
               <div className="flex items-start gap-2 rounded-md bg-muted/50 p-3 text-left text-sm">
                 <Mail className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>
-                  {purchased.scheduled
-                    ? `Scheduled — we'll email it to ${purchased.recipientEmail} on ${
-                        purchased.scheduledSendAt ? format(new Date(purchased.scheduledSendAt), "PPP 'at' p") : "the scheduled date"
-                      }.`
-                    : purchased.emailSent
-                    ? `Gift email sent to ${purchased.recipientEmail}.`
-                    : `Your purchase is saved. The gift email to ${purchased.recipientEmail} didn't go through — our team will resend it.`}
-                  {" "}A receipt is on its way to your inbox, and this gift is saved in your account history.
-                </span>
+                <GiftCardDeliveryNotice result={purchased} confirmation={deliveryCheck} recipientEmail={purchased.recipientEmail} scheduledSendAt={purchased.scheduledSendAt} />
               </div>
               <div className="rounded-md border border-dashed p-4">
                 <div className="text-[10px] uppercase tracking-wider text-muted-foreground">Gift code</div>
@@ -668,7 +663,8 @@ export default function GiftCardStore({ embedded = false }: { embedded?: boolean
                     paymentIntentId={paymentIntentId!}
                     totalCents={totalCents}
                     onBack={() => { setClientSecret(null); setPaymentIntentId(null); }}
-                    onComplete={(card, scheduled, emailSent) =>
+                    onComplete={(card, scheduled, emailSent, emailFailed, confirmation) => {
+                      setDeliveryCheck(confirmation);
                       setPurchased({
                         code: card.code,
                         amountCents: card.amount_cents,
@@ -676,11 +672,12 @@ export default function GiftCardStore({ embedded = false }: { embedded?: boolean
                         scheduled,
                         scheduledSendAt: card.scheduled_send_at,
                         emailSent,
+                        emailFailed,
                         recipientEmail: card.recipient_email,
                         tipCents: card.tip_cents ?? 0,
                         serviceLabel: card.service_label ?? null,
-                      })
-                    }
+                      });
+                    }}
                   />
                 </StripeProvider>
               )}
@@ -733,7 +730,7 @@ function GiftCardPayment({
   paymentIntentId: string;
   totalCents: number;
   onBack: () => void;
-  onComplete: (card: any, scheduled: boolean, emailSent: boolean) => void;
+  onComplete: (card: any, scheduled: boolean, emailSent: boolean, emailFailed: boolean, confirmation: { paymentIntentId: string; clientSecret: string; startedAt: number }) => void;
 }) {
   const stripe = useStripe();
   const elements = useElements();
@@ -762,7 +759,7 @@ function GiftCardPayment({
         { value: totalCents / 100, currency: "USD", content_name: "Gift card" },
         paymentIntent.id || paymentIntentId,
       );
-      onComplete(data.card, !!data.scheduled, !!data.emailSent);
+      onComplete(data.card, !!data.scheduled, !!data.emailSent, !!data.emailFailed, { paymentIntentId: paymentIntent.id || paymentIntentId, clientSecret: paymentIntent.client_secret!, startedAt: Date.now() });
     } catch (e: any) {
       toast.error(e.message || "Payment failed");
     } finally {

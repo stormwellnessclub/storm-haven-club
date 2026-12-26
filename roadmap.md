@@ -640,3 +640,8 @@
 ## Required Sex on membership invitation requests
 - [x] Add nullable stored answer, required Female/Male selection, admin/export/owner notification and preserved later submissions.
 - [x] Six tests pass; desktop/phone required field, simulated admin/export and deployed invalid-answer refusals checked without live requests or messages. Build OK.
+
+## Gift-card email confirmation (December 25)
+- [x] Correct read-only confirmation results, bounded delivery checks and pending/sent/scheduled/failed display.
+- [x] Correct staff gift issuance's unconditional sent message; read staff selling/resending, scheduled delivery, Stripe fulfillment and account/admin history plus get_my_gift_cards.
+- [x] 13 tests pass; desktop/402px notices and staff issuance checked with intercepted responses. Gift confirmation, staff creation and scheduled delivery functions deployed. Six recent online gifts are recorded sent; no real purchases, messages or settled records changed.

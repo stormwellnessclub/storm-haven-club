@@ -1,13 +1,10 @@
 // Cron-invoked worker that sends scheduled gift cards when their time arrives.
+import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
 import { requireTrustedCaller } from "../_shared/requireTrustedCaller.ts";
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers":
-    "authorization, x-client-info, apikey, content-type",
-};
+
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -36,7 +33,7 @@ serve(async (req) => {
 
     for (const card of due ?? []) {
       try {
-        const { error: emailErr } = await supabase.functions.invoke("send-email", {
+        const { data: emailData, error: emailErr } = await supabase.functions.invoke("send-email", {
           body: {
             type: "gift_card_delivery",
             to: card.recipient_email,
@@ -55,7 +52,7 @@ serve(async (req) => {
             },
           },
         });
-        if (emailErr) throw emailErr;
+        if (emailErr || emailData?.success !== true || emailData?.skipped) throw emailErr || new Error(emailData?.error || "Gift email was not sent");
 
         await supabase
           .from("gift_cards")

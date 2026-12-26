@@ -43,10 +43,11 @@ const emailData = (r: GiftCardEmailRow) => ({
 });
 
 export async function resendGiftCardEmail(r: GiftCardEmailRow) {
-  const { error } = await supabase.functions.invoke("send-email", {
+  const { data, error } = await supabase.functions.invoke("send-email", {
     body: { type: "gift_card_delivery", to: r.recipient_email, data: emailData(r) },
   });
   if (error) throw error;
+  if (data?.success !== true || data?.skipped) throw new Error(data?.error || "Gift email was not sent");
   await supabase.from("gift_cards").update({ email_sent_at: new Date().toISOString() }).eq("id", r.id);
 }
 
