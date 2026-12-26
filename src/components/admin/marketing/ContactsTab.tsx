@@ -1,4 +1,4 @@
-import { useState, useMemo, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Papa from "papaparse";
 import { supabase } from "@/integrations/supabase/client";
@@ -186,7 +186,7 @@ export function ContactsTab() {
   });
 
   // Reset page when filters change
-  useMemo(() => {
+  useEffect(() => {
     setPage(0);
   }, [segmentFilter, sourceFilter, search]);
 

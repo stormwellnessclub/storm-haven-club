@@ -47,7 +47,7 @@ export default function Referrals() {
   const [referEmail, setReferEmail] = useState("");
 
   const shareUrl = referralCode
-    ? `${window.location.origin}/join?ref=${referralCode}`
+    ? `${window.location.origin}/apply?ref=${referralCode}`
     : "";
 
   const handleCopyCode = () => {

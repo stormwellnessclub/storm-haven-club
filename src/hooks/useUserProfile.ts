@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { useMembershipAgreement } from "./useMembershipAgreement";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -344,14 +345,20 @@ export function useUserProfile() {
     },
   });
 
+  // Keep the same object until the data changes. Forms reset or prefill when `profile`
+  // changes, so a new object per render wiped members' typing and crashed Gut Reset.
+  const savedProfile = profileQuery.data;
+  const agreement = membershipAgreement.data;
+  const profile = useMemo(() => savedProfile && agreement?.member_id ? {
+    ...savedProfile,
+    membership_agreement_signed: agreement.onboarding_complete === true,
+    membership_agreement_signed_at: agreement.signed
+      ? agreement.history.find(a => a.version_id === agreement.current.id)?.signed_at || null
+      : savedProfile.membership_agreement_signed_at,
+  } : savedProfile, [savedProfile, agreement]);
+
   return {
-    profile: profileQuery.data && membershipAgreement.data?.member_id ? {
-      ...profileQuery.data,
-      membership_agreement_signed: membershipAgreement.data.onboarding_complete === true,
-      membership_agreement_signed_at: membershipAgreement.data.signed
-        ? membershipAgreement.data.history.find(a => a.version_id === membershipAgreement.data.current.id)?.signed_at || null
-        : profileQuery.data.membership_agreement_signed_at,
-    } : profileQuery.data,
+    profile,
     isLoading: profileQuery.isLoading,
     error: profileQuery.error,
     updateProfile: updateProfileMutation.mutate,

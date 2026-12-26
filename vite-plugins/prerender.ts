@@ -27,6 +27,7 @@ const SKIP_EXACT = new Set([
   "/robots.txt",
   "/mockup/milestones",
   "/black-friday",
+  "/join",
   "/gift-cards",
   "/class-passes",
   "/sms-terms",
