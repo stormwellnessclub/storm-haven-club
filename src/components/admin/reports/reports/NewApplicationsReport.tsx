@@ -1,5 +1,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
+import { fetchAllByIds } from '@/lib/fetchAllRows';
+import { LoadError } from '@/components/admin/LoadError';
 import { supabase } from "@/integrations/supabase/client";
 import { format, parseISO, eachDayOfInterval, addDays, differenceInDays } from "date-fns";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
@@ -28,7 +30,7 @@ const STATUS_COLORS: Record<string, string> = {
 export function NewApplicationsReport({ dateRange, filters }: Props) {
   const [memberGoal, setMemberGoal] = useState(500);
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ['report-new-applications', dateRange, filters],
     queryFn: async () => {
       const { data: applications, error } = await supabase
@@ -55,7 +57,18 @@ export function NewApplicationsReport({ dateRange, filters }: Props) {
       // Conversion funnel
       const totalApps = filtered.length;
       const approved = filtered.filter(a => ['approved', 'active', 'pending_activation'].includes(a.status)).length;
-      const activated = filtered.filter(a => a.status === 'active').length;
+      // An application stays "approved" after the person joins, so activation is read from
+      // the member record made from it (same application or same account, never an email match).
+      const appIds = filtered.map(a => a.id);
+      const userIds = filtered.map(a => a.user_id).filter(Boolean) as string[];
+      const activatedMembers = (await fetchAllByIds(appIds, (chunk, from, to) =>
+        supabase.from('members').select('user_id, agreement_source_application_id').in('agreement_source_application_id', chunk).not('activated_at', 'is', null).order('id').range(from, to)))
+        .concat(await fetchAllByIds(userIds, (chunk, from, to) =>
+          supabase.from('members').select('user_id, agreement_source_application_id').in('user_id', chunk).not('activated_at', 'is', null).order('id').range(from, to)));
+      const activatedApps = new Set(activatedMembers.map((m: any) => m.agreement_source_application_id).filter(Boolean));
+      const activatedUsers = new Set(activatedMembers.map((m: any) => m.user_id).filter(Boolean));
+      const isActivated = (a: { id: string; user_id: string | null }) => activatedApps.has(a.id) || (!!a.user_id && activatedUsers.has(a.user_id));
+      const activated = filtered.filter(isActivated).length;
       const conversionRate = totalApps > 0 ? (activated / totalApps) * 100 : 0;
 
       // Group by date for daily apps
@@ -88,10 +101,12 @@ export function NewApplicationsReport({ dateRange, filters }: Props) {
       });
 
       // Get current total active members for goal projection
-      const { count: currentMembers } = await supabase
+      const { count: currentMembers, error: countError } = await supabase
         .from('members')
         .select('id', { count: 'exact', head: true })
-        .eq('status', 'active');
+        .eq('status', 'active')
+        .is('records_cancelled_at', null);
+      if (countError) throw countError;
 
       // Calculate application rate (apps per day) and conversion rate for projection
       const periodDays = Math.max(differenceInDays(dateRange.end, dateRange.start), 1);
@@ -99,7 +114,7 @@ export function NewApplicationsReport({ dateRange, filters }: Props) {
       const dailyConversions = (appsPerDay * conversionRate) / 100;
 
       return {
-        applications: filtered,
+        applications: filtered.map(a => ({ ...a, activated: isActivated(a) })),
         chartData,
         total: totalApps,
         approved,
@@ -115,6 +130,7 @@ export function NewApplicationsReport({ dateRange, filters }: Props) {
   if (isLoading) {
     return <Skeleton className="h-96 w-full" />;
   }
+  if (isError) return <LoadError what="applications" onRetry={() => refetch()} />;
 
   // Goal projection calculation
   const membersNeeded = Math.max(memberGoal - (data?.currentMembers || 0), 0);
@@ -154,7 +170,7 @@ export function NewApplicationsReport({ dateRange, filters }: Props) {
             <div className="flex items-center gap-3">
               <TrendingUp className="h-8 w-8 text-blue-500" />
               <div>
-                <p className="text-sm text-muted-foreground">Activated</p>
+                <p className="text-sm text-muted-foreground">Became members</p>
                 <p className="text-2xl font-bold">{data?.activated || 0}</p>
               </div>
             </div>
@@ -270,6 +286,7 @@ export function NewApplicationsReport({ dateRange, filters }: Props) {
                 >
                   {app.status?.replace(/_/g, ' ')}
                 </Badge>
+                {app.activated && <Badge variant="secondary" className="ml-2">Member</Badge>}
               </TableCell>
               <TableCell>{format(parseISO(app.created_at), 'MMM d, yyyy')}</TableCell>
             </TableRow>

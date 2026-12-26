@@ -23,7 +23,9 @@ export function TierDistributionReport({ dateRange, filters }: Props) {
     queryFn: async () => {
       const { data: members, error } = await supabase
         .from('members')
-        .select('membership_type, status, is_founding_member, gender');
+        .select('membership_type, status, is_founding_member, gender, records_cancelled_at')
+        .is('records_cancelled_at', null)
+        .in('status', ['active', 'past_due', 'frozen']);
 
       if (error) throw error;
 
@@ -52,7 +54,7 @@ export function TierDistributionReport({ dateRange, filters }: Props) {
         .filter(([tier]) => tier !== 'other' && tier !== 'unknown')
         .map(([tier, data]) => ({
           name: tier.charAt(0).toUpperCase() + tier.slice(1),
-          'Total Members': data.count,
+          'Current Members': data.count,
           'Active Members': data.active,
           fill: TIER_COLORS[tier],
         }));
@@ -82,20 +84,26 @@ export function TierDistributionReport({ dateRange, filters }: Props) {
             <YAxis dataKey="name" type="category" width={100} />
             <Tooltip />
             <Legend />
-            <Bar dataKey="Total Members" fill="hsl(var(--muted-foreground))" radius={[0, 4, 4, 0]} />
+            <Bar dataKey="Current Members" fill="hsl(var(--muted-foreground))" radius={[0, 4, 4, 0]} />
             <Bar dataKey="Active Members" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </div>
+
+      <p className="text-sm text-muted-foreground">
+        Current members are active, past due or frozen, leaving out anyone on the Cancelled Members list.
+        The price column is the full list price for active members, not what was collected: discounts,
+        founding rates and yearly plans are not taken into account. Revenue reports show money received.
+      </p>
 
       {/* Table */}
       <Table>
         <TableHeader>
           <TableRow>
             <TableHead>Tier</TableHead>
-            <TableHead className="text-right">Total Members</TableHead>
+            <TableHead className="text-right">Current members</TableHead>
             <TableHead className="text-right">Active Members</TableHead>
-            <TableHead className="text-right">Monthly Revenue</TableHead>
+            <TableHead className="text-right">List price per month</TableHead>
             <TableHead className="text-right">% of Total</TableHead>
           </TableRow>
         </TableHeader>

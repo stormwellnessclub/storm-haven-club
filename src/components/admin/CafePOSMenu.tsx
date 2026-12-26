@@ -35,6 +35,8 @@ export interface POSCartItem {
   basePrice: number;
   quantity: number;
   categoryName: string;
+  /** Shop goods rung up on the café register. */
+  kind?: "cafe" | "merch";
   proteinFlavor?: string;
   addons: { name: string; price: number }[];
 }

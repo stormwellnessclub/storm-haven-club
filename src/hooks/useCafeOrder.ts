@@ -9,6 +9,8 @@ export interface CafeOrderItem {
   price: number;
   quantity: number;
   category: string;
+  /** cafe, merch or spa for goods; absent on tax, fee and credit lines. */
+  kind?: string;
 }
 
 export interface CafeOrder {

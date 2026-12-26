@@ -20,7 +20,27 @@ import {
   YAxis,
   Legend,
 } from "recharts";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { useMemberGrowth, type MemberGrowthRow } from "@/hooks/useMemberGrowth";
+
+const OPENING = "2026-02-01";
+
+/** Members today: active and not on the Cancelled Members list. */
+function useActiveMemberCount() {
+  return useQuery({
+    queryKey: ["growth-active-member-count"],
+    queryFn: async () => {
+      const { count, error } = await supabase
+        .from("members")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "active")
+        .is("records_cancelled_at", null);
+      if (error) throw error;
+      return count ?? 0;
+    },
+  });
+}
 
 const monthLabel = (iso: string) => format(parseISO(`${iso.slice(0, 10)}`), "MMM yyyy");
 
@@ -62,9 +82,14 @@ export default function MemberGrowthReport() {
   );
 
 
+  const activeNow = useActiveMemberCount();
+
+  // Headline figures count people who joined since opening; the pre-opening list is shown on its own.
+  const preOpening = useMemo(() => rows.find((r) => r.month < OPENING) ?? null, [rows]);
   const totals = useMemo(() => {
+    const sinceOpening = rows.filter((r) => r.month >= OPENING);
     const sum = (key: keyof MemberGrowthRow) =>
-      rows.reduce((acc, r) => acc + (r[key] as number), 0);
+      sinceOpening.reduce((acc, r) => acc + (r[key] as number), 0);
     return {
       newMembers: sum("new_members"),
       stillActive: sum("still_active"),
@@ -78,12 +103,12 @@ export default function MemberGrowthReport() {
   const ytd = useMemo(() => {
     const year = new Date().getFullYear();
     return rows
-      .filter((r) => parseISO(r.month).getFullYear() === year)
+      .filter((r) => r.month >= OPENING && parseISO(r.month).getFullYear() === year)
       .reduce((acc, r) => acc + r.new_members, 0);
   }, [rows]);
 
   const trailing12 = useMemo(
-    () => rows.slice(-12).reduce((acc, r) => acc + r.new_members, 0),
+    () => rows.filter((r) => r.month >= OPENING).slice(-12).reduce((acc, r) => acc + r.new_members, 0),
     [rows]
   );
 
@@ -160,10 +185,14 @@ export default function MemberGrowthReport() {
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
-            { label: "New members (range)", value: totals.newMembers },
-            { label: "Year to date", value: ytd },
-            { label: "Last 12 months", value: trailing12 },
-            { label: "Still active", value: totals.stillActive },
+            {
+              label: "Active members today",
+              value: activeNow.isError ? "Couldn't load" : activeNow.data ?? "…",
+              note: "All members, not affected by the dates chosen",
+            },
+            { label: "Joined since opening (in range)", value: totals.newMembers, note: "People who joined, not a member count" },
+            { label: "Of those, still active", value: totals.stillActive, note: `${totals.cancelled} have since cancelled` },
+            { label: "Joined this year", value: ytd, note: `Last 12 months: ${trailing12}` },
           ].map((s) => (
             <Card key={s.label}>
               <CardHeader className="pb-2">
@@ -171,6 +200,7 @@ export default function MemberGrowthReport() {
               </CardHeader>
               <CardContent>
                 <div className="text-3xl font-semibold">{s.value}</div>
+                <p className="text-xs text-muted-foreground mt-1">{s.note}</p>
               </CardContent>
             </Card>
           ))}
@@ -257,7 +287,7 @@ export default function MemberGrowthReport() {
               {rows.length > 0 && (
                 <TableBody>
                   <TableRow className="font-semibold">
-                    <TableCell>Total</TableCell>
+                    <TableCell>Total since opening</TableCell>
                     <TableCell className="text-right">{totals.newMembers}</TableCell>
                     <TableCell className="text-right">{totals.stillActive}</TableCell>
                     <TableCell className="text-right">{totals.frozen}</TableCell>
@@ -275,8 +305,10 @@ export default function MemberGrowthReport() {
           <Info className="h-4 w-4" />
           <AlertDescription>
             Members count in the month they were activated. The "Pre-opening list" line is the
-            pre-sale group entered before the club opened in February 2026 — those {totals.legacy}
-            records have no activation date, so their payment column may look incomplete. People
+            pre-sale group entered before the club opened in February 2026
+            {preOpening ? ` (${preOpening.new_members} records, ${preOpening.still_active} still active, ${preOpening.cancelled} cancelled)` : ""}.
+            It is shown in the table but left out of the figures at the top. Those records have no
+            activation date, so their payment column may look incomplete. People
             still waiting to be activated are not counted. All dates use Michigan time.
           </AlertDescription>
         </Alert>

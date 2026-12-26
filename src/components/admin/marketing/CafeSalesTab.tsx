@@ -5,6 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchCafeMoney } from "@/lib/cafeSales";
+import { clubMonthStartDateStr, clubTodayDateStr } from "@/lib/clubTime";
 import { toast } from "sonner";
 import {
   Coffee,
@@ -27,7 +29,7 @@ import { GrantCafeVoucherDialog } from "./GrantCafeVoucherDialog";
 interface OrderRow {
   id: string;
   user_id: string | null;
-  total_amount: number; // cents
+  total_amount: number; // dollars
   created_at: string;
   status: string;
 }
@@ -49,6 +51,8 @@ export function CafeSalesTab() {
   const [editingTarget, setEditingTarget] = useState(false);
   const [draftTarget, setDraftTarget] = useState("8000");
   const [orders, setOrders] = useState<OrderRow[]>([]);
+  /** Café sales this month from the revenue ledger, in cents; null if it could not be read. */
+  const [mtdLedgerCents, setMtdLedgerCents] = useState<number | null>(null);
   const [members, setMembers] = useState<MemberLite[]>([]);
   const [composeEmailOpen, setComposeEmailOpen] = useState(false);
   const [composeSmsOpen, setComposeSmsOpen] = useState(false);
@@ -59,6 +63,11 @@ export function CafeSalesTab() {
   const fetchAll = async () => {
     setLoading(true);
     try {
+      const today = new Date(`${clubTodayDateStr()}T12:00:00`);
+      const monthStartDay = new Date(`${clubMonthStartDateStr()}T12:00:00`);
+      fetchCafeMoney(monthStartDay, today)
+        .then((m) => setMtdLedgerCents(Math.round(m.totals.net * 100)))
+        .catch((e) => { console.error(e); setMtdLedgerCents(null); });
       const [settingRes, ordersRes, membersRes] = await Promise.all([
         supabase
           .from("cafe_marketing_settings" as any)
@@ -106,7 +115,8 @@ export function CafeSalesTab() {
     const completed = orders.filter((o) => o.status === "completed");
 
     const mtd = completed.filter((o) => new Date(o.created_at) >= monthStart);
-    const mtdRevenue = mtd.reduce((s, o) => s + (o.total_amount || 0), 0);
+    // Money from the revenue ledger (café items, after refunds, before tax and card fees).
+    const mtdRevenue = mtdLedgerCents ?? 0;
 
     const buyersAll = new Set(completed.map((o) => o.user_id).filter(Boolean) as string[]);
     const buyers30 = new Set(
@@ -147,7 +157,7 @@ export function CafeSalesTab() {
       avgTicket,
       repeatRate,
     };
-  }, [orders, members, targetCents]);
+  }, [orders, members, targetCents, mtdLedgerCents]);
 
   const lapsedBuyers = useMemo(() => {
     const memberById = new Map(members.map((m) => [m.user_id, m]));

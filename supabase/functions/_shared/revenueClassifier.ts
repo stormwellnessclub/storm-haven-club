@@ -136,6 +136,53 @@ export function areaFromPosLine(chargeType: string | null | undefined, label: st
   return areaFromType(chargeType) ?? byLabel ?? "other";
 }
 
+// ── Product catalogue (items whose wording says nothing about the area) ─────
+
+/** A café menu item or shop product name and the area its sales belong to. */
+export interface CatalogEntry {
+  name: string;
+  area: RevenueArea;
+}
+
+const SHOP_CATEGORY_RE = /\b(retail|shop|merch|apparel|accessor\w*|gear|socks?|supplements?|vitamins?)\b/i;
+
+/** The area of a café menu category: shop goods and spa services sold from the café menu keep their own area. */
+export function areaForMenuCategory(category: string | null | undefined): RevenueArea {
+  if (SHOP_CATEGORY_RE.test(category || "")) return "shop";
+  return classifyText(category) === "spa" ? "spa" : "cafe";
+}
+
+const norm = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+
+/** The area of the longest catalogue name found as whole words in `text`. */
+export function areaFromCatalog(text: string | null | undefined, catalog: CatalogEntry[]): RevenueArea | null {
+  const t = ` ${norm(text || "")} `;
+  let best: CatalogEntry | null = null;
+  for (const entry of catalog) {
+    const name = norm(entry.name);
+    if (name.length < 4 || !t.includes(` ${name} `)) continue;
+    if (!best || name.length > norm(best.name).length) best = entry;
+  }
+  return best?.area ?? null;
+}
+
+/** Card sales from the two café registers ("Cafe POS - …", "Front Desk POS - …"). */
+export function isCafeRegisterSale(description: string | null | undefined): boolean {
+  return /^\s*(\[[^\]]+\]\s*)?(cafe|caf\u00e9|front desk) pos\b/i.test(description || "");
+}
+
+/**
+ * Area for a sale line or description that carries no type: its wording, then the
+ * product catalogue, then café for anything rung up on a café register.
+ */
+export function areaFromWording(
+  text: string | null | undefined,
+  catalog: CatalogEntry[],
+  fromCafeRegister: boolean,
+): RevenueArea | null {
+  return classifyText(text) ?? areaFromCatalog(text, catalog) ?? (fromCafeRegister ? "cafe" : null);
+}
+
 // ── Description parsing (historical charges without line items) ──────────────
 
 const NOTE_RE = /\s*\((?:incl\.[^)]*|includes[^)]*)\)\s*/gi;

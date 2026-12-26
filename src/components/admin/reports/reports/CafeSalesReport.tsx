@@ -5,14 +5,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { DollarSign, ShoppingCart, TrendingUp, Receipt, Coffee } from "lucide-react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, PieChart, Pie, Cell } from "recharts";
-import { fetchCafeSales, CAFE_TAX_RATE } from "@/lib/cafeSales";
+import { fetchCafeMoney, fetchCafeTickets } from "@/lib/cafeSales";
+import { LoadError } from "@/components/admin/LoadError";
+import { clubDateStr } from "@/lib/clubTime";
+import { money as dollars } from "@/lib/revenueLedger";
 
 interface CafeSalesReportProps {
   dateRange: { start: Date; end: Date };
   filters: Record<string, string | boolean>;
 }
 
-const TAX_RATE = CAFE_TAX_RATE;
 const PIE_COLORS = [
   "hsl(var(--primary))",
   "hsl(var(--chart-2))",
@@ -25,12 +27,14 @@ const PIE_COLORS = [
 ];
 
 export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
-  const { data: orders, isLoading } = useQuery({
-    queryKey: ["cafe-sales-unified", dateRange.start.toISOString(), dateRange.end.toISOString()],
-    queryFn: () => fetchCafeSales(dateRange.start, dateRange.end),
-  });
+  const key = [dateRange.start.toISOString(), dateRange.end.toISOString()];
+  const tickets = useQuery({ queryKey: ["cafe-tickets", ...key], queryFn: () => fetchCafeTickets(dateRange.start, dateRange.end) });
+  const money = useQuery({ queryKey: ["cafe-money", ...key], queryFn: () => fetchCafeMoney(dateRange.start, dateRange.end) });
 
-  if (isLoading) {
+  if (tickets.isError || money.isError) {
+    return <LoadError what="café sales" onRetry={() => { tickets.refetch(); money.refetch(); }} />;
+  }
+  if (tickets.isLoading || money.isLoading || !tickets.data || !money.data) {
     return (
       <div className="space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -42,9 +46,10 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
     );
   }
 
-  const sales = orders || [];
+  const sales = tickets.data.sales;
+  const totals = money.data.totals;
 
-  if (sales.length === 0) {
+  if (sales.length === 0 && totals.entries === 0) {
     return (
       <div className="text-center py-12 text-muted-foreground">
         <Coffee className="h-12 w-12 mx-auto mb-4 opacity-50" />
@@ -53,21 +58,23 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
     );
   }
 
-  // Summary stats
-  const totalRevenue = sales.reduce((sum, o) => sum + o.total_amount, 0);
+  // Money: café sales after refunds, before tax and card fees (revenue ledger)
+  const totalRevenue = totals.net;
   const totalOrders = sales.length;
-  const avgOrderValue = totalRevenue / totalOrders;
-  // Totals are tax-inclusive — back out the 6% MI tax
-  const totalTax = totalRevenue - totalRevenue / (1 + TAX_RATE);
+  const avgOrderValue = totalOrders > 0 ? totalRevenue / totalOrders : 0;
+  const itemValueTotal = sales.reduce((sum, o) => sum + o.total_amount, 0);
 
-  // Daily aggregation
+  // Daily money from the ledger, order counts from tickets
   const dailyMap = new Map<string, { revenue: number; orders: number }>();
-  const days = eachDayOfInterval({ start: dateRange.start, end: dateRange.end });
-  days.forEach((d) => dailyMap.set(format(d, "yyyy-MM-dd"), { revenue: 0, orders: 0 }));
+  eachDayOfInterval({ start: dateRange.start, end: dateRange.end }).forEach((d) => dailyMap.set(format(d, "yyyy-MM-dd"), { revenue: 0, orders: 0 }));
+  money.data.rows.forEach((r) => {
+    const entry = dailyMap.get(r.business_date) || { revenue: 0, orders: 0 };
+    entry.revenue += r.net_cents / 100;
+    dailyMap.set(r.business_date, entry);
+  });
   sales.forEach((o) => {
-    const day = format(parseISO(o.created_at), "yyyy-MM-dd");
+    const day = clubDateStr(o.created_at);
     const entry = dailyMap.get(day) || { revenue: 0, orders: 0 };
-    entry.revenue += o.total_amount;
     entry.orders += 1;
     dailyMap.set(day, entry);
   });
@@ -75,26 +82,21 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, val]) => ({ date: format(parseISO(date), "MMM d"), revenue: val.revenue, orders: val.orders }));
 
-  // Item aggregation (revenue split across units in the order)
+  // What sold, at register price before tax
   const itemMap = new Map<string, { qty: number; revenue: number; category: string }>();
   sales.forEach((o) => {
-    const unitCount = o.items.reduce((s, it) => s + (it.quantity || 1), 0) || 1;
-    const perUnitRevenue = o.total_amount / unitCount;
     o.items.forEach((item) => {
-      const qty = item.quantity || 1;
       const entry = itemMap.get(item.name) || { qty: 0, revenue: 0, category: item.category };
-      entry.qty += qty;
-      entry.revenue += perUnitRevenue * qty;
+      entry.qty += item.quantity;
+      entry.revenue += (Number(item.unitPrice) || 0) * item.quantity;
       itemMap.set(item.name, entry);
     });
   });
-
   const topItems = Array.from(itemMap.entries())
-    .map(([name, val]) => ({ name, ...val, pct: totalRevenue > 0 ? (val.revenue / totalRevenue) * 100 : 0 }))
-    .sort((a, b) => b.revenue - a.revenue)
+    .map(([name, val]) => ({ name, ...val, pct: itemValueTotal > 0 ? (val.revenue / itemValueTotal) * 100 : 0 }))
+    .sort((a, b) => b.qty - a.qty || b.revenue - a.revenue)
     .slice(0, 20);
 
-  // Category aggregation
   const catMap = new Map<string, { qty: number; revenue: number }>();
   itemMap.forEach((val) => {
     const entry = catMap.get(val.category) || { qty: 0, revenue: 0 };
@@ -106,7 +108,6 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
     .map(([name, val]) => ({ name, ...val }))
     .sort((a, b) => b.revenue - a.revenue);
 
-  // Payment method
   const payMap = new Map<string, { count: number; revenue: number }>();
   sales.forEach((o) => {
     const method = o.payment_method || "Unknown";
@@ -123,16 +124,23 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
     <div className="space-y-6">
       {/* Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <SummaryCard icon={DollarSign} label="Total Revenue" value={`$${totalRevenue.toFixed(2)}`} />
-        <SummaryCard icon={ShoppingCart} label="Total Orders" value={totalOrders.toString()} />
-        <SummaryCard icon={TrendingUp} label="Avg Order Value" value={`$${avgOrderValue.toFixed(2)}`} />
-        <SummaryCard icon={Receipt} label="Tax Collected (6%)" value={`$${totalTax.toFixed(2)}`} />
+        <SummaryCard icon={DollarSign} label="Café sales" value={dollars(totalRevenue)} />
+        <SummaryCard icon={ShoppingCart} label="Orders" value={totalOrders.toString()} />
+        <SummaryCard icon={TrendingUp} label="Average order" value={dollars(avgOrderValue)} />
+        <SummaryCard icon={Receipt} label="Sales tax collected" value={dollars(totals.tax)} />
       </div>
+      <p className="text-sm text-muted-foreground">
+        Café sales are after refunds and before sales tax and card fees ({dollars(totals.fee)} in card fees this period).
+        Shop goods are not included.
+        {totals.estimated > 0 && ` ${totals.estimated} older sale(s) have an estimated split.`}
+        {tickets.data.pending > 0 && ` ${tickets.data.pending} order(s) still marked pending are not counted below.`}
+        {" "}Item figures are at register price before tax.
+      </p>
 
       {/* Daily Sales Trend */}
       {dailyData.length > 1 && (
         <Card>
-          <CardHeader><CardTitle className="text-base">Daily Sales Trend</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Café sales by day</CardTitle></CardHeader>
           <CardContent>
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
@@ -140,7 +148,7 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
                   <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
                   <XAxis dataKey="date" className="text-xs fill-muted-foreground" tick={{ fontSize: 11 }} />
                   <YAxis className="text-xs fill-muted-foreground" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${v}`} />
-                  <Tooltip formatter={(v: number) => [`$${v.toFixed(2)}`, "Revenue"]} />
+                  <Tooltip formatter={(v: number) => [dollars(v), "Café sales"]} />
                   <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
@@ -152,7 +160,7 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Top Selling Items */}
         <Card>
-          <CardHeader><CardTitle className="text-base">Top Selling Items</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="text-base">Top selling items</CardTitle></CardHeader>
           <CardContent>
             <Table>
               <TableHeader>
@@ -160,7 +168,7 @@ export function CafeSalesReport({ dateRange }: CafeSalesReportProps) {
                   <TableHead>#</TableHead>
                   <TableHead>Item</TableHead>
                   <TableHead className="text-right">Qty</TableHead>
-                  <TableHead className="text-right">Revenue</TableHead>
+                  <TableHead className="text-right">At register price</TableHead>
                   <TableHead className="text-right">%</TableHead>
                 </TableRow>
               </TableHeader>

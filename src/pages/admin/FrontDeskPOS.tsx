@@ -10,6 +10,7 @@ import { useAdminCafeOrders, useUpdateCafeOrderStatus, useSetCafeReadyTime } fro
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useCreateCafeOrder, CafeOrderItem } from "@/hooks/useCafeOrder";
+import { posChargeType, posPaymentType } from "@/lib/posChargeType";
 import { format } from "date-fns";
 import { CafePOSMenu, type POSCartItem } from "@/components/admin/CafePOSMenu";
 import { CafePOSCart } from "@/components/admin/CafePOSCart";
@@ -112,7 +113,11 @@ export default function FrontDeskPOS() {
         name: item.addons.length ? `${item.name} + ${item.addons.map((a) => a.name).join(", ")}` : item.name,
         quantity: item.quantity,
         unit_price: item.basePrice + item.addons.reduce((s, a) => s + a.price, 0),
+        // The revenue ledger places each line by its type; the name alone often says nothing.
+        chargeType: posChargeType(item),
+        taxable: true,
       }));
+      let paymentIntentId: string | undefined;
 
       // If paying by card and customer has card on file, charge via Stripe first
       if (isCardCharge) {
@@ -129,6 +134,7 @@ export default function FrontDeskPOS() {
             taxAmount: Math.round(tax * 100),
             note: note || undefined,
             lineItems: receiptLineItems,
+            payment_type: posPaymentType(receiptLineItems.map((l) => l.chargeType)),
             recipientEmail: selectedCustomer.email || undefined,
             recipientName: selectedCustomer.name || undefined,
           },
@@ -148,6 +154,7 @@ export default function FrontDeskPOS() {
           return;
         }
 
+        paymentIntentId = chargeResult?.paymentIntentId;
         toast.success("Card charged successfully");
       }
 
@@ -158,6 +165,7 @@ export default function FrontDeskPOS() {
         price: item.basePrice + item.addons.reduce((s, a) => s + a.price, 0),
         quantity: item.quantity,
         category: item.categoryName,
+        kind: posChargeType(item),
       }));
 
       orderItems.push({
@@ -183,6 +191,7 @@ export default function FrontDeskPOS() {
       await createOrder.mutateAsync({
         orderItems,
         paymentMethod: orderPaymentMethod,
+        paymentIntentId,
         overrideMemberId: selectedCustomer?.memberId ?? null,
         overrideUserId: selectedCustomer?.userId ?? null,
         note: note || null,

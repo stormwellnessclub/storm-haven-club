@@ -19,7 +19,11 @@
 
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import {
+  areaForMenuCategory,
   areaFromPosLine,
+  areaFromWording,
+  type CatalogEntry,
+  isCafeRegisterSale,
   areaFromType,
   buildLedgerLines,
   classifyText,
@@ -155,10 +159,41 @@ function cafeOrderTaxAndFee(order: Row | undefined): { tax: number; fee: number 
   return { tax, fee };
 }
 
-function linesFromCart(items: Row[]): SaleLine[] {
+// Café menu and shop product names, loaded once per run (see loadProductCatalog).
+let productCatalog: CatalogEntry[] = [];
+
+/** Load café menu and shop product names so untyped register lines can be placed by name. */
+export async function loadProductCatalog(supabase: Db): Promise<number> {
+  const [menu, categories, merch] = await Promise.all([
+    supabase.from("cafe_menu_items").select("item_name, brand_name, category_id"),
+    supabase.from("cafe_menu_categories").select("id, name"),
+    supabase.from("merch_products").select("name"),
+  ]);
+  for (const res of [menu, categories, merch]) if (res.error) throw new Error(`product catalogue: ${res.error.message}`);
+  const categoryName = new Map(((categories.data ?? []) as Row[]).map((c) => [c.id, c.name]));
+  const entries: CatalogEntry[] = [];
+  for (const item of (menu.data ?? []) as Row[]) {
+    const area = areaForMenuCategory(categoryName.get(item.category_id));
+    for (const name of [item.item_name, item.brand_name, [item.brand_name, item.item_name].filter(Boolean).join(" ")]) {
+      if (name) entries.push({ name: String(name), area });
+    }
+  }
+  for (const p of (merch.data ?? []) as Row[]) if (p.name) entries.push({ name: String(p.name), area: "shop" });
+  productCatalog = entries;
+  return entries.length;
+}
+
+function lineArea(it: Row, fromCafeRegister: boolean): RevenueArea {
+  if (it.area) return it.area as RevenueArea;
+  const chargeType = it.chargeType ?? it.charge_type;
+  if (chargeType && chargeType !== "other") return areaFromPosLine(chargeType, it.name);
+  return areaFromWording(it.name, productCatalog, fromCafeRegister) ?? "other";
+}
+
+function linesFromCart(items: Row[], fromCafeRegister = false): SaleLine[] {
   return items
     .map((it) => {
-      const area = (it.area as RevenueArea) || areaFromPosLine(it.chargeType ?? it.charge_type, it.name);
+      const area = lineArea(it, fromCafeRegister);
       return {
         area,
         amount_cents: centsFromDollars((Number(it.unit_price) || 0) * (Number(it.quantity) || 1)),
@@ -171,7 +206,10 @@ function linesFromCart(items: Row[]): SaleLine[] {
 
 /** Lines from a description; mixed carts are an estimated split. */
 function linesFromDescription(desc: string): { lines: SaleLine[]; estimated: boolean } | null {
-  const segs = parseDescriptionSegments(desc).filter((s) => s.area !== "other");
+  const register = isCafeRegisterSale(desc);
+  const segs = parseDescriptionSegments(desc)
+    .map((s) => (s.area === "other" ? { ...s, area: areaFromWording(s.label, productCatalog, register) ?? "other" } : s))
+    .filter((s) => s.area !== "other");
   if (segs.length === 0) return null;
   const byArea = new Map<RevenueArea, number>();
   for (const s of segs) byArea.set(s.area, (byArea.get(s.area) ?? 0) + s.weight);
@@ -279,7 +317,7 @@ async function classifyCharge(opts: {
 
   // 2. Register carts with recorded line items: exact split
   if (!lines && Array.isArray(mc?.metadata?.line_items) && mc.metadata.line_items.length > 0) {
-    const cart = linesFromCart(mc.metadata.line_items);
+    const cart = linesFromCart(mc.metadata.line_items, isCafeRegisterSale(description));
     if (cart.length > 0) lines = cart;
   }
 
@@ -299,7 +337,7 @@ async function classifyCharge(opts: {
   if (!lines) {
     const area: RevenueArea =
       (md.event_invoice_id ? "events" : null) ??
-      typeArea ?? categoryArea ?? hint.area ?? classifyText(description) ?? "other";
+      typeArea ?? categoryArea ?? hint.area ?? areaFromWording(description, productCatalog, isCafeRegisterSale(description)) ?? "other";
     if (area === "cafe" && hint.cafeOrder && !taxCents) {
       const t = cafeOrderTaxAndFee(hint.cafeOrder);
       taxCents = t.tax;
@@ -487,6 +525,7 @@ export async function processStripePage(supabase: Db, stripe: Stripe, txns: Row[
 }
 
 export async function syncStripe(supabase: Db, stripe: Stripe, startUnix: number, deadline: number) {
+  await loadProductCatalog(supabase);
   const now = Math.floor(Date.now() / 1000);
   const invoiceCache = new Map<string, Row>();
   let cursor = startUnix;
@@ -566,6 +605,7 @@ function offlineRows(opts: {
 }
 
 export async function syncOffline(supabase: Db, fromIso: string) {
+  await loadProductCatalog(supabase);
   const rows: Row[] = [];
   const counts: Record<string, number> = {};
   const add = (key: string, r: Row[]) => {
@@ -586,9 +626,10 @@ export async function syncOffline(supabase: Db, fromIso: string) {
   for (const mc of manual) {
     const tender = parseOfflineTender(mc.description);
     if (!tender) continue;
-    const cart = Array.isArray(mc.metadata?.line_items) ? linesFromCart(mc.metadata.line_items) : [];
+    const cart = Array.isArray(mc.metadata?.line_items) ? linesFromCart(mc.metadata.line_items, isCafeRegisterSale(mc.description)) : [];
     const fromDesc = cart.length ? null : linesFromDescription(mc.description);
-    const lines = cart.length ? cart : fromDesc?.lines ?? [{ area: classifyText(mc.description) ?? "other", amount_cents: 1, taxable: false }];
+    const fallbackArea = areaFromWording(mc.description, productCatalog, isCafeRegisterSale(mc.description)) ?? "other";
+    const lines = cart.length ? cart : fromDesc?.lines ?? [{ area: fallbackArea, amount_cents: 1, taxable: TAXABLE_AREAS.has(fallbackArea) }];
     const base = {
       totalCents: Number(mc.amount) || 0,
       lines,

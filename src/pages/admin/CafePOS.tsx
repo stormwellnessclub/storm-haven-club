@@ -20,6 +20,7 @@ import { useAdminCafeOrders, useUpdateCafeOrderStatus } from "@/hooks/useAdminCa
 import { useCreateCafeOrder, CafeOrderItem } from "@/hooks/useCafeOrder";
 import { format } from "date-fns";
 import { CafePOSMenu, type POSCartItem } from "@/components/admin/CafePOSMenu";
+import { posChargeType, posPaymentType } from "@/lib/posChargeType";
 import { CafePOSCart, type CreditApplication } from "@/components/admin/CafePOSCart";
 import { MerchPOSTab } from "@/components/admin/MerchPOSTab";
 import { calculateTax } from "@/hooks/useCafeMenu";
@@ -105,6 +106,7 @@ export default function CafePOS() {
         price: item.basePrice + item.addons.reduce((s, a) => s + a.price, 0),
         quantity: item.quantity,
         category: item.categoryName,
+        kind: posChargeType(item),
       }));
       if (itemDiscount > 0) {
         orderItems.push({ id: 0, name: "Prepaid item credit", price: -itemDiscount, quantity: 1, category: "Credit" });
@@ -169,18 +171,35 @@ export default function CafePOS() {
             processingFee: Math.round(processingFee * 100),
             subtotal: Math.round(subtotalAfterItem * 100),
             taxAmount: Math.round(tax * 100),
+            // The revenue ledger places each line by its type; the name alone often says nothing.
+            lineItems: cart.map((item) => ({
+              name: item.addons.length ? `${item.name} + ${item.addons.map((a) => a.name).join(", ")}` : item.name,
+              quantity: item.quantity,
+              unit_price: item.basePrice + item.addons.reduce((s, a) => s + a.price, 0),
+              chargeType: posChargeType(item),
+              taxable: true,
+            })),
+            payment_type: posPaymentType(cart.map(posChargeType)),
           },
         });
 
-        if (chargeError) {
-          showFailure("Payment failed: " + (chargeError.message || "Unknown error"));
+        const failure = chargeError
+          ? "Payment failed: " + (chargeError.message || "Unknown error")
+          : chargeResult && !chargeResult.success
+            ? chargeResult.error || "Payment was not successful"
+            : null;
+        if (failure) {
+          // The order was saved before the charge. Without credit on it, nothing was paid,
+          // so close it rather than leave an unpaid ticket counted as a sale.
+          if (!credit) {
+            await (supabase.from as any)("cafe_orders").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", order.id);
+          }
+          showFailure(failure);
           setIsCharging(false);
           return;
         }
-        if (chargeResult && !chargeResult.success) {
-          showFailure(chargeResult.error || "Payment was not successful");
-          setIsCharging(false);
-          return;
+        if (chargeResult?.paymentIntentId) {
+          await (supabase.from as any)("cafe_orders").update({ payment_intent_id: chargeResult.paymentIntentId }).eq("id", order.id);
         }
         toast.success("Card charged successfully");
       }

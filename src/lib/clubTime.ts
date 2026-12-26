@@ -18,6 +18,11 @@ export function clubTodayDateStr(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: CLUB_TZ });
 }
 
+/** The club day (YYYY-MM-DD) a moment falls on. */
+export function clubDateStr(at: string | Date): string {
+  return new Date(at).toLocaleDateString("en-CA", { timeZone: CLUB_TZ });
+}
+
 /**
  * Returns YYYY-MM-DD for the first day of the current month in club time.
  */

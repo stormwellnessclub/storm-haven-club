@@ -36,6 +36,7 @@ export function MerchPOSTab({ onAddToCart }: MerchPOSTabProps) {
       basePrice: selectedProduct.price,
       quantity: 1,
       categoryName: selectedProduct.category,
+      kind: "merch",
       addons: [],
     });
 
