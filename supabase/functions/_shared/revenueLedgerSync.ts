@@ -221,8 +221,10 @@ function linesFromDescription(desc: string): { lines: SaleLine[]; estimated: boo
 
 function invoiceLineArea(line: Row, invoice: Row): RevenueArea {
   const priceId: string | undefined = line.price?.id;
-  const subMeta = invoice.subscription_details?.metadata ?? {};
+  const subMeta = invoice.parent?.subscription_details?.metadata ?? invoice.subscription_details?.metadata ?? {};
   if (subMeta.type === "pt_payment_plan") return "pt";
+  // PT plan prices carry the pack and plan, even when the subscription lost its metadata.
+  if (line.price?.metadata?.pt_pack_id || line.price?.metadata?.pt_plan_id) return "pt";
   if (priceId && ANNUAL_FEE_PRICE_IDS.has(priceId)) return "fees_initiation";
   if (priceId && KIDS_CARE_PRICE_IDS.has(priceId)) return "kids_care";
   if (priceId && CLASS_PASS_PRICE_IDS.has(priceId)) return "classes";

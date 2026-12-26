@@ -40,6 +40,7 @@ import { SalesTaxReport } from "./reports/SalesTaxReport";
 import { SalesTaxByMonthReport } from "./reports/SalesTaxByMonthReport";
 import { CafeSalesReport } from "./reports/CafeSalesReport";
 import { CafeSalesByMonthReport } from "./reports/CafeSalesByMonthReport";
+import { PtSalesReport } from "./reports/PtSalesReport";
 import { AutopayUpcomingChargesReport } from "./reports/AutopayUpcomingChargesReport";
 import { FailedPaymentsReport } from "./reports/FailedPaymentsReport";
 import { CollectedRevenueReport } from "./reports/CollectedRevenueReport";
@@ -162,6 +163,7 @@ function ReportContent({ reportId, dateRange, filters }: ReportContentProps) {
     'sales-tax-by-month': SalesTaxByMonthReport,
     'cafe-sales': CafeSalesReport,
     'cafe-sales-by-month': CafeSalesByMonthReport,
+    'pt-sales': PtSalesReport,
   };
 
   const ReportComponent = reportComponents[reportId];

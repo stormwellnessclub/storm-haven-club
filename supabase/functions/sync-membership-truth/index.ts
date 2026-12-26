@@ -113,7 +113,12 @@ serve(async (req) => {
           expand: ["data.default_payment_method"],
         });
 
-        const live = subs.data.filter((s) => !TERMINAL.includes(s.status));
+        // Personal training payment plans are never membership dues.
+        const isPtPlan = (s: Stripe.Subscription) =>
+          String(s.metadata?.type ?? "").startsWith("pt_") ||
+          s.items.data.some((i) => !!(i.price?.metadata?.pt_pack_id || i.price?.metadata?.pt_plan_id));
+        const membershipSubs = subs.data.filter((s) => !isPtPlan(s));
+        const live = membershipSubs.filter((s) => !TERMINAL.includes(s.status));
         // Heuristic: the recurring monthly subscription is the dues sub; a
         // yearly-interval subscription is the annual membership fee.
         const isAnnual = (s: Stripe.Subscription) =>
@@ -126,10 +131,10 @@ serve(async (req) => {
         let dues = saved(m.stripe_subscription_id);
         let annual = saved(m.annual_fee_subscription_id);
         if (!m.stripe_subscription_id) {
-          dues = live.find((s) => !isAnnual(s)) ?? subs.data.find((s) => !isAnnual(s)) ?? null;
+          dues = live.find((s) => !isAnnual(s)) ?? membershipSubs.find((s) => !isAnnual(s)) ?? null;
         }
         if (!m.annual_fee_subscription_id) {
-          annual = live.find((s) => isAnnual(s) && s.id !== dues?.id) ?? subs.data.find((s) => isAnnual(s) && s.id !== dues?.id) ?? null;
+          annual = live.find((s) => isAnnual(s) && s.id !== dues?.id) ?? membershipSubs.find((s) => isAnnual(s) && s.id !== dues?.id) ?? null;
         }
 
         // Some members exist twice in Stripe: the subscription bills a different

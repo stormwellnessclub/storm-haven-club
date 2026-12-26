@@ -274,6 +274,15 @@ export const REPORTS: ReportDefinition[] = [
     defaultDateRange: 'today',
   },
   {
+    id: 'pt-sales',
+    name: 'Personal Training Sales',
+    description: 'Training packs, sessions and payment-plan installments by month, with every payment, from the revenue record',
+    category: 'financial',
+    icon: Dumbbell,
+    filters: [],
+    defaultDateRange: 'last12months',
+  },
+  {
     id: 'cafe-sales-by-month',
     name: 'Cafe Sales by Month',
     description: 'Monthly café gross sales, estimated 6% MI sales tax, and net sales',

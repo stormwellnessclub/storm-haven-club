@@ -566,15 +566,15 @@ function EmptyState({ label }: { label: string }) {
 // Money comes only from the revenue ledger (AGENTS.md): after refunds, before tax,
 // card fees and tips. The tabs below list the individual records behind it.
 
-type AreaKey = "cafe" | "shop" | "classes" | "guest" | "memberships" | "other";
-const AREA_OF: Record<string, AreaKey> = { cafe: "cafe", shop: "shop", classes: "classes", guest: "guest", dues: "memberships", fees_initiation: "memberships" };
+type AreaKey = "cafe" | "shop" | "classes" | "guest" | "memberships" | "pt" | "other";
+const AREA_OF: Record<string, AreaKey> = { cafe: "cafe", shop: "shop", classes: "classes", guest: "guest", dues: "memberships", fees_initiation: "memberships", pt: "pt" };
 
 function useLedgerAreas(dateRange: Props["dateRange"]) {
   return useQuery({
     queryKey: ["daily-sales-ledger", dateRange.start.toISOString(), dateRange.end.toISOString()],
     queryFn: async () => {
       const rows = (await fetchRevenueSummary(dateRange.start, dateRange.end)).filter((r) => isEarnedArea(r.area));
-      const out: Record<AreaKey | "total", number> = { cafe: 0, shop: 0, classes: 0, guest: 0, memberships: 0, other: 0, total: 0 };
+      const out: Record<AreaKey | "total", number> = { cafe: 0, shop: 0, classes: 0, guest: 0, memberships: 0, pt: 0, other: 0, total: 0 };
       for (const r of rows) {
         out[AREA_OF[r.area] ?? "other"] += r.net_cents / 100;
         out.total += r.net_cents / 100;
@@ -601,11 +601,12 @@ function GrandSummary({ dateRange }: { dateRange: Props["dateRange"] }) {
     { label: "Class passes", value: d?.classes, icon: Dumbbell },
     { label: "Guest passes", value: d?.guest, icon: Ticket },
     { label: "Memberships", value: d?.memberships, icon: CreditCard },
+    { label: "Personal training", value: d?.pt, icon: Dumbbell },
     { label: "All sales", value: d?.total, icon: DollarSign },
   ];
   return (
     <div className="space-y-2">
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
@@ -623,7 +624,7 @@ function GrandSummary({ dateRange }: { dateRange: Props["dateRange"] }) {
       </div>
       <p className="text-xs text-muted-foreground">
         After refunds, before sales tax, card fees and tips; gift card sales are left out. Memberships are dues and
-        initiation fees. "All sales" also includes spa, training, events and other sales ({d ? fmt(d.other) : "…"}).
+        initiation fees. "All sales" also includes spa, events and other sales ({d ? fmt(d.other) : "…"}).
         The tabs list the individual records, which can include tax and fees.
       </p>
     </div>
