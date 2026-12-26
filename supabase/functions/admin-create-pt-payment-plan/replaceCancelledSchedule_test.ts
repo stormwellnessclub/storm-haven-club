@@ -1,5 +1,5 @@
 import { assertEquals, assertThrows } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { assertInstallmentsMatch, replacementTerms, selectReplacementCard } from "./replaceCancelledSchedule.ts";
+import { assertInstallmentsMatch, replacementCollection, replacementTerms, selectReplacementCard } from "./replaceCancelledSchedule.ts";
 const input = { action: "replace_cancelled_schedule", passId: "4d29ab59-c656-4fd9-8c03-f20ae5fb6da0", startDate: "2027-01-06", installmentCents: 61429, feeCents: 1866, count: 4, remainingCents: 245716 };
 Deno.test("Nadeen: four approved payments start January 6 and stop before May billing", () => {
   const terms = replacementTerms(input, "2026-12-19");
@@ -31,4 +31,15 @@ Deno.test("saved card choice uses selected, default, then newest owned card", ()
   assertThrows(() => assertInstallmentsMatch(rows.slice(1), terms));
   assertThrows(() => assertInstallmentsMatch([{ ...rows[0], due_date: "2027-01-07" }, ...rows.slice(1)], terms));
   assertThrows(() => assertInstallmentsMatch([{ ...rows[0], amount_cents: 1 }, ...rows.slice(1)], terms));
+});
+
+Deno.test("restart without a card is refused unless the owner approved it, and never pins a card", () => {
+  assertThrows(() => replacementCollection(null, false));
+  assertEquals(replacementCollection(null, true), { collection_method: "charge_automatically" });
+  assertEquals(replacementCollection("pm_1", false), { default_payment_method: "pm_1", collection_method: "charge_automatically" });
+});
+Deno.test("Nadeen's no-card restart keeps the same four dates and amounts and still cannot collect today", () => {
+  const terms = replacementTerms({ ...input, allowNoCard: true }, "2026-12-26");
+  assertEquals([terms.start, terms.end, terms.count, terms.installmentCents + terms.feeCents], [1799251200, 1809619200, 4, 63295]);
+  assertThrows(() => replacementTerms({ ...input, allowNoCard: true, startDate: "2026-12-26" }, "2026-12-26"));
 });

@@ -2122,6 +2122,13 @@
       "when": 1798254300598,
       "tag": "0302_staff_spa_saved_card_status",
       "breakpoints": true
+    },
+    {
+      "idx": 303,
+      "version": "7",
+      "when": 1798277628329,
+      "tag": "0303_card_link_requests",
+      "breakpoints": true
     }
   ]
 }

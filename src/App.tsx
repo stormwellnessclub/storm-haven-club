@@ -109,6 +109,7 @@ const Terms = lazyPage(() => import("./pages/Terms"));
 const Privacy = lazyPage(() => import("./pages/Privacy"));
 const SmsOptInProof = lazyPage(() => import("./pages/SmsOptInProof"));
 const CardAdded = lazyPage(() => import("./pages/CardAdded"));
+const AddCard = lazyPage(() => import("./pages/AddCard"));
 
 const FAQ = lazyPage(() => import("./pages/FAQ"));
 const About = lazyPage(() => import("./pages/About"));
@@ -412,6 +413,7 @@ export const AppRoutes = () => (
       <Route path="/.lovable/oauth/consent" element={<OAuthConsent />} />
       <Route path="/sms-opt-in-proof" element={<SmsOptInProof />} />
       <Route path="/card-added" element={<CardAdded />} />
+      <Route path="/add-card" element={<AddCard />} />
       <Route path="/faq" element={<FAQ />} />
       <Route path="/about" element={<About />} />
       <Route path="/about-us" element={<About />} />

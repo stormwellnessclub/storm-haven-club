@@ -3373,6 +3373,29 @@ ${data.plainNote ? '' : `
         break;
       }
 
+      case 'pt_card_on_file_link': {
+        // Owner-approved wording (December 26, 2026). Do not reword.
+        const name = String(data.name || '').replace(/[<>&"]/g, '');
+        const setupUrl = String(data.setup_url || '');
+        if (!name || !/^https:\/\/stormwellnessclub\.com\/add-card\?t=[0-9a-f]+$/.test(setupUrl)) throw new Error('Card link email needs a name and a club card link');
+        subject = 'Add a card on file — Storm Wellness Club';
+        html = `
+          <div style="${emailStyles.container}">
+            ${getEmailHeader()}
+            <div style="${emailStyles.content}">
+              <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
+                Hi ${name}, please add a card on file for your personal training payments using the secure link below. Thank you, Storm Wellness Club.
+              </p>
+              <div style="text-align: center; margin: 30px 0;">
+                <a href="${setupUrl}" style="${emailStyles.button}">Add Card on File</a>
+              </div>
+            </div>
+            ${getEmailFooter()}
+          </div>
+        `;
+        break;
+      }
+
       case 'nonmember_card_setup_link': {
         const name = data.name || 'there';
         const setupUrl = data.setup_url;
