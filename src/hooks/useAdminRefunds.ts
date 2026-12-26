@@ -207,6 +207,10 @@ export function useUndoAdminAction() {
 
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
+      if (data?.success !== true) throw new Error("The action was not undone");
+      if (params.includeRefund && !["succeeded", "pending"].includes(data?.refund?.status)) {
+        throw new Error("Refund was not confirmed. Check payment history before retrying.");
+      }
 
       return data;
     },
@@ -218,7 +222,13 @@ export function useUndoAdminAction() {
         queryClient.invalidateQueries({ queryKey: ["member-undoable-actions", data.memberId] });
       }
       queryClient.invalidateQueries({ queryKey: ["admin-members"] });
-      toast.success("Action undone successfully");
+      if (data?.refund?.status === "pending") {
+        toast.success("Action undone. Refund requested; Stripe is still processing it.");
+      } else if (data?.refund?.status === "succeeded") {
+        toast.success("Action undone and refund processed");
+      } else {
+        toast.success("Action undone. No refund was processed.");
+      }
     },
     onError: (error: Error) => {
       toast.error(error.message || "Failed to undo action");

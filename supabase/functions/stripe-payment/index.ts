@@ -5499,6 +5499,43 @@ serve(async (req) => {
         const actionDataParsed = actionData.action_data as Record<string, unknown>;
         const undoMemberId = actionData.member_id;
 
+        // Process refund if requested
+        let undoRefund: { id: string; status: string | null } | null = null;
+        if (includeRefund) {
+            if (!actionDataParsed.payment_intent_id) throw new Error("No payment intent is recorded for this action");
+            const piId = String(actionDataParsed.payment_intent_id);
+            const chargeAmountVal = actionDataParsed.charge_amount as number;
+
+            // A refund through undo is the owner's decision, never on the staff member's own
+            // account, and only for a payment that really belongs to the member in the entry.
+            if (!isUndoSuperAdmin) throw new Error("Only the owner can refund through undo");
+            const { data: undoMember } = await supabase
+              .from('members')
+              .select('user_id, stripe_customer_id')
+              .eq('id', undoMemberId)
+              .maybeSingle();
+            if (!undoMember?.stripe_customer_id) throw new Error("Member has no payment record to refund");
+            if (undoMember.user_id && undoMember.user_id === user.id) throw new Error("You cannot refund your own payments");
+            const undoPi = await stripe.paymentIntents.retrieve(piId);
+            const undoPiCustomer = typeof undoPi.customer === 'string' ? undoPi.customer : undoPi.customer?.id ?? null;
+            if (undoPiCustomer !== undoMember.stripe_customer_id) throw new Error("That payment does not belong to this member");
+            if (chargeAmountVal && (!Number.isInteger(chargeAmountVal) || chargeAmountVal <= 0 || chargeAmountVal > (undoPi.amount_received ?? 0))) {
+              throw new Error("Refund amount is not valid for this payment");
+            }
+
+            const refund = await stripe.refunds.create({
+              payment_intent: piId,
+              amount: chargeAmountVal || undefined,
+            }, { idempotencyKey: `undo-admin-action-refund-${actionLogId}` });
+            if (refund.status !== "succeeded" && refund.status !== "pending") {
+              throw new Error(`Refund was not accepted (${refund.status || "unknown"}). Action was not undone.`);
+            }
+            undoRefund = { id: refund.id, status: refund.status };
+            await copyRefundToRecords(supabase, stripe, piId);
+            logStep("Processed refund as part of undo", { refundId: refund.id, amount: refund.amount });
+        }
+
+
         // Process based on action type
         switch (actionData.action_type) {
           case 'create_subscription':
@@ -5575,39 +5612,6 @@ serve(async (req) => {
           }
         }
 
-        // Process refund if requested
-        if (includeRefund && actionDataParsed.payment_intent_id) {
-          try {
-            const piId = String(actionDataParsed.payment_intent_id);
-            const chargeAmountVal = actionDataParsed.charge_amount as number;
-
-            // A refund through undo is the owner's decision, never on the staff member's own
-            // account, and only for a payment that really belongs to the member in the entry.
-            if (!isUndoSuperAdmin) throw new Error("Only the owner can refund through undo");
-            const { data: undoMember } = await supabase
-              .from('members')
-              .select('user_id, stripe_customer_id')
-              .eq('id', undoMemberId)
-              .maybeSingle();
-            if (!undoMember?.stripe_customer_id) throw new Error("Member has no payment record to refund");
-            if (undoMember.user_id && undoMember.user_id === user.id) throw new Error("You cannot refund your own payments");
-            const undoPi = await stripe.paymentIntents.retrieve(piId);
-            const undoPiCustomer = typeof undoPi.customer === 'string' ? undoPi.customer : undoPi.customer?.id ?? null;
-            if (undoPiCustomer !== undoMember.stripe_customer_id) throw new Error("That payment does not belong to this member");
-            if (chargeAmountVal && (!Number.isInteger(chargeAmountVal) || chargeAmountVal <= 0 || chargeAmountVal > (undoPi.amount_received ?? 0))) {
-              throw new Error("Refund amount is not valid for this payment");
-            }
-            
-            const refund = await stripe.refunds.create({
-              payment_intent: piId,
-              amount: chargeAmountVal || undefined,
-            });
-            logStep("Processed refund as part of undo", { refundId: refund.id, amount: refund.amount });
-          } catch (refundErr) {
-            logStep("Warning: Failed to process refund", { error: String(refundErr) });
-          }
-        }
-
         // Mark action as undone
         const { error: markUndoneError } = await supabase
           .from('admin_action_log')
@@ -5626,6 +5630,7 @@ serve(async (req) => {
             success: true,
             memberId: undoMemberId,
             actionType: actionData.action_type,
+            refund: undoRefund,
           }),
           { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
         );

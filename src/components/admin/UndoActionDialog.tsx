@@ -114,13 +114,16 @@ export function UndoActionDialog({
   };
 
   const handleUndo = async () => {
-    await undoAction.mutateAsync({
-      actionLogId: action.id,
-      includeRefund: hasChargeToRefund && includeRefund,
-      managerCode: managerCode.trim() || undefined,
-    });
-
-    onOpenChange(false);
+    try {
+      await undoAction.mutateAsync({
+        actionLogId: action.id,
+        includeRefund: isSuperAdmin() && hasChargeToRefund && includeRefund,
+        managerCode: managerCode.trim() || undefined,
+      });
+      onOpenChange(false);
+    } catch {
+      // The mutation displays the error; keep the dialog open for staff to review.
+    }
   };
 
   const timeAgo = formatDistanceToNow(new Date(action.created_at), { addSuffix: true });
@@ -179,7 +182,7 @@ export function UndoActionDialog({
           </div>
 
           {/* Refund Option */}
-          {hasChargeToRefund && (
+          {hasChargeToRefund && isSuperAdmin() && (
             <div className="flex items-start gap-3 p-3 border rounded-lg">
               <Checkbox
                 id="include-refund"
@@ -200,6 +203,12 @@ export function UndoActionDialog({
                 </p>
               </div>
             </div>
+          )}
+
+          {hasChargeToRefund && !isSuperAdmin() && (
+            <p className="text-sm text-muted-foreground">
+              Undo does not refund the payment. Only the owner can process a refund.
+            </p>
           )}
 
           {/* Manager Code */}
