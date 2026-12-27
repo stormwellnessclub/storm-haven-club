@@ -667,3 +667,6 @@
 ## Red Light and dry cryo booking notice
 - [x] Remove two-hour notice only for Red Light Therapy and dry cryo; retain past-time, availability and other-treatment checks.
 - [x] Four isolated rule tests and five guest-date tests pass; preview shows 4 PM choices at 3:57 PM for Red Light and ZeroBody Cryo, while massage begins at 6 PM. Guest booking check deployed; no real bookings, charges or messages. Website publishing remains the owner’s action.
+
+## Front Desk and Admin sign-ins kept apart
+- [x] Front Desk pages use their own sign-in even when a front desk account signs in on the ordinary sign-in page; verified side by side with stand-in accounts (not real staff logins, not Safari). Publishing is the owner's action.

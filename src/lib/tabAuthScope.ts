@@ -19,28 +19,55 @@ const SCOPE_FLAG = "tab-auth-scope";
 const PREFIX = "fdscope::";
 const CHANNEL_PREFIX = "frontdesk::";
 
+export type AuthScope = "frontdesk" | "main";
+
+/**
+ * Which sign-in a window uses is decided by the page it is on:
+ * Front Desk and kiosk pages (and the Front Desk sign-in page) always use the
+ * Front Desk sign-in, Admin pages always use the main sign-in, and any other
+ * page keeps whichever one the window was already using.
+ */
+export function scopeForLocation(pathname: string, search: string, flagged: boolean): AuthScope {
+  const isFrontDeskPath =
+    pathname === "/frontdesk" ||
+    pathname.startsWith("/frontdesk/") ||
+    pathname === "/front-desk" ||
+    pathname === "/kiosk" ||
+    pathname.startsWith("/kiosk/");
+  if (isFrontDeskPath || new URLSearchParams(search).get("scope") === "frontdesk") return "frontdesk";
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return "main";
+  return flagged ? "frontdesk" : "main";
+}
+
 function detectFrontDeskTab(): boolean {
   try {
-    if (sessionStorage.getItem(SCOPE_FLAG) === "frontdesk") return true;
-
-    const path = window.location.pathname;
-    const params = new URLSearchParams(window.location.search);
-    const isFrontDeskPath =
-      path === "/frontdesk" ||
-      path.startsWith("/frontdesk/") ||
-      path === "/front-desk" ||
-      path === "/kiosk" ||
-      path.startsWith("/kiosk/");
-    const isScopedAuth = params.get("scope") === "frontdesk";
-
-    if (isFrontDeskPath || isScopedAuth) {
-      sessionStorage.setItem(SCOPE_FLAG, "frontdesk");
-      return true;
+    const flagged = sessionStorage.getItem(SCOPE_FLAG) === "frontdesk";
+    const scope = scopeForLocation(window.location.pathname, window.location.search, flagged);
+    // A window opening Front Desk for the first time while this browser holds
+    // only a main sign-in: load on the main sign-in so AuthScopeGuard can hand
+    // a front desk account's sign-in over instead of asking it to sign in again.
+    if (
+      scope === "frontdesk" && !flagged &&
+      !hasSavedSignIn(window.localStorage, "frontdesk") && hasSavedSignIn(window.localStorage, "main")
+    ) {
+      return false;
     }
+    setTabScopeFlag(scope);
+    return scope === "frontdesk";
   } catch {
     /* storage unavailable — fall through */
   }
   return false;
+}
+
+/** Remembers which sign-in this window should use after its next page load. */
+export function setTabScopeFlag(scope: AuthScope): void {
+  try {
+    if (scope === "frontdesk") sessionStorage.setItem(SCOPE_FLAG, "frontdesk");
+    else sessionStorage.removeItem(SCOPE_FLAG);
+  } catch {
+    /* storage unavailable */
+  }
 }
 
 export function isFrontDeskScopedTab(): boolean {
@@ -48,6 +75,37 @@ export function isFrontDeskScopedTab(): boolean {
     return sessionStorage.getItem(SCOPE_FLAG) === "frontdesk";
   } catch {
     return false;
+  }
+}
+
+const SIGN_IN_KEY = /^sb-.*-auth-token$/;
+
+/** True when this browser holds a saved sign-in for that side (main = Admin and members). */
+export function hasSavedSignIn(real: Storage, scope: AuthScope): boolean {
+  for (let i = 0; i < real.length; i++) {
+    const k = real.key(i);
+    if (!k) continue;
+    const name = scope === "frontdesk" ? (k.startsWith(PREFIX) ? k.slice(PREFIX.length) : null) : k;
+    if (name && SIGN_IN_KEY.test(name)) return true;
+  }
+  return false;
+}
+
+/**
+ * A front desk account that signed in on the ordinary sign-in page is holding
+ * the main sign-in. Hand it over to the Front Desk side, so the main sign-in is
+ * free for Admin and the two can never sign each other out.
+ */
+export function moveMainSignInToFrontDesk(real: Storage): void {
+  const mainKeys: string[] = [];
+  for (let i = 0; i < real.length; i++) {
+    const k = real.key(i);
+    if (k && isAuthKey(k)) mainKeys.push(k);
+  }
+  for (const k of mainKeys) {
+    const value = real.getItem(k);
+    if (value !== null) real.setItem(PREFIX + k, value);
+    real.removeItem(k);
   }
 }
 
@@ -158,7 +216,15 @@ function installTabScopedAuthBroadcastChannel() {
   }
 }
 
-if (typeof window !== "undefined" && detectFrontDeskTab()) {
+const loadedScope: AuthScope =
+  typeof window !== "undefined" && detectFrontDeskTab() ? "frontdesk" : "main";
+
+/** The sign-in this window has been using since it loaded; it only changes with a page load. */
+export function loadedAuthScope(): AuthScope {
+  return loadedScope;
+}
+
+if (loadedScope === "frontdesk") {
   installTabScopedAuthStorage();
   installTabScopedAuthBroadcastChannel();
 }

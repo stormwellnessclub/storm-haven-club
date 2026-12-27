@@ -213,7 +213,8 @@ export async function forceAuthReset(): Promise<void> {
     const keysToRemove: string[] = [];
     for (let i = 0; i < localStorage.length; i++) {
       const key = localStorage.key(i);
-      if (key && (key.includes("supabase") || key.includes("auth"))) {
+      // Never touch the separate Front Desk sign-in kept under "fdscope::".
+      if (key && !key.startsWith("fdscope::") && (key.includes("supabase") || key.includes("auth"))) {
         keysToRemove.push(key);
       }
     }

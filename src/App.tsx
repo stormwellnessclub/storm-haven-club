@@ -13,6 +13,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SessionMonitor } from "@/components/SessionMonitor";
+import { AuthScopeGuard } from "@/components/auth/AuthScopeGuard";
 import { ProtectedAdminRoute } from "@/components/admin/ProtectedAdminRoute";
 import { ProtectedMemberRoute } from "@/components/member/ProtectedMemberRoute";
 import { HashRedirect } from "@/components/HashRedirect";
@@ -692,7 +693,7 @@ const App = () => (
             <SpaBookingSourceObserver />
             <StationNotificationProvider>
             <Suspense fallback={<PageLoadingFallback />}>
-            <AppRoutes />
+            <AuthScopeGuard><AppRoutes /></AuthScopeGuard>
             </Suspense>
             </StationNotificationProvider>
             <CookieBanner />

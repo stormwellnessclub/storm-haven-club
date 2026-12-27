@@ -3,7 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { auth: {} } }));
 
 import { shouldDropSignIn } from "./jwtErrorHandler";
-import { carryOverTabSignIn, createScopedAuthStorage } from "./tabAuthScope";
+import { carryOverTabSignIn, createScopedAuthStorage, hasSavedSignIn, moveMainSignInToFrontDesk, scopeForLocation } from "./tabAuthScope";
 import { markDeliberateSignOut, noteSignOutReason, recordSignedOut, takePendingSignOuts } from "./signOutLog";
 
 const ADMIN_KEY = "sb-project-auth-token";
@@ -66,6 +66,40 @@ describe("front desk sign-in on a shared browser", () => {
     otherTab.setItem("fdscope::" + ADMIN_KEY, "second-window");
     carryOverTabSignIn(otherTab, browser);
     expect(createScopedAuthStorage(browser).getItem(ADMIN_KEY)).toBe("open-window");
+  });
+});
+
+describe("Front Desk and Admin never share a sign-in", () => {
+  it("Front Desk pages always use the Front Desk sign-in, even in a window that was Admin", () => {
+    expect(scopeForLocation("/frontdesk", "", false)).toBe("frontdesk");
+    expect(scopeForLocation("/frontdesk/spa", "", false)).toBe("frontdesk");
+    expect(scopeForLocation("/kiosk/cafe", "", false)).toBe("frontdesk");
+    expect(scopeForLocation("/auth", "?scope=frontdesk", false)).toBe("frontdesk");
+  });
+
+  it("Admin pages always use the main sign-in, even in a window that was Front Desk", () => {
+    expect(scopeForLocation("/admin", "", true)).toBe("main");
+    expect(scopeForLocation("/admin/members", "", true)).toBe("main");
+  });
+
+  it("other pages keep the sign-in the window was already using", () => {
+    expect(scopeForLocation("/auth", "", true)).toBe("frontdesk");
+    expect(scopeForLocation("/auth", "", false)).toBe("main");
+  });
+
+  it("hands a front desk account's sign-in to the Front Desk side and frees the main one", () => {
+    const browser = memoryStorage();
+    browser.setItem(ADMIN_KEY, "front-desk-account");
+    moveMainSignInToFrontDesk(browser);
+    expect(hasSavedSignIn(browser, "main")).toBe(false);
+    expect(hasSavedSignIn(browser, "frontdesk")).toBe(true);
+    expect(createScopedAuthStorage(browser).getItem(ADMIN_KEY)).toBe("front-desk-account");
+
+    // Admin then signs in on the same computer: both stay, and signing out of one leaves the other.
+    browser.setItem(ADMIN_KEY, "admin");
+    createScopedAuthStorage(browser).removeItem(ADMIN_KEY);
+    expect(hasSavedSignIn(browser, "main")).toBe(true);
+    expect(hasSavedSignIn(browser, "frontdesk")).toBe(false);
   });
 });
 
