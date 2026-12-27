@@ -21,7 +21,7 @@ export type EventNumbers = {
   people?: { going: string[]; waiting: string[]; cannot: string[] };
   book?: string | null; vote?: { title: string | null; votes: number; total: number; closes: string } | null;
 };
-export type FounderSettings = { payday_offset_days: number | null; brand_start: string | null };
+export type FounderSettings = { payday_offset_days: number | null; brand_start: string | null; daily_writing?: boolean };
 export type PayrollRecord = { start_date: string; end_date: string; status: string; sent_at: string | null };
 export type Busy = { date: string; start: number; minutes: number };
 

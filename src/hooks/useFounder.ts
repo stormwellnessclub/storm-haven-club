@@ -41,7 +41,7 @@ export function useFounder(side: Side) {
   const from = addDays(today, -14), to = addDays(today, 90);
   const mine = useQuery({ queryKey: ["founder", "mine"], enabled: owner, queryFn: () => read<PrivateItem[]>(db.from("founder_private_items").select("*").is("removed_at", null).order("sort_order").order("created_at").limit(1000)) });
   const shared = useQuery({ queryKey: ["founder", "shared"], queryFn: () => read<SharedItem[]>(db.from("founder_shared_items").select("*").is("removed_at", null).or(`done_at.is.null,done_at.gte.${addDays(today, -60)}`).order("created_at").limit(1000)) });
-  const settings = useQuery({ queryKey: ["founder", "settings"], enabled: owner, queryFn: () => read<FounderSettings>(db.from("founder_settings").select("payday_offset_days,brand_start").single()) });
+  const settings = useQuery({ queryKey: ["founder", "settings"], enabled: owner, queryFn: () => read<FounderSettings>(db.from("founder_settings").select("*").single()) });
   const payroll = useQuery({ queryKey: ["founder", "payroll", today], enabled: owner, queryFn: () => read<PayrollRecord[]>(db.from("payroll_periods").select("start_date,end_date,status,sent_at").gte("end_date", addDays(today, -60))) });
   const club = useQuery({
     queryKey: ["founder", "events", today, side], staleTime: 60_000, refetchOnWindowFocus: true,

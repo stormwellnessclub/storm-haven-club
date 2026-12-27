@@ -1,19 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { toast } from "sonner";
+import { useState } from "react";
 import { useClubClasses, type Founder } from "@/hooks/useFounder";
 import { useEventNumbers } from "@/hooks/useEventNumbers";
-import { clock, dayWord, eventFigures, eventState, isLate, longDay, plural, readQuick, suggestions, toMinutes, toTime, withRay, type Action, type PageKey } from "@/lib/founder";
-import { agentForSuggestion, agentName, dayInWords, type AgentKey, type Waiting } from "@/lib/founderAgents";
-import type { Team } from "@/hooks/useFounderAgents";
-import { AgentMark } from "./AgentMark";
-import { AskBox, Jobs, TeamStrip } from "./TeamPage";
-import { ClubToday, WeekBars } from "./ClubToday";
-import { cap, dueText, Section, type Editing } from "./bits";
+import { clock, dayWord, eventFigures, eventState, plural, readQuick, toMinutes, toTime, type PageKey } from "@/lib/founder";
+import { cap, Section, type Editing } from "./bits";
 
 type Go = (page: PageKey, event?: string) => void;
-const skipKey = (day: string) => `founder-later-${day}`;
-const readSkips = (day: string): string[] => { try { return JSON.parse(localStorage.getItem(skipKey(day)) ?? "[]"); } catch { return []; } };
 
 export function QuickAdd({ f }: { f: Founder }) {
   const [text, setText] = useState(""), [mine, setMine] = useState(true), [saving, setSaving] = useState(false);
@@ -58,43 +49,4 @@ export function NextEvents({ f, go, n = 3 }: { f: Founder; go: Go; n?: number })
     const now = numbers[e.key] ? eventFigures(e, numbers[e.key]).slice(0, 2).map((x) => `${x.n} ${x.label}`).join(", ") : "";
     return <button key={e.key} data-hot={hot || undefined} onClick={() => go("events", e.key)}><b>{s.days === 0 ? "Today" : plural(s.days, "day")}</b><span><strong>{e.title}</strong><small>{cap(dayWord(e.date, f.today))}{e.start != null ? ` at ${clock(e.start)}` : ""}. {now && `${now}. `}{s.urgent.length ? plural(s.urgent.length, "urgent step") : s.steps.length ? `${s.done} of ${s.steps.length} steps done` : "No list yet"}</small><i><u style={{ width: s.steps.length ? `${(s.done / s.steps.length) * 100}%` : 0 }} /></i></span></button>;
   })}</div>{!list.length && <p>No club events are coming up.</p>}</Section>;
-}
-
-function Counts({ w }: { w: Waiting }) {
-  const rows = ([[w.payments, "failed payment", "failed payments", "/admin/payments/failed-history"], [w.spa, "new spa request", "new spa requests", "/admin/spa-management?tab=requests"], [w.memberships, "membership request", "membership requests", "/admin/membership-invitations"],
-    [w.privateEvents, "private event request", "private event requests", "/admin/private-events"], [w.duties, "overdue club duty", "overdue club duties", "/admin/operations"]] as [number, string, string, string][]).filter((r) => r[0] > 0);
-  return <Section title="Waiting at the club">{rows.length ? <div className="fd-counts">{rows.map(([n, one, many, to]) => <Link key={to} to={to}><b>{n}</b><span>{n === 1 ? one : many}</span></Link>)}</div> : <p>Nothing is waiting for an answer.</p>}</Section>;
-}
-
-/** One decision at a time, each brought by the agent whose area it is. */
-function NextMove({ f, team, go, onLink, desk }: { f: Founder; team: Team; go: Go; onLink: (to: string) => void; desk: (k: AgentKey) => void }) {
-  const [skips, setSkips] = useState<string[]>([]), [at, setAt] = useState(0), [busy, setBusy] = useState(false), top = useRef<HTMLHeadingElement>(null);
-  useEffect(() => setSkips(readSkips(f.today)), [f.today]);
-  const list = suggestions(f.data).filter((s) => !skips.includes(s.key)), i = Math.min(at, Math.max(0, list.length - 1)), s = list[i], k = s ? agentForSuggestion(s.key) : "chief";
-  const skip = () => { const next = [...skips, s.key]; setSkips(next); try { localStorage.setItem(skipKey(f.today), JSON.stringify(next)); } catch { /* it simply comes back on reload */ } top.current?.focus(); };
-  const act = async (a: Action) => {
-    if (a.do === "open") return go(a.page, a.event);
-    if (a.do === "link") return onLink(a.to);
-    setBusy(true); await f.run(a); setBusy(false); top.current?.focus();
-  };
-  return <section className="fd-section"><div className="fd-between"><h2 ref={top} tabIndex={-1}>{s ? "Your next move" : "You are caught up"}</h2>{list.length > 1 && <div className="fd-pager"><button aria-label="Previous" disabled={i === 0} onClick={() => setAt(i - 1)}>‹</button><span aria-live="polite">{i + 1} of {list.length}</span><button aria-label="Next" disabled={i === list.length - 1} onClick={() => setAt(i + 1)}>›</button></div>}</div>
-    {s ? <article key={s.key} className="fd-move" data-agent={k}><p className="fd-from"><AgentMark k={k} size={34} />From {agentName(k)}</p><h3>{s.title}</h3><p>{s.why}</p>{s.list.length > 0 && <ul>{s.list.map((t, j) => <li key={j}>{t}</li>)}</ul>}
-      <div className="fd-row">{s.actions.map((a, j) => <button key={a.label} className={j ? "" : "fd-go"} disabled={busy} onClick={() => void act(a.action)}>{a.label}</button>)}</div>
-      <div className="fd-row"><button className="fd-text" disabled={team.off || team.working(k)} onClick={() => { void team.ask(k, `Help me with this: ${s.title}. ${s.why}${s.list.length ? ` It covers: ${s.list.join("; ")}.` : ""} Do as much of the work as you can.`); desk(k); }}>Have {agentName(k)} help</button><button className="fd-text" onClick={skip}>Not today</button></div></article>
-      : <p>Nothing is waiting on you. Anything new shows up here by itself.</p>}</section>;
-}
-
-export function TodayPage({ f, team, go, onEdit, onLink, desk }: { f: Founder; team: Team; go: Go; onEdit: (e: Editing) => void; onLink: (to: string) => void; desk: (k: AgentKey) => void }) {
-  const h = f.data.now.minutes / 60, ray = withRay(f.data.shared), late = ray.filter((x) => isLate(x, f.today)), [adding, setAdding] = useState(false);
-  const notes = f.data.shared.filter((x) => x.kind === "note" && x.created_by !== f.side && !x.done_at);
-  const add = async (words: string, clear: () => void) => { const got = readQuick(words, f.today); setAdding(true); try { await f.act.addMine([{ title: got.title, item_date: got.date, start_time: got.start != null ? toTime(got.start) : null, minutes: got.start != null ? 30 : null }]); clear(); toast(`On your list${got.date ? ` for ${dayWord(got.date, f.today)}${got.start != null ? ` at ${clock(got.start)}` : ""}` : ""}: ${got.title}`); } catch { /* the words stay in the box */ } setAdding(false); };
-  return <div className="fd-page">
-    <div className="fd-stage" data-agent="chief"><div className="fd-desk"><div><p>{longDay(f.today)}</p><h1>{h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening"}</h1><p className="fd-now-line">{dayInWords(team.view)}</p></div>
-        <div className="fd-stack"><AskBox team={team} agent="chief" label="Tell your team what you need" placeholder="What do you need? Plan my week, draft a post, call the florist tomorrow at 3pm" onAsk={() => desk("chief")}>{(words, clear) => <button type="button" disabled={!words.trim() || adding} onClick={() => void add(words, clear)}>Just add it to my list</button>}</AskBox><Jobs team={team} agent="chief" onAsk={() => desk("chief")} /></div></div>
-      <TeamStrip f={f} team={team} open={desk} /></div>
-    {notes.map((n) => <article className="fd-note" key={n.id}><h3>A note from your assistant</h3><p>{n.title}</p><button onClick={() => void f.act.changeWithUndo("shared", n, { done_at: new Date().toISOString() }, "Got it")}>Got it</button></article>)}
-    <div className="fd-two"><NextMove f={f} team={team} go={go} onLink={onLink} desk={desk} /><div className="fd-stack fd-side">{team.waiting && <Counts w={team.waiting} />}<WeekBars f={f} team={team} /></div></div>
-    <ClubToday f={f} team={team} onEdit={onEdit} toCalendar={() => go("calendar")} toEvent={(k) => go("events", k)} />
-    <div className="fd-two"><NextEvents f={f} go={go} />
-      <Section title="With your assistant" action={<button className="fd-text" onClick={() => go("assistant")}>Open their page</button>}>{ray.length ? <><p>{plural(ray.length, "task")} open{late.length ? `, ${late.length} late` : ""}</p><ul className="fd-plain">{[...ray].sort((a, b) => (a.item_date ?? "9").localeCompare(b.item_date ?? "9")).slice(0, 4).map((x) => <li key={x.id}><button className="fd-open" onClick={() => onEdit({ table: "shared", item: x })}><strong>{x.title}</strong><small>{dueText(x, f.today)}</small></button></li>)}</ul></> : <p>Nothing is open with your assistant.</p>}</Section></div></div>;
 }
