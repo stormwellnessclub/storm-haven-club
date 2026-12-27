@@ -4,13 +4,13 @@ Create a private preview of Storm Wellness Club’s 2026 recap in both Instagram
 
 ## Story and highlights
 
-Use a restrained, photo-led sequence with one focus per frame:
+Use a fun, punchy, photo-led sequence with one focus per frame. This is a celebratory social post, not an audit. Keep calculations and source notes behind the scenes, not on the pictures.
 
 1. **2026 at Storm Wellness Club** — opening frame using a real club photograph.
 2. **People in classes** — recheck the previously reported 270 different people, 1,141 attended spots and 266 classes through December 25. No ratings or reviews.
 3. **Showing up** — member check-ins and personal training remain separately identified. A member check-in plus a PT visit counts as two visits. Do not present the incomplete PT history as a full-year total.
 4. **Spa Aella** — verify the previously proposed massage-hours highlight and its start date before including it.
-5. **Behind the scenes** — approximately 24,000 cleaning wipes used, based on 27,040 purchased and about 2,800 remaining. Clearly present this as an estimate.
+5. **Behind the scenes** — “24,000+ wipes. You kept us busy.” Use the rounded highlight supported by the owner’s stock estimate; do not print “approximately,” calculations or explanatory disclaimers on the picture.
 6. **Gathering together** — verify the dated 2026 gatherings proposed earlier and use their approved names.
 7. **Closing thank-you** — short draft wording for the owner’s review.
 
@@ -24,7 +24,7 @@ Older PT records, bottle-filler readings, loofahs and shampoo can be added when 
 - Warm brown, cream, beige and restrained burgundy/gold accents.
 - Large readable numbers, varied editorial compositions and generous space.
 - No stock or AI photography, private client details, revenue, ratings or fabricated testimonials.
-- Show an honest reporting cutoff wherever a figure could otherwise imply the completed calendar year.
+- Keep pictures short and celebratory, with no report-style footnotes. Use a single brief date note in the accompanying caption if needed; omit incomplete figures rather than clutter pictures with qualifications.
 
 ## Work order
 
@@ -41,4 +41,4 @@ Use a static image renderer and real existing club assets. Keep working files ou
 
 ## Success criteria
 
-The owner can review both formats, every displayed figure has a defensible source and date range, estimates are distinguished from exact counts, and nothing has been published.
+The owner can review both formats as a fun, cohesive social recap. Numbers remain supported without false precision, counting details stay off the pictures, and nothing has been published.
