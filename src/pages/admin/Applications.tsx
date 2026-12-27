@@ -5,7 +5,7 @@ import type { ApplicationSigning } from "@/lib/applicationSigning";
 import { applicationAnswer } from "@/lib/applicationAnswer";
 import { isSelfReferral } from "@/lib/selfReferral";
 import React, { useState, useEffect, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { useAuth } from "@/contexts/AuthContext";
@@ -2017,6 +2017,9 @@ export default function Applications() {
   return (
     <AdminLayout title="Membership Applications">
       <div className="space-y-6">
+        <div className="flex justify-end">
+          <Button variant="outline" asChild><Link to="/admin/member-welcome-preview">Preview welcome design</Link></Button>
+        </div>
         {/* Stats */}
         <div className="grid gap-4 md:grid-cols-3">
           <Card>

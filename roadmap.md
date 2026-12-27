@@ -670,3 +670,9 @@
 
 ## Front Desk and Admin sign-ins kept apart
 - [x] Front Desk pages use their own sign-in even when a front desk account signs in on the ordinary sign-in page; verified side by side with stand-in accounts (not real staff logins, not Safari). Publishing is the owner's action.
+
+## Personalized member approval welcome
+- [x] Prepare an editable, photo-led welcome preview using fictional applicants; letter, arrival, selected experiences and activation steps in one email. No sending or approval actions in the preview.
+- [x] Verify desktop/phone rendering, editing, images-disabled fallback and eight isolated personalization/security rules. Three fictional profiles checked; all images load; zero approval, AI, payment or email requests from preview. Build OK.
+- [ ] Owner reviews and approves the sample design and wording before enabling real applicant welcomes.
+- [ ] After that approval: connect individually reviewed drafts to the existing approval/send flow, save approval before sending, add send-only retry and duplicate protection, persist reviewed content and tracking, reconcile existing activation follow-ups without enabling unapproved reminder wording. Exercise all approval variants without real sends or charges, and deploy changed email functions. No website publish without owner instruction.
