@@ -1,47 +1,64 @@
-# Why activation charges are being refused, and making the screen say so
+# Let you charge and activate first; get the Membership Agreement signed at the front desk or on their dashboard
 
 ## What I found
 
-- When you press the button to activate a newly approved person and start their dues, the charge is refused if that person has not yet signed the Membership Agreement in their account. This is the rule you approved: sign first, then activate.
-- The refusal is not a card decline. Nothing is sent to the card at all.
-- The screen is not telling you that. Instead of the reason, it shows the unhelpful line "Edge Function returned a non-2xx status code". The real reason is being sent back, but the admin screens are not reading it. That is why it looks like charges are "not going through" for no reason.
-- The people waiting on you right now:
-  - Reyann Nassar (Gold): signed today at 5:52 PM Michigan time. Nothing is blocking her. She can be activated now.
-  - Narjess Al-Awady (Gold): has not signed. Her activation will be refused until she does.
-  - Lara Hazimeh (Silver): had not signed when you got the error earlier. Her record now shows as cancelled.
-- What I could not confirm: the saved activity log only goes back a few minutes, so I cannot see each individual refused attempt from earlier today. If one was refused for someone who had signed, tell me the name and I will trace that one.
+- Activation charges are being refused because the approved person has not yet signed the Membership Agreement. It is not a card decline; nothing reaches the card.
+- The screen does not say that. It shows "Edge Function returned a non-2xx status code" instead of the reason, which is why it looked like charges were failing for no reason.
+- Waiting on you right now:
+  - Reyann Nassar (Gold): signed today at 5:52 PM Michigan time. Nothing blocks her.
+  - Narjess Al-Awady (Gold): not signed, so she is refused today.
+  - Lara Hazimeh (Silver): was unsigned when you got the error; her record now shows cancelled.
+- Today the agreement sits in the member's Waivers tab and on their Membership page, not at the top of their dashboard.
+- I could not see each earlier refused attempt: the saved activity log only goes back a few minutes.
 
-## What I will change
+## What will change
 
-1. Show the real reason on screen
-   - Every place where staff start a membership charge (Applications, the member page, the member side panel, the billing follow-up page) will show the plain reason, for example: "Narjess has not signed the Membership Agreement yet. She needs to sign it in her account before you can activate her."
-   - Card declines, missing card and other refusals will also show their own plain reason instead of the technical line.
+1. You can activate and charge without the signature
+   - Remove the block in all places it exists: the activation charge, the payment link, the member's own activation payment, bulk activation, and the final "make active" step.
+   - Nobody is charged by this change itself. It only stops refusing you when you press the button.
 
-2. Show who is ready before you press anything
-   - On each approved person waiting for activation, show one of two labels: "Agreement signed – ready to activate" or "Waiting on Membership Agreement signature".
-   - When the signature is missing, the activate/charge button explains why it cannot be used instead of failing after you press it.
+2. Front desk is alerted at check-in
+   - When a member who has not signed checks in (scan or name search), the front desk sees a clear notice: "Needs to sign Membership Agreement", with a button to pull it up for the member to sign on the spot.
+   - The notice appears at the first check-in and every check-in after, until it is signed. It does not stop them from entering.
+   - The same label shows on their member page for staff.
 
-3. Wording
-   - The refusal message still says "new Membership Agreement" in the charge step. Change it to "Membership Agreement", as you asked.
+3. Easy to find for the member
+   - The moment they open their dashboard, the Membership Agreement is the first thing at the top: a short line and one button, "Review and sign Membership Agreement".
+   - It stays there until signed, then disappears.
+   - Signing uses the same steps as now: initials, the 12-month commitment acknowledgment, typed or drawn signature.
 
-4. Checks
-   - Check with sample people only: one signed, one not signed, one with a declined card. Confirm the right message appears for each and that no charge is attempted for the unsigned one.
-   - No real person will be charged, activated, cancelled or messaged.
+4. They can always view it
+   - Before signing: an "Open Membership Agreement" link to read the full document.
+   - After signing: their signed copy stays in their account (Waivers and Membership pages) with the date, to open any time.
+
+5. Clear messages for you
+   - When a charge really is refused (declined card, no card on file), the screen shows the plain reason instead of the technical line.
+   - Remaining "new Membership Agreement" wording in the charge step becomes "Membership Agreement".
 
 ## What stays the same
 
-- The rule itself: a new person must sign the Membership Agreement before activation or their first dues charge.
-- Existing members at annual renewal: a missing signature only flags them for you; it does not stop billing or access.
-- Prices, charge amounts, start dates and the agreement document.
+- The agreement document, initials, commitment acknowledgment and every saved signature.
+- Existing members at annual renewal: a missing signature only flags them for you.
+- Prices, amounts, start dates. No one is charged, activated, cancelled or messaged while I build and check this.
+
+## One thing to know
+
+- A person charged before signing has not yet accepted the 12-month commitment in writing. If they dispute a charge before signing, there is no signed agreement to show for that period. The front desk notice is what closes that gap, so it will stay visible until they sign.
 
 ## Optional ideas (not included unless you say so)
 
-- An item on your owner to-do list the moment an approved person signs, so you know they are ready.
-- A "Send signing reminder" button for people who have not signed. The message wording would need your approval first.
+- An item on your to-do list when an activated member is still unsigned after a set number of days.
+- A reminder email or text to unsigned members. Wording would need your approval.
+
+## Checks
+
+- Sample people only: an unsigned person can be activated and their charge step is no longer refused (charge itself stubbed); front desk notice shows at check-in and clears after signing; dashboard shows the agreement first and it opens; a declined card shows its own plain reason.
 
 ## Technical details
 
-- `src/lib/functionError.ts` already has `readFunctionError`; use it in `Applications.tsx`, `MemberDetail.tsx`, `MemberDetailSheet.tsx`, `useAdminPayments.ts`, `BillingArrears.tsx` wherever `stripe-payment` is invoked for activation or subscription creation, before falling back to `error.message`.
-- `supabase/functions/stripe-payment/index.ts`: five throws of 'The new Membership Agreement must be signed before activation.' (around lines 1227, 3510, 3943, 4020, 4256) change to "Membership Agreement"; redeploy `stripe-payment` only.
-- Ready/waiting label reads `membership_agreement_state(member_id)` (staff-permitted) and reuses `applicationHasCurrentAgreement`; no schema change.
-- Add a small test for the message mapping (unsigned agreement, decline, no card) beside the existing agreement tests.
+- Database migration: relax `enforce_new_member_agreement` so initial activation no longer raises when unsigned (keep the transition-marker protections); add `membership_agreement_required` to the `process_member_scan` result and the front desk search result from `membership_agreement_state_internal`.
+- `supabase/functions/stripe-payment/index.ts`: remove the five `onboarding_complete` throws (around lines 1227, 3510, 3943, 4020, 4256); redeploy `stripe-payment` only.
+- Client: drop `applicationHasCurrentAgreement` gates in `Applications.tsx` (lines ~488, 992, 1152) and the check in `useUserProfile.ts`; use `readFunctionError` in `Applications.tsx`, `MemberDetail.tsx`, `MemberDetailSheet.tsx`, `useAdminPayments.ts`, `BillingArrears.tsx`.
+- Member dashboard: top banner driven by `useMembershipAgreement` (`required`), linking to `MembershipAgreementPanel`; panel already links the PDF and history.
+- Front desk: notice in the scan result and member lookup card (`useMemberScanner`, front desk check-in views), with a "sign now" path that opens the member's signing screen; signing remains member-only (`sign_membership_agreement` requires the linked account).
+- Update `membershipAgreementActivation.test.ts`, `membershipAgreementDatabase.test.ts`, `useUserProfile.test.tsx` to the new rule; add a scan-alert test.
