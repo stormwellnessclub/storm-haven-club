@@ -71,6 +71,7 @@ import { GuestSpaFollowUp } from "@/components/spa/GuestSpaFollowUp";
 import { spaGuestContactSchema, newGuestCheckoutAccess, rememberGuestCheckout, type GuestCheckoutAccess } from "@/lib/spaGuestCheckout";
 import { suggestEmailFix } from "@/lib/emailTypo";
 import { readFunctionError } from "@/lib/functionError";
+import { spaBookingNoticeMinutes } from "../../../supabase/functions/_shared/spaBookingNotice";
 
 
 interface SpaBookingModalProps {
@@ -98,7 +99,8 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   const bookAppointment = useSpaBookAppointment();
   const queryClient = useQueryClient();
 
-  // Online spa bookings allow same-day appointments with at least 2 hours' notice
+  // Red Light and dry cryo need no advance notice; other treatments need two hours.
+  const bookingNoticeMinutes = service ? spaBookingNoticeMinutes(service) : 120;
   const creditTypeForService = service ? getWellnessCreditType(service.name) : null;
   const isSameDayEligible = true;
 
@@ -259,12 +261,12 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   // filtering out slots already booked (including 15-min cleanup buffer).
   const availableStartTimes = useMemo(() => {
     if (!service || !selectedDate || closuresLoading || closuresError) return [];
-    // For same-day wellness bookings, require ≥ 20 min notice from now
+    // Exclude past times, adding notice only for treatments that require it.
     let minStartTime: string | undefined;
     if (isSameDayEligible && isSameDay(selectedDate, new Date())) {
-      const cutoff = addMinutesFn(new Date(), 120);
+      const cutoff = addMinutesFn(new Date(), bookingNoticeMinutes);
       if (!isSameDay(cutoff, selectedDate)) return [];
-      minStartTime = format(cutoff, "HH:mm");
+      minStartTime = format(cutoff, "HH:mm:ss");
     }
     return generateAvailableStartTimes(
       availability,
@@ -276,7 +278,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
       undefined,
       minStartTime
     );
-  }, [availability, service, selectedDate, bookedSlots, closureSlots, closuresLoading, closuresError, isSameDayEligible, effectiveDuration]);
+  }, [availability, service, selectedDate, bookedSlots, closureSlots, closuresLoading, closuresError, isSameDayEligible, effectiveDuration, bookingNoticeMinutes]);
 
   const coverageOnDate = useMemo(() => {
     if (!service || !selectedDate) return false;
@@ -993,7 +995,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                   <p className="text-sm font-medium">
                     No openings on {format(selectedDate, "EEEE, MMMM d")} that fit this service.
                   </p>
-                  {isSameDay(selectedDate, new Date()) && (
+                  {bookingNoticeMinutes > 0 && isSameDay(selectedDate, new Date()) && (
                     <p className="text-xs text-muted-foreground">
                       Online bookings need at least 2 hours' notice. Members can message us to request a time sooner today.
                     </p>

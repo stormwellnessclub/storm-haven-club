@@ -663,3 +663,7 @@
 - [x] Prepare and check the approved preview-only recap: seven Instagram post and seven Story pictures, real club photos, verified highlights, nothing published.
 - [ ] Café highlight remains out until café quantities and Clover sales are reconciled.
 - [ ] Waiting on owner: Clover café sales, older personal training visits, supply counts (wipes, bottle filler, loofahs, shampoo). Then recount, get highlights approved, design.
+
+## Red Light and dry cryo booking notice
+- [x] Remove two-hour notice only for Red Light Therapy and dry cryo; retain past-time, availability and other-treatment checks.
+- [x] Four isolated rule tests and five guest-date tests pass; preview shows 4 PM choices at 3:57 PM for Red Light and ZeroBody Cryo, while massage begins at 6 PM. Guest booking check deployed; no real bookings, charges or messages. Website publishing remains the owner’s action.

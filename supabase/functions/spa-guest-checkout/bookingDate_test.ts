@@ -8,8 +8,14 @@ const msg = 'Choose a time at least 2 hours from now.';
 Deno.test('Every treatment can be booked today with 2 hours notice', () => {
   for (const s of services) assertEquals(guestBookingDateError(s, '2026-10-28', '12:00', now), null);
 });
-Deno.test('Same-day bookings under 2 hours notice are rejected', () => {
-  for (const s of services) for (const t of ['09:00', '10:20', '11:59']) assertEquals(guestBookingDateError(s, '2026-10-28', t, now), msg);
+Deno.test('Other spa treatments still reject bookings under 2 hours notice', () => {
+  for (const s of services.slice(0, 2)) for (const t of ['09:00', '10:20', '11:59']) assertEquals(guestBookingDateError(s, '2026-10-28', t, now), msg);
+});
+Deno.test('Red Light and dry cryo allow available times with no advance notice', () => {
+  for (const name of ['Red Light Therapy', 'Dry Cryotherapy', 'ZeroBody Cryo']) {
+    for (const time of ['10:00', '10:20', '11:59']) assertEquals(guestBookingDateError({name, category:'Recovery'}, '2026-10-28', time, now), null);
+    assertEquals(guestBookingDateError({name, category:'Recovery'}, '2026-10-28', '09:59', now), 'Choose a time that has not already passed.');
+  }
 });
 Deno.test('Past dates and dates beyond the horizon remain blocked', () => {
   for (const date of ['2026-10-27', '2027-02-01']) assertEquals(guestBookingDateError(services[0], date, '11:00', now), 'Choose an eligible appointment date within three months.');
