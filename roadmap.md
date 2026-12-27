@@ -672,6 +672,8 @@
 - [x] Front Desk pages use their own sign-in even when a front desk account signs in on the ordinary sign-in page; verified side by side with stand-in accounts (not real staff logins, not Safari). Publishing is the owner's action.
 
 ## Personalized member approval welcome
+- [x] Diagnose the December 27 activation error: Lara Hazimeh has no Membership Agreement acceptance on record; subscription creation was refused by the signing check. No activation, charge or applicant message performed during diagnosis.
+- [ ] Send the owner one visual welcome sample by email, without approving an applicant or enabling real welcome sends; waiting on her choice of recipient address.
 - [x] Prepare an editable, photo-led welcome preview using fictional applicants; letter, arrival, selected experiences and activation steps in one email. No sending or approval actions in the preview.
 - [x] Verify desktop/phone rendering, editing, images-disabled fallback and eight isolated personalization/security rules. Three fictional profiles checked; all images load; zero approval, AI, payment or email requests from preview. Build OK.
 - [ ] Owner reviews and approves the sample design and wording before enabling real applicant welcomes.
