@@ -658,3 +658,6 @@
 - [x] Unique's intake-only text delivered; email recorded sent to corrected address. No message to Janeir, no charge.
 - [x] Four database rule tests pass; real saved cards visible in admin, Front Desk and therapist schedule on desktop/phone; practice-only linking request exercised without live client changes. Code check passed.
 - [ ] Owner publishes the new staff card/status display.
+
+## 2026 year in review (Stories and Instagram post)
+- [ ] Waiting on owner: Clover café sales, older personal training visits, supply counts (wipes, bottle filler, loofahs, shampoo). Then recount, get highlights approved, design.
