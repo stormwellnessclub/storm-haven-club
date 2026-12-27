@@ -660,4 +660,6 @@
 - [ ] Owner publishes the new staff card/status display.
 
 ## 2026 year in review (Stories and Instagram post)
+- [x] Prepare and check the approved preview-only recap: seven Instagram post and seven Story pictures, real club photos, verified highlights, nothing published.
+- [ ] Café highlight remains out until café quantities and Clover sales are reconciled.
 - [ ] Waiting on owner: Clover café sales, older personal training visits, supply counts (wipes, bottle filler, loofahs, shampoo). Then recount, get highlights approved, design.
