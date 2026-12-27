@@ -485,7 +485,7 @@ export default function Applications() {
       isPreLaunch?: boolean;
     }) => {
       if (autoActivate) {
-        if (!await applicationHasCurrentAgreement(id)) throw new Error("The new Membership Agreement must be signed before activation.");
+        if (!await applicationHasCurrentAgreement(id)) throw new Error("The Membership Agreement must be signed before activation.");
       }
       const { error } = await supabase
         .from("membership_applications")
@@ -989,7 +989,7 @@ export default function Applications() {
     
     setIsSingleActivating(true);
     try {
-      if (!await applicationHasCurrentAgreement(singleActivationTarget.id)) throw new Error("The new Membership Agreement must be signed before activation.");
+      if (!await applicationHasCurrentAgreement(singleActivationTarget.id)) throw new Error("The Membership Agreement must be signed before activation.");
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -1149,7 +1149,7 @@ export default function Applications() {
     setIsCharging(true);
     try {
       if (afterChargeOptions.autoActivate) {
-        if (!await applicationHasCurrentAgreement(chargeTarget.id)) throw new Error("The new Membership Agreement must be signed before charging for automatic activation.");
+        if (!await applicationHasCurrentAgreement(chargeTarget.id)) throw new Error("The Membership Agreement must be signed before charging for automatic activation.");
       }
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
@@ -1855,7 +1855,7 @@ export default function Applications() {
       
       for (const app of applicationsToActivate) {
         try {
-          if (!await applicationHasCurrentAgreement(app.id)) { failedCharges.push(`${app.full_name} — new agreement unsigned`); continue; }
+          if (!await applicationHasCurrentAgreement(app.id)) { failedCharges.push(`${app.full_name} — Membership Agreement unsigned`); continue; }
         } catch {
           failedCharges.push(`${app.full_name} — agreement verification failed`); continue;
         }
