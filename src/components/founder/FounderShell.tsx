@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { Banknote, CalendarDays, CircleCheck, Clapperboard, ListTodo, Menu, Sparkles, Ticket, UserRound, UsersRound, type LucideIcon } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useFounder } from "@/hooks/useFounder";
 import { useTeam, useWaiting } from "@/hooks/useFounderAgents";
@@ -27,6 +28,9 @@ function AssistantSheet({ onClose, refresh }: { onClose: () => void; refresh: ()
     <p>Not listed? Add a staff login in <Link to="/admin/staff-roles">Staff Management</Link> first.</p></Sheet>;
 }
 
+const ICON: Partial<Record<PageKey, LucideIcon>> = { today: CircleCheck, team: Sparkles, events: Ticket, assistant: UserRound, brand: Clapperboard, payroll: Banknote, calendar: CalendarDays, list: ListTodo };
+const Icon = ({ k }: { k: PageKey }) => { const I = ICON[k] ?? UsersRound; return <I size={19} strokeWidth={1.6} aria-hidden />; };
+
 type Props = { side: Side; assistantSet: boolean; refreshStatus: () => void };
 /** What is waiting at the club is read for the owner only. */
 export function FounderShell(p: Props) { return p.side === "owner" ? <OwnerShell {...p} /> : <Shell {...p} waiting={null} />; }
@@ -47,13 +51,14 @@ function Shell({ side, assistantSet, refreshStatus, waiting }: Props & { waiting
   const first = useRef(true);
   useEffect(() => { if (first.current) { first.current = false; return; } if (!focus) window.scrollTo(0, 0); main.current?.focus({ preventScroll: true }); }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (!menu) return; const k = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [menu]);
+  const lights = d.now.minutes / 60, hour = lights < 5 || lights >= 20 ? "night" : lights < 10 ? "dawn" : lights < 16 ? "day" : "dusk", [glow, setGlow] = useState(0);
   const phone = owner ? ["today", "team", "events", "assistant"] : ["assistant", "team", "calendar", "events"];
-  return <div className="fd"><aside className="fd-menu" data-open={menu || undefined} id="fd-menu"><p className="fd-brand">Founder dashboard</p>
-      <nav aria-label="Dashboard">{pages.map((p) => <button key={p.key} aria-current={p.key === page ? "page" : undefined} onClick={() => go(p.key)}><span>{p.label}</span>{p.badge && <b>{p.badge}</b>}</button>)}</nav>
+  return <div className="fd" data-hour={hour} data-page={page}><div className="fd-light" aria-hidden="true" key={`light-${glow}`} data-glow={glow || undefined}><div><i /><i /><i /></div></div><aside className="fd-menu" data-open={menu || undefined} id="fd-menu"><p className="fd-brand">Founder dashboard</p>
+      <nav aria-label="Dashboard">{pages.map((p) => <button key={p.key} aria-current={p.key === page ? "page" : undefined} onClick={() => go(p.key)}><Icon k={p.key} /><span>{p.label}</span>{p.badge && <b>{p.badge}</b>}</button>)}</nav>
       <div className="fd-foot">{owner && <button onClick={() => { setMenu(false); setAccess(true); }}>{assistantSet ? "Assistant access" : "Give assistant access"}</button>}<Link to="/admin/operations">Staff duties</Link><Link to="/admin">Back to admin</Link></div></aside>
     {menu && <button className="fd-shade" aria-label="Close the menu" onClick={() => setMenu(false)} />}
     <main ref={main} tabIndex={-1}>{f.loading ? <div className="fd-page"><p role="status">Opening your dashboard.</p></div> : f.error ? <div className="fd-page"><h1>That didn’t open</h1><p role="alert">{(f.error as Error).message}</p><button className="fd-go" onClick={f.retry}>Try again</button></div>
-      : page === "today" ? <ReadyPage f={f} team={team} ready={ready} desk={desk} go={go} onEdit={setEditing} onLink={(to) => nav(to)} /> : page === "team" ? <TeamPage f={f} team={team} agent={agent} open={desk} /> : page === "calendar" ? <CalendarPage f={f} go={go} onEdit={setEditing} /> : page === "list" ? <ListPage f={f} onEdit={setEditing} /> : page === "events" ? <EventsPage f={f} onEdit={setEditing} focus={focus} /> : page === "brand" ? <BrandPage f={f} /> : page === "payroll" ? <PayrollPage f={f} /> : <AssistantPage f={f} team={team} desk={desk} onEdit={setEditing} go={go} />}</main>
-    <nav className="fd-phone" aria-label="Quick menu">{pages.filter((p) => phone.includes(p.key)).map((p) => <button key={p.key} aria-current={p.key === page ? "page" : undefined} onClick={() => go(p.key)}>{p.key === "team" ? "Team" : p.key === "today" ? "Ready" : p.label}</button>)}<button aria-expanded={menu} aria-controls="fd-menu" onClick={() => setMenu(!menu)}>More</button></nav>
+      : page === "today" ? <ReadyPage onYes={() => setGlow((n) => n + 1)} f={f} team={team} ready={ready} desk={desk} go={go} onEdit={setEditing} onLink={(to) => nav(to)} /> : page === "team" ? <TeamPage f={f} team={team} agent={agent} open={desk} /> : page === "calendar" ? <CalendarPage f={f} go={go} onEdit={setEditing} /> : page === "list" ? <ListPage f={f} onEdit={setEditing} /> : page === "events" ? <EventsPage f={f} onEdit={setEditing} focus={focus} /> : page === "brand" ? <BrandPage f={f} /> : page === "payroll" ? <PayrollPage f={f} /> : <AssistantPage f={f} team={team} desk={desk} onEdit={setEditing} go={go} />}</main>
+    <nav className="fd-phone" aria-label="Quick menu">{pages.filter((p) => phone.includes(p.key)).map((p) => <button key={p.key} aria-current={p.key === page ? "page" : undefined} onClick={() => go(p.key)}><Icon k={p.key} />{p.key === "team" ? "Team" : p.key === "today" ? "Ready" : p.label}</button>)}<button aria-expanded={menu} aria-controls="fd-menu" onClick={() => setMenu(!menu)}><Menu size={19} strokeWidth={1.6} aria-hidden />More</button></nav>
     {editing && <ItemSheet f={f} editing={editing} onClose={() => setEditing(null)} />}{access && <AssistantSheet onClose={() => setAccess(false)} refresh={refreshStatus} />}</div>;
 }

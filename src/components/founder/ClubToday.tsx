@@ -13,6 +13,24 @@ export function inRows<T extends { start: number; end: number }>(l: T[]): T[][] 
   return rows;
 }
 
+/** How many people are booked in at each ten minutes: everyone in a class, and one for each spa or training visit. */
+export function crowd(l: DayMark[], from: number, to: number) {
+  return Array.from({ length: Math.floor((to - from) / 10) + 1 }, (_, i) => from + i * 10).map((m) => ({ m, n: l.filter((x) => x.start <= m && x.end > m).reduce((s, x) => s + (x.booked ?? 1), 0) }));
+}
+/** How the building fills across the day, with now marked on it. */
+export function ClubPulse({ f, team }: { f: Founder; team: Team }) {
+  const { club } = team, now = f.data.now.minutes, l = [...(club.classes ?? []), ...(club.spa ?? []), ...(club.training ?? [])];
+  if (!l.length) return <section className="fd-panel"><h2>The club today</h2><p>{club.problem ? "Today’s bookings didn’t load." : "Nothing is booked at the club today."}</p></section>;
+  const from = Math.floor(Math.min(...l.map((x) => x.start)) / 60) * 60, to = Math.min(1440, Math.ceil(Math.max(...l.map((x) => x.end)) / 60) * 60), p = crowd(l, from, to), most = Math.max(1, ...p.map((x) => x.n)), top = p.find((x) => x.n === most) ?? p[0];
+  const x = (m: number) => ((m - from) / (to - from)) * 300, y = (n: number) => 84 - (n / most) * 74, soft = p.map((_, i) => { let s = 0, w = 0; p.forEach((q, j) => { const k = Math.exp(-((i - j) ** 2) / 8); s += q.n * k; w += k; }); return s / w; });
+  const line = soft.map((n, i) => { if (!i) return `M0 ${y(n)}`; const mid = (x(p[i - 1].m) + x(p[i].m)) / 2; return `C${mid} ${y(soft[i - 1])} ${mid} ${y(n)} ${x(p[i].m)} ${y(n)}`; }).join(""), here = now >= from && now <= to, booked = l.reduce((n, q) => n + (q.booked ?? 1), 0), at = Math.min(p.length - 1, Math.max(0, Math.round((now - from) / 10)));
+  return <section className="fd-panel fd-pulse"><div className="fd-between"><h2>The club today</h2>{club.checkedIn != null && <small>{plural(club.checkedIn, "check-in")} so far</small>}</div>
+    <p className="fd-figure"><b>{booked}</b> booked in</p>
+    <div className="fd-curve"><svg viewBox="0 0 300 86" preserveAspectRatio="none" role="img" aria-label={`Busiest at ${clock(top.m)} with ${plural(most, "person", "people")}`}><defs><linearGradient id="fd-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--spark)" stopOpacity=".5" /><stop offset="1" stopColor="var(--spark)" stopOpacity="0" /></linearGradient></defs><path d={`${line}L300 86L0 86Z`} fill="url(#fd-fill)" /><path d={line} className="fd-curve-line" /></svg>
+      {here && <i style={{ left: `${x(now) / 3}%`, top: `${(y(soft[at]) / 86) * 100}%` }} />}</div>
+    <div className="fd-between"><small>{clock(from)}</small><small>Busiest at {clock(top.m)}, {plural(most, "person", "people")}</small><small>{clock(to)}</small></div></section>;
+}
+
 /** The whole day on one line of time, with a marker for now. Choose anything to read about it. */
 export function ClubToday({ f, team, onEdit, toCalendar, toEvent }: { f: Founder; team: Team; onEdit: (e: Editing) => void; toCalendar: () => void; toEvent: (key: string) => void }) {
   const [picked, setPicked] = useState<string | null>(null), { club } = team, now = f.data.now.minutes, own: Mark[] = [], loose: string[] = [];

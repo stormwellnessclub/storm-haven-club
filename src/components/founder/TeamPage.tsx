@@ -19,11 +19,11 @@ export function TeamStrip({ f, team, open, current }: { f: Founder; team: Team; 
   })}</ul>;
 }
 
-export function AskBox({ team, agent, label, placeholder, onAsk, children }: { team: Team; agent: AgentKey; label: string; placeholder: string; onAsk?: () => void; children?: (words: string, clear: () => void) => React.ReactNode }) {
+export function AskBox({ team, agent, label, placeholder, onAsk, rows = 2, children }: { team: Team; agent: AgentKey; label: string; placeholder: string; onAsk?: () => void; rows?: number; children?: (words: string, clear: () => void) => React.ReactNode }) {
   const [text, setText] = useState(""), busy = team.working(agent);
   const send = (words: string) => { if (!words.trim() || busy) return; void team.ask(agent, words); setText(""); onAsk?.(); };
   return <form className="fd-ask" onSubmit={(e) => { e.preventDefault(); send(text); }}>
-    <textarea rows={2} aria-label={label} placeholder={placeholder} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
+    <textarea rows={rows} aria-label={label} placeholder={placeholder} maxLength={2000} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text); } }} />
     <div className="fd-row"><button className="fd-go" disabled={!text.trim() || busy || team.off}>{busy ? "Working" : "Ask"}</button>{children?.(text, () => setText(""))}</div></form>;
 }
 export function Jobs({ team, agent, onAsk }: { team: Team; agent: AgentKey; onAsk?: () => void }) {
