@@ -32,8 +32,8 @@ function Person({ p, on, toggle, words, change, editing, problem, pick, first }:
 }
 
 type Turn = { at: number; of: number; next?: Work; step: (by: number) => void };
-function Card({ w, ready, onAction, turn, answered }: { w: Work; ready: ReadyWork; onAction: (a: Action) => void; turn: Turn; answered: (how: "yes" | "no") => void }) {
-  const [off, setOff] = useState<string[]>([]), [words, setWords] = useState<Record<string, string>>({}), [all, setAll] = useState(false), [editing, setEditing] = useState(false), box = useRef<HTMLElement>(null), since = useRef(Date.now());
+function Card({ w, ready, onAction, turn, answered, drafts }: { drafts: Record<string, Record<string, string>>; w: Work; ready: ReadyWork; onAction: (a: Action) => void; turn: Turn; answered: (how: "yes" | "no") => void }) {
+  const [off, setOff] = useState<string[]>([]), [words, setWords] = useState<Record<string, string>>(drafts[w.key] ?? {}), [all, setAll] = useState(false), [editing, setEditing] = useState(false), box = useRef<HTMLElement>(null), since = useRef(Date.now());
   const pieces = w.type === "do" ? [] : w.pieces, chosen = pieces.filter((p) => !off.includes(p.id)), busy = ready.busy?.key === w.key, many = pieces.length > 1 && (w.type === "send" || w.key === "quiet");
   const bad = w.type === "send" && w.key !== "invite" ? chosen.map((p) => ({ p, c: checkWords(words[p.id] ?? p.words) })).find((x) => "problem" in x.c) : undefined;
   const shown = all ? pieces : pieces.slice(0, 5), stop = !!ready.busy || !!bad || (w.type !== "do" && !chosen.length), written = pieces.some((p) => p.words != null);
@@ -55,7 +55,7 @@ function Card({ w, ready, onAction, turn, answered }: { w: Work; ready: ReadyWor
     <div className="fd-from"><p><AgentMark k={w.agent} size={34} />{agentName(w.agent)}</p>{turn.of > 1 && <div className="fd-turn"><button aria-label="The one before" onClick={() => turn.step(-1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" /></svg></button><span>{turn.at} of {turn.of}</span><button aria-label="The next one" onClick={() => turn.step(1)}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" /></svg></button></div>}</div>
     <div className="fd-paper" tabIndex={0} role="region" aria-label={w.title}><h2>{w.title}</h2><p>{w.why}</p>
       {w.type === "do" ? w.list.length > 0 && <ul className="fd-facts">{w.list.map((t, i) => <li key={i}>{t}</li>)}</ul>
-        : <ul className="fd-persons">{shown.map((p, i) => <Person key={p.id} first={i === 0} p={p} pick={many} editing={editing} on={!off.includes(p.id)} toggle={() => setOff((l) => (l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id]))} words={p.words == null ? null : words[p.id] ?? p.words} change={(t) => setWords((x) => ({ ...x, [p.id]: t }))} problem={ready.problems[p.key]} />)}</ul>}
+        : <ul className="fd-persons">{shown.map((p, i) => <Person key={p.id} first={i === 0} p={p} pick={many} editing={editing} on={!off.includes(p.id)} toggle={() => setOff((l) => (l.includes(p.id) ? l.filter((x) => x !== p.id) : [...l, p.id]))} words={p.words == null ? null : words[p.id] ?? p.words} change={(t) => { const next = { ...words, [p.id]: t }; drafts[w.key] = next; setWords(next); }} problem={ready.problems[p.key]} />)}</ul>}
       {pieces.length > shown.length && <button className="fd-text fd-start" onClick={() => setAll(true)}>Show the other {pieces.length - shown.length}</button>}
       {w.type !== "do" && w.page && <Link className="fd-text fd-start" to={w.page}>See the requests</Link>}</div>
     <div className="fd-answer">{bad && "problem" in bad.c && <p role="alert">{bad.p.name}: {bad.c.problem}</p>}
@@ -73,32 +73,34 @@ export function ReadyPage({ f, team, ready, go, onEdit, onLink, desk, onYes }: P
   const notes = f.data.shared.filter((x) => x.kind === "note" && x.created_by !== f.side && !x.done_at);
   const count = (k: AgentKey) => work.filter((x) => x.agent === k).reduce((n, x) => n + amount(x), 0);
   // The open card stays open while new requests arrive, so nobody loses words they are changing. Focus moves only after a yes or a no.
-  const last = useRef<string>(), left = useRef<HTMLElement | null>(null), how = useRef<"yes" | "no" | null>(null);
+  const last = useRef<string>(), left = useRef<HTMLElement | null>(null), drafts = useRef<Record<string, Record<string, string>>>({}), how = useRef<"yes" | "no" | null>(null);
   useEffect(() => { if (ready.loading) return; if (w && picked !== w.key) setPicked(w.key); if (last.current && w?.key !== last.current && document.activeElement === document.body) top.current?.focus({ preventScroll: true }); last.current = w?.key; }, [w, picked, ready.loading]);
+  const light = useRef(onYes); light.current = onYes;
   // The answered page leaves the desk where you can see it: up and away for a yes, off to the side for a no.
   useEffect(() => {
     const old = left.current, now = top.current?.querySelector<HTMLElement>(".fd-ready") ?? null;
     left.current = now;
     if (!old || old === now) return;
     const went = how.current; how.current = null;
+    if (went === "yes") light.current();
     if (!went || matchMedia("(prefers-reduced-motion: reduce)").matches || !top.current) return;
     const ghost = old.cloneNode(true) as HTMLElement;
     ghost.dataset.went = went; ghost.setAttribute("aria-hidden", "true"); ghost.inert = true; ghost.addEventListener("animationend", () => ghost.remove()); setTimeout(() => ghost.remove(), 900);
     top.current.append(ghost);
   }, [w?.key, ready.loading]);
-  const at = w ? work.indexOf(w) : 0, step = (by: number) => { if (work.length > 1) setPicked(work[(at + by + work.length) % work.length].key); };
+  const at = w ? work.indexOf(w) : 0, step = (by: number) => { how.current = null; if (work.length > 1) setPicked(work[(at + by + work.length) % work.length].key); };
   /** Choosing a helper opens their first piece, then the next each time after. */
-  const open = (k: AgentKey) => { const l = work.filter((x) => x.agent === k); if (!l.length) return desk(k); setPicked(l[(l.indexOf(w!) + 1) % l.length].key); if (innerWidth <= 1100) top.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  const open = (k: AgentKey) => { const l = work.filter((x) => x.agent === k); if (!l.length) return desk(k); how.current = null; setPicked(l[(l.indexOf(w!) + 1) % l.length].key); if (innerWidth <= 1100) top.current?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
   const onAction = (a: Action) => (a.do === "open" ? go(a.page, a.event) : a.do === "link" ? onLink(a.to) : void f.run(a));
   const add = async (words: string, clear: () => void) => { const got = readQuick(words, f.today); setAdding(true); try { await f.act.addMine([{ title: got.title, item_date: got.date, start_time: got.start != null ? toTime(got.start) : null, minutes: got.start != null ? 30 : null }]); clear(); toast(`On your list${got.date ? ` for ${dayWord(got.date, f.today)}${got.start != null ? ` at ${clock(got.start)}` : ""}` : ""}: ${got.title}`); } catch { /* the words stay in the box */ } setAdding(false); };
   const hello = h < 12 ? "Good morning" : h < 17 ? "Good afternoon" : "Good evening";
   return <div className="fd-front">
-    <header className="fd-hello"><p>{hello}. It is {longDay(f.today)}.</p><h1>{ready.loading ? "Gathering what is done." : work.length ? `${inWords(work.length)} ${work.length === 1 ? "thing is" : "things are"} ready for your yes.` : "Everything is handled."}</h1></header>
+    <header className="fd-hello"><p>{hello}. It is {longDay(f.today)}.</p><h1>{ready.loading ? "Gathering what is done." : work.length ? `${inWords(work.length)} ${work.length === 1 ? "thing is" : "things are"} ready for your yes.` : ready.error ? "Something didn’t load." : "Everything is handled."}</h1></header>
     <div className="fd-main">
       {notes.map((n) => <article className="fd-panel fd-note" key={n.id}><div><h2>A note from your assistant</h2><p>{n.title}</p></div><button onClick={() => void f.act.changeWithUndo("shared", n, { done_at: new Date().toISOString() }, "Got it")}>Got it</button></article>)}
       {ready.error && <p className="fd-panel" role="alert">Some of the finished work didn’t load, so nothing from it is offered here. <button className="fd-text" onClick={ready.retry}>Try again</button></p>}
       <div className="fd-deck" ref={top} tabIndex={-1} aria-label="Ready for your yes">
-        {w && !ready.loading ? <Card key={w.key} w={w} ready={ready} onAction={onAction} answered={(x) => { how.current = x; if (x === "yes") onYes(); }} turn={{ at: at + 1, of: work.length, step, next: work.length > 1 ? work[(at + 1) % work.length] : undefined }} /> : !ready.loading && <article className="fd-ready fd-clear"><div className="fd-paper"><h2>Nothing needs your yes</h2><p>When somebody asks for something, the answer will be written and waiting here.</p></div></article>}</div>
+        {w && !ready.loading ? <Card key={w.key} w={w} ready={ready} onAction={onAction} drafts={drafts.current} answered={(x) => { how.current = x; }} turn={{ at: at + 1, of: work.length, step, next: work.length > 1 ? work[(at + 1) % work.length] : undefined }} /> : !ready.loading && !ready.error && <article className="fd-ready fd-clear"><div className="fd-paper"><h2>Nothing needs your yes</h2><p>When somebody asks for something, the answer will be written and waiting here.</p></div></article>}</div>
       <ul className="fd-crew" aria-label="Your team, and how much each has ready">{teamFor(f.side).map((a) => { const n = count(a.key), working = team.working(a.key); return <li key={a.key}><button aria-current={w?.agent === a.key || undefined} data-has={n > 0 || undefined} onClick={() => open(a.key)}><AgentMark k={a.key} size={34} state={working ? "working" : markState(team, a.key) === "working" ? "working" : "calm"} /><strong>{a.name}</strong><span>{working ? "Working now" : n ? `${n} ready` : "All quiet"}</span></button></li>; })}</ul>
     </div>
     <aside className="fd-aside" aria-label="The club at a glance"><ClubPulse f={f} team={team} />
