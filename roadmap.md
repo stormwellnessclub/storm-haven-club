@@ -673,7 +673,7 @@
 
 ## Personalized member approval welcome
 - [x] Diagnose the December 27 activation error: Lara Hazimeh has no Membership Agreement acceptance on record; subscription creation was refused by the signing check. No activation, charge or applicant message performed during diagnosis.
-- [ ] Send the owner one visual welcome sample by email, without approving an applicant or enabling real welcome sends; waiting on her choice of recipient address.
+- [x] Send one visual welcome sample to storm@stormwellnessclub.com: provider accepted and email audit recorded sent December 27 at 5:34 PM Detroit. Fictional Alex, real club photos, shared welcome renderer; recipient restriction and eleven tests pass. No applicant approval, applicant email or website publish.
 - [x] Prepare an editable, photo-led welcome preview using fictional applicants; letter, arrival, selected experiences and activation steps in one email. No sending or approval actions in the preview.
 - [x] Verify desktop/phone rendering, editing, images-disabled fallback and eight isolated personalization/security rules. Three fictional profiles checked; all images load; zero approval, AI, payment or email requests from preview. Build OK.
 - [ ] Owner reviews and approves the sample design and wording before enabling real applicant welcomes.
