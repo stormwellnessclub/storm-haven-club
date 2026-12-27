@@ -1,3 +1,4 @@
+import { ApplicationAgreementLabel } from "@/components/admin/MembershipAgreementDeskNotice";
 import { useState, useMemo, useEffect } from "react";
 import { format, addDays, startOfDay } from "date-fns";
 import { CalendarIcon, Zap, CreditCard, AlertCircle, Loader2, Lock, CalendarCheck, AlertTriangle, Banknote } from "lucide-react";
@@ -163,6 +164,8 @@ export function SingleActivationDialog({
               : "Approve with a fixed start date. Member will complete payment setup."}
           </DialogDescription>
         </DialogHeader>
+
+        <ApplicationAgreementLabel applicationId={application?.id} />
 
         <div className="space-y-4 py-4">
           {/* Activation Mode Toggle */}

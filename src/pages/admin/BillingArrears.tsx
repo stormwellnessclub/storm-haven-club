@@ -33,6 +33,7 @@ import { BulkSmsDialog } from "@/components/admin/BulkSmsDialog";
 import { BulkOutreachDialog } from "@/components/admin/BulkOutreachDialog";
 import { CancellationNoticeDialog } from "@/components/admin/CancellationNoticeDialog";
 import { BillingReconciliationPanel } from "@/components/admin/BillingReconciliationPanel";
+import { functionErrorMessage } from "@/lib/functionError";
 
 
 function DunningBadge({ row }: { row: ArrearsRow }) {
@@ -147,7 +148,7 @@ function CreateDuesSubButton({ row, onDone }: { row: ArrearsRow; onDone: () => v
       toast.success(`Dues subscription created · first charge ${firstCharge}`);
       onDone();
     } catch (e: any) {
-      toast.error(e?.message || "Failed to create subscription");
+      toast.error(await functionErrorMessage(e, "Failed to create subscription"), { duration: 12000 });
     } finally {
       setBusy(false);
     }

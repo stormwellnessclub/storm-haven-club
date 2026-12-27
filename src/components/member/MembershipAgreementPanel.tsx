@@ -142,9 +142,16 @@ export function MembershipAgreementNotice() {
             {q.data.due_on}.
           </p>
         )}
-        <Button asChild>
-          <Link to="/member/waivers">Review and sign agreement</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to="/member/waivers#membership-agreement">Review and sign Membership Agreement</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <a href={resolvePdfUrl(q.data.current.document_url)} target="_blank" rel="noopener noreferrer">
+              Open Membership Agreement
+            </a>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
@@ -174,7 +181,7 @@ export function MembershipAgreementPanel() {
     acknowledged && independentAcknowledged &&
     (mode === "typed" ? signature.trim().length >= 2 : signature.length >= 100);
   return (
-    <Card>
+    <Card id="membership-agreement" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>Membership Agreement</CardTitle>
       </CardHeader>
@@ -186,6 +193,13 @@ export function MembershipAgreementPanel() {
           </p>
         )}
         <p className="text-sm">Membership Agreement</p>
+        {state.signed && (
+          <Button variant="outline" asChild>
+            <a href={resolvePdfUrl(state.current.document_url)} target="_blank" rel="noopener noreferrer">
+              Open Membership Agreement
+            </a>
+          </Button>
+        )}
         {!state.signed && (
           <div className="space-y-4">
             <Button variant="outline" asChild>

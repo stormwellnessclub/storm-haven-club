@@ -10,3 +10,13 @@ export async function readFunctionError(error: unknown): Promise<{ error?: strin
   }
   return null;
 }
+
+// Plain reason for a failed function call: the function's own message when it sent one,
+// never the transport's "non-2xx status code" line.
+export async function functionErrorMessage(error: unknown, fallback: string): Promise<string> {
+  const body = await readFunctionError(error);
+  if (typeof body?.error === "string" && body.error.trim()) return body.error;
+  const message = error instanceof Error ? error.message : (error as { message?: unknown })?.message;
+  if (typeof message === "string" && message.trim() && !/non-2xx status code/i.test(message)) return message;
+  return fallback;
+}

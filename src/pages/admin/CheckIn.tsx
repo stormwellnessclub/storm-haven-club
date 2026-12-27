@@ -1,3 +1,4 @@
+import { MembershipAgreementDeskNotice } from "@/components/admin/MembershipAgreementDeskNotice";
 import { accountPauseLabel } from "@/lib/accountPause";
 import { MothersDayArrivalNote } from "@/components/admin/spa/MothersDayArrivalNote";
 import { useState } from "react";
@@ -269,6 +270,8 @@ export default function CheckIn() {
               />
             </div>
           </div>
+
+          <MembershipAgreementDeskNotice memberId={memberData.id} />
 
           {/* Member Info */}
           <div className="flex items-center gap-4">

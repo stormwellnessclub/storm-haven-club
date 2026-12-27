@@ -1,4 +1,4 @@
-import { applicationHasCurrentAgreement } from "@/lib/membershipAgreementActivation";
+import { functionErrorMessage } from "@/lib/functionError";
 import { formatInTimeZone } from "date-fns-tz";
 import { resolvePdfUrl } from "@/lib/pdfAssets";
 import type { ApplicationSigning } from "@/lib/applicationSigning";
@@ -484,9 +484,6 @@ export default function Applications() {
       lockedStartDate?: Date;
       isPreLaunch?: boolean;
     }) => {
-      if (autoActivate) {
-        if (!await applicationHasCurrentAgreement(id)) throw new Error("The Membership Agreement must be signed before activation.");
-      }
       const { error } = await supabase
         .from("membership_applications")
         .update({ status })
@@ -989,7 +986,6 @@ export default function Applications() {
     
     setIsSingleActivating(true);
     try {
-      if (!await applicationHasCurrentAgreement(singleActivationTarget.id)) throw new Error("The Membership Agreement must be signed before activation.");
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -1098,7 +1094,7 @@ export default function Applications() {
 
               if (subError) {
                 console.error("Failed to create subscription:", subError);
-                toast.error("Member activated but subscription creation failed. Create it manually.");
+                toast.error(`Member activated, but the dues subscription was not created: ${await functionErrorMessage(subError, "please create it from their member page")}`, { duration: 15000 });
               } else {
                 toast.success("Member activated with subscription!");
               }
@@ -1123,7 +1119,7 @@ export default function Applications() {
       setSingleActivationTarget(null);
     } catch (error: any) {
       console.error("Single activation error:", error);
-      toast.error(error.message || "Failed to activate member");
+      toast.error(await functionErrorMessage(error, "Failed to activate member"), { duration: 12000 });
     } finally {
       setIsSingleActivating(false);
     }
@@ -1148,9 +1144,6 @@ export default function Applications() {
 
     setIsCharging(true);
     try {
-      if (afterChargeOptions.autoActivate) {
-        if (!await applicationHasCurrentAgreement(chargeTarget.id)) throw new Error("The Membership Agreement must be signed before charging for automatic activation.");
-      }
       // Get session for auth header
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
@@ -1257,7 +1250,7 @@ export default function Applications() {
           toast.error(`Card declined AND decline-notice email failed for ${chargeTarget.email} — please contact them manually`, { duration: 15000 });
         }
       } else {
-        toast.error(err.message || "Failed to charge card");
+        toast.error(await functionErrorMessage(err, "Failed to charge card"), { duration: 12000 });
       }
     } finally {
       setIsCharging(false);
@@ -1451,7 +1444,7 @@ export default function Applications() {
       setChargeTarget(null);
       setChargeSuccessData(null);
     } catch (err: any) {
-      toast.error(err.message || "Failed to execute post-charge actions");
+      toast.error(await functionErrorMessage(err, "Failed to execute post-charge actions"), { duration: 12000 });
     }
   };
 
@@ -1854,11 +1847,6 @@ export default function Applications() {
       let failedCharges: string[] = [];
       
       for (const app of applicationsToActivate) {
-        try {
-          if (!await applicationHasCurrentAgreement(app.id)) { failedCharges.push(`${app.full_name} — Membership Agreement unsigned`); continue; }
-        } catch {
-          failedCharges.push(`${app.full_name} — agreement verification failed`); continue;
-        }
         const needsCharge = app.annual_fee_status !== "paid" && app.stripe_customer_id && chargeUnpaidAnnualFees;
         
         // Charge annual fee if needed
