@@ -31,6 +31,7 @@ import { NoIndex } from "@/components/seo/NoIndex";
 import { ExpectedGuestsCard } from "@/components/frontdesk/ExpectedGuestsCard";
 import { SignedMemberPhoto } from "@/components/member/SignedMemberPhoto";
 import { EventsInner } from "@/pages/frontdesk/Events";
+import { MembershipAgreementDeskNotice } from "@/components/admin/MembershipAgreementDeskNotice";
 
 // ─── Type badge config ───────────────────────────────────────────────
 type AnyType = KioskVisitorType | KioskAttendanceType;
@@ -677,6 +678,10 @@ function FrontDeskKiosk() {
               {selected.status === "cancelled" ? "No active membership." : <>This member's status is "{selected.status?.replace(/_/g, " ")}".</>} Please direct them to the front desk manager.
             </p>
           </div>
+        )}
+
+        {selected.type === "member" && (
+          <MembershipAgreementDeskNotice memberId={selected.member_uuid} />
         )}
 
         {/* Check-in button — hidden entirely when blocked */}
