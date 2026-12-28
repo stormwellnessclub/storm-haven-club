@@ -306,7 +306,7 @@ BEGIN
   NEW.version := OLD.version; NEW.plan_id := OLD.plan_id;
   IF (NEW.channel, NEW.title, NEW.words, NEW.picture) IS DISTINCT FROM (OLD.channel, OLD.title, OLD.words, OLD.picture) THEN
     IF OLD.done_at IS NOT NULL THEN RAISE EXCEPTION 'This already went out. Make a new piece instead'; END IF;
-    NEW.version := OLD.version + 1; NEW.approved_version := NULL; NEW.approved_at := NULL;
+    NEW.version := OLD.version + 1; NEW.approved_version := NULL; NEW.approved_at := NULL; NEW.studio_id := NULL;
   ELSIF NEW.approved_version IS DISTINCT FROM OLD.approved_version OR NEW.approved_at IS DISTINCT FROM OLD.approved_at THEN
     IF public.founder_side() IS DISTINCT FROM 'owner' THEN RAISE EXCEPTION 'Only the owner approves'; END IF;
     IF NEW.approved_version IS NOT NULL AND NEW.approved_version <> OLD.version THEN RAISE EXCEPTION 'The words changed. Read the latest version first'; END IF;

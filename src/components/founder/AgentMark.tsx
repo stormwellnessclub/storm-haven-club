@@ -17,6 +17,9 @@ const GLYPH: Record<AgentKey, JSX.Element> = {
   search: <><path d="M32 47c-8-9-12-14-12-19a12 12 0 0 1 24 0c0 5-4 10-12 19z" /><circle cx="32" cy="28" r="4" /></>,
   ads: <><circle cx="32" cy="32" r="14" /><circle cx="32" cy="32" r="5" /></>,
   partners: <path d="M17 32h11M36 32h11M28 26v12M36 26v12M28 32h8" />,
+  programming: <><rect x="17" y="37" width="30" height="6" rx="3" /><path d="M22 37V26M42 37V26M22 26h20" /></>,
+  spa: <><path d="M32 45c-9 0-14-6-14-13 6 0 11 3 14 8 3-5 8-8 14-8 0 7-5 13-14 13z" /><path d="M32 40c-4-7-4-14 0-21 4 7 4 14 0 21z" /></>,
+  finance: <><circle cx="32" cy="32" r="15" /><path d="M37 27c-2-3-10-3-10 1s10 3 10 7-8 5-10 1M32 21v22" /></>,
   growth: <path d="M18 45V34M27 45V28M36 45V32M45 45V19" />,
 };
 /** An agent's sign. The ring turns while it works, beats when its area needs someone, and fills when work is ready. */

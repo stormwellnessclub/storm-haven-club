@@ -8,11 +8,13 @@ export type PrivateItem = {
   id: string; kind: "task" | BrandKind; title: string; note: string | null; topic: string | null;
   item_date: string | null; start_time: string | null; minutes: number | null; weekday: number | null;
   stage: Stage; goal: number | null; progress: number; sort_order: number; done_at: string | null; created_at: string;
+  life?: "office" | "content" | "training" | "protected" | "personal";
 };
 export type SharedItem = {
   id: string; kind: "task" | "event" | "note"; title: string; note: string | null; event_key: string | null; template_key: string | null;
   item_date: string | null; start_time: string | null; minutes: number | null; assigned: Side; urgent: boolean;
   done_at: string | null; done_by: Side | null; created_by: Side | null; created_at: string;
+  access?: "reply" | "own" | "time"; stage?: "shared" | "accepted" | "working" | "blocked" | "review" | "returned" | "done"; needs_review?: boolean; revoked_at?: string | null; case_id?: string | null;
 };
 export type ClubEvent = { key: string; title: string; date: string; start: number | null; minutes: number; place: string | null; source: "club" | "private" | "own"; link: string | null; round?: string | null; places?: number | null; replyBy?: string | null; guests?: number | null };
 /** What is happening with an event right now, from the same records the Events portal reads. */
@@ -21,7 +23,10 @@ export type EventNumbers = {
   people?: { going: string[]; waiting: string[]; cannot: string[] };
   book?: string | null; vote?: { title: string | null; votes: number; total: number; closes: string } | null;
 };
-export type FounderSettings = { payday_offset_days: number | null; brand_start: string | null; daily_writing?: boolean };
+export type FounderSettings = {
+  payday_offset_days: number | null; brand_start: string | null; daily_writing?: boolean;
+  day_start?: string; day_end?: string; buffer_minutes?: number; max_run_minutes?: number; max_work_minutes?: number; decisions_a_day?: number; jobs_a_day?: number; paused?: boolean; metrics?: string[]; instructor_id?: string | null; thought_draft?: string | null;
+};
 export type PayrollRecord = { start_date: string; end_date: string; status: string; sent_at: string | null };
 export type Busy = { date: string; start: number; minutes: number };
 
@@ -252,7 +257,7 @@ export const notAddedYet = (plan: NewBrandItem[], have: PrivateItem[]) => {
 };
 
 /* ------------------------------------------------------------ what needs you */
-export type PageKey = "today" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll" | "marketing";
+export type PageKey = "today" | "inbox" | "decisions" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll" | "marketing";
 export type Action =
   | { do: "open"; page: PageKey; event?: string }
   | { do: "link"; to: string }

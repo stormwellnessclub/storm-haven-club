@@ -7,6 +7,7 @@ import {
   addDays, detroitParts, toMinutes, toTime, starterSteps, plural, dayWord, notAddedYet,
   type Action, type Busy, type ClubEvent, type FounderData, type FounderSettings, type NewBrandItem, type PayrollRecord, type PrivateItem, type SharedItem, type Side,
 } from "@/lib/founder";
+import type { ScheduleRow } from "@/lib/founderOffice";
 
 const db = supabase as any;
 const read = async <T,>(q: PromiseLike<{ data: any; error: any }>): Promise<T> => { const { data, error } = await q; if (error) throw new Error(error.message); return data as T; };
@@ -59,6 +60,8 @@ export function useFounder(side: Side) {
     },
   });
   const last = useQuery({ queryKey: ["founder", "last-class"], enabled: owner, queryFn: async () => (await read<any[]>(db.from("class_sessions").select("session_date").eq("is_cancelled", false).eq("is_hidden", false).order("session_date", { ascending: false }).limit(1)))[0]?.session_date ?? null });
+  // The owner's own classes and clients, so a suggested time never lands on one.
+  const booked = useQuery({ queryKey: ["founder", "schedule", today, addDays(today, 14)], enabled: owner, staleTime: 60_000, retry: 1, queryFn: () => read<ScheduleRow[]>(db.rpc("founder_my_schedule", { p_from: today, p_to: addDays(today, 14) })) });
   const away = useQuery({ queryKey: ["founder", "busy", today], enabled: !owner, queryFn: () => read<{ item_date: string; start_time: string; minutes: number }[]>(db.rpc("founder_owner_busy", { p_from: from, p_to: to })) });
 
   useEffect(() => {
@@ -78,9 +81,10 @@ export function useFounder(side: Side) {
     const timed = (x: PrivateItem | SharedItem): Busy[] => (x.item_date && x.start_time && !x.done_at ? [{ date: x.item_date, start: toMinutes(x.start_time)!, minutes: x.minutes ?? 30 }] : []);
     const busy = [...m.filter((x) => x.kind === "task").flatMap(timed), ...s.filter((x) => x.kind === "task" && x.assigned === "owner").flatMap(timed),
       ...events.flatMap((e) => (e.start != null ? [{ date: e.date, start: e.start, minutes: e.minutes }] : [])),
+      ...(booked.data ?? []).map((x) => ({ date: x.day, start: x.start_min, minutes: x.end_min - x.start_min })),
       ...(away.data ?? []).map((x) => ({ date: x.item_date, start: toMinutes(x.start_time)!, minutes: x.minutes }))];
     return { now, mine: m, shared: s, events, settings: settings.data ?? null, payroll: payroll.data ?? null, classesThrough: last.data ?? null, busy };
-  }, [now, today, mine.data, shared.data, club.data, settings.data, payroll.data, last.data, away.data]);
+  }, [now, today, mine.data, shared.data, club.data, settings.data, payroll.data, last.data, away.data, booked.data]);
 
   /* Saving: show the change at once, then trust the database; put it back if the save fails. */
   const save = useMutation({
@@ -117,6 +121,8 @@ export function useFounder(side: Side) {
       try { await change(table, [x.id], { removed_at: new Date().toISOString() }); undo("Removed", () => change(table, [x.id], { removed_at: null })); } catch { /* shown by save */ }
     },
     handOff: (id: string, o: { title: string; note: string; date: string | null; urgent: boolean }) => save.mutateAsync({ run: () => read(db.rpc("founder_hand_off", { p_item: id, p_title: o.title, p_note: o.note, p_date: o.date, p_urgent: o.urgent })) }),
+    /** Half-written thoughts, kept quietly. This device already has them, so a miss here is never shown. */
+    keepDraft: async (words: string) => { await db.from("founder_settings").update({ thought_draft: words || null }).eq("singleton", true); },
     setSettings: (o: Partial<FounderSettings>) => save.mutateAsync({ run: () => read(db.from("founder_settings").update(o).eq("singleton", true).select("singleton").single()) }),
     startList: async (e: ClubEvent) => {
       try { await save.mutateAsync({ run: () => read(db.from("founder_shared_items").upsert(starterSteps(e, today), { onConflict: "event_key,template_key", ignoreDuplicates: true })) }); toast(`The list for ${e.title} is ready for you both`); } catch { /* shown by save */ }

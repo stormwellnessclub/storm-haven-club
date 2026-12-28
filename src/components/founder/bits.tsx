@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import type { Founder } from "@/hooks/useFounder";
-import { clock, dayWord, isLate, toMinutes, toTime, type PrivateItem, type SharedItem, type Side } from "@/lib/founder";
+import { addDays, clock, dayWord, isLate, toMinutes, toTime, type PrivateItem, type SharedItem, type Side } from "@/lib/founder";
+import { LIVES, type Life } from "@/lib/founderOffice";
 
 export const who = (f: Founder, s: Side | null) => (s === f.side ? "you" : s === "owner" ? "the owner" : "your assistant");
 /** The short form for buttons and menus. */
@@ -32,11 +33,11 @@ export type Editing =
   | { table: "shared"; item: Partial<SharedItem> & { title: string } };
 /** One form for adding and changing anything on either side. */
 export function ItemSheet({ f, editing, onClose }: { f: Founder; editing: Editing; onClose: () => void }) {
-  const x = editing.item as Partial<PrivateItem & SharedItem> & { title: string }, isNew = !x.id, kind: string | undefined = x.kind, isEvent = kind === "event" && !x.event_key, isStep = kind === "event" && !!x.event_key;
+  const x = editing.item as Partial<Omit<PrivateItem, "stage" | "kind"> & Omit<SharedItem, "stage">> & { title: string }, isNew = !x.id, kind: string | undefined = x.kind, isEvent = kind === "event" && !x.event_key, isStep = kind === "event" && !!x.event_key;
   const giving = editing.table === "mine" && !!editing.give;
   const [title, setTitle] = useState(x.title), [note, setNote] = useState(giving ? "" : x.note ?? "");
   const [date, setDate] = useState(x.item_date ?? ""), [time, setTime] = useState(x.start_time?.slice(0, 5) ?? ""), [minutes, setMinutes] = useState(x.minutes ?? (isEvent ? 90 : 30));
-  const [assigned, setAssigned] = useState<Side>(x.assigned ?? "assistant"), [urgent, setUrgent] = useState(!!x.urgent), [saving, setSaving] = useState(false);
+  const [assigned, setAssigned] = useState<Side>(x.assigned ?? "assistant"), [urgent, setUrgent] = useState(!!x.urgent), [saving, setSaving] = useState(false), [life, setLife] = useState<Life>(x.life ?? "office"), [weeks, setWeeks] = useState(1), mine = editing.table === "mine" && !giving;
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || (isEvent && !date) || (time && !date)) return;
@@ -44,7 +45,7 @@ export function ItemSheet({ f, editing, onClose }: { f: Founder; editing: Editin
     try {
       const base = { title: title.trim(), note: note.trim() || null, item_date: date || null, start_time: time || null, minutes: time ? minutes : null };
       if (giving) await f.act.handOff(x.id!, { title: title.trim(), note, date: date || null, urgent });
-      else if (editing.table === "mine") await (isNew ? f.act.addMine([base]) : f.act.change("mine", [x.id!], base));
+      else if (editing.table === "mine") await (isNew ? f.act.addMine(Array.from({ length: date ? weeks : 1 }, (_, i) => ({ ...base, life, item_date: date ? addDays(date, i * 7) : null }))) : f.act.change("mine", [x.id!], { ...base, life }));
       else { const o = { ...base, assigned, urgent }; await (isNew ? f.act.addShared([{ ...o, kind: x.kind ?? "task", event_key: x.event_key ?? null }]) : f.act.change("shared", [x.id!], o)); }
       onClose();
     } catch { setSaving(false); }
@@ -58,6 +59,7 @@ export function ItemSheet({ f, editing, onClose }: { f: Founder; editing: Editin
         {!giving && !isStep && <label>Time<input type="time" value={time} onChange={(e) => setTime(e.target.value)} /></label>}
         {!giving && !isStep && time && <label>How long<select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))}>{[...new Set([15, 30, 45, 60, 75, 90, 120, 180, 240, minutes])].sort((a, b) => a - b).map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>)}</select></label>}
       </div>
+      {mine && <div className="fd-fields"><label>Kind of time<select value={life} onChange={(e) => setLife(e.target.value as Life)}>{LIVES.map((l) => <option key={l.key} value={l.key}>{l.label}</option>)}</select></label>{isNew && date && <label>Repeat<select value={weeks} onChange={(e) => setWeeks(Number(e.target.value))}><option value={1}>Just this once</option><option value={4}>Every week for 4 weeks</option><option value={8}>Every week for 8 weeks</option><option value={12}>Every week for 12 weeks</option></select></label>}</div>}
       <label>{isEvent ? "Where" : giving ? "Anything your assistant should know" : "Note"}<textarea value={note} onChange={(e) => setNote(e.target.value)} rows={isEvent ? 1 : 3} maxLength={8000} /></label>
       {editing.table === "shared" && !isEvent && <label>Who has it<select value={assigned} onChange={(e) => setAssigned(e.target.value as Side)}><option value="assistant">{Who(f, "assistant")}</option><option value="owner">{Who(f, "owner")}</option></select></label>}
       {(giving || (editing.table === "shared" && !isEvent)) && <label className="fd-check"><input type="checkbox" checked={urgent} onChange={(e) => setUrgent(e.target.checked)} />Urgent</label>}

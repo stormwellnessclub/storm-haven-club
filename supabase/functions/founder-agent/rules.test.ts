@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { AGENTS, teamFor } from "@/lib/founderAgents";
 import { MARKETING_TEAM } from "../../../src/lib/founderMarketing";
-import { AGENT_KEYS, allowed, cleanResult, conversation, instructionsFor, problemFor } from "./rules";
+import { readFileSync } from "node:fs";
+import { AGENT_KEYS, allowed, cleanResult, cleanSort, conversation, instructionsFor, problemFor, schemaFor, SOURCES, sourcesFor, taught, wantsToLook } from "./rules";
 
 describe("founder agents", () => {
   it("has the same team and the same limits as the page", () => {
@@ -25,5 +26,20 @@ describe("founder agents", () => {
     expect(instructionsFor("chief", "owner")).toMatch(/"me" is the owner/); expect(instructionsFor("chief", "assistant")).toMatch(/"me" is the assistant/);
     for (const k of AGENT_KEYS) expect(instructionsFor(k, "owner")).not.toMatch(/\bRay\b|Durant/);
     expect(problemFor(402)).toMatch(/allowance/);
+  });
+  it("opens only the records the database lists for that agent", () => {
+    const sql = readFileSync("drizzle/migrations/0309_founders_office.sql", "utf8");
+    for (const k of AGENT_KEYS) expect(sql.match(new RegExp(`\\('${k}','[^']*','[a-z]+',(?:true|false),'\\{([^}]*)\\}'`))![1].split(",").filter(Boolean)).toEqual(SOURCES[k] ?? []);
+    expect(sourcesFor("chief", "assistant")).toEqual(["classes", "quiet_classes", "events"]);
+    expect(wantsToLook({ look: ["money", "money", "payroll", "classes", 4] }, sourcesFor("finance", "owner"))).toEqual(["money"]); expect(wantsToLook(null, ["money"])).toEqual([]);
+    expect((schemaFor("voice", []) as any).required).not.toContain("look"); expect((schemaFor("marketing", ["events"]) as any).required).toEqual(["say", "drafts", "tasks", "handoffs", "look"]);
+    expect(taught([])).toBe(""); expect(taught(["Keep it\nshort"])).toMatch(/- Keep it short$/);
+  });
+  it("sorting never shares something on hold, invents a day or loses words", () => {
+    const said = "do not send the freeze email until I read it and call the florist by Friday", part = (o: object) => ({ words: "", goes_to: "assistant", agent: null, pile: "assistant", item_date: null, day_words: null, hold: false, why: "x", ...o });
+    const r = cleanSort({ parts: [part({ words: "do not send the freeze email until I read it", hold: true, item_date: "2027-01-08" }), part({ words: "call the florist by Friday", item_date: "2027-01-08" })] }, said, "2027-01-04")!;
+    expect(r[0]).toMatchObject({ goes_to: "private", pile: "decide", item_date: null }); expect(r[1]).toMatchObject({ goes_to: "assistant", item_date: "2027-01-08" });
+    expect(cleanSort({ parts: [part({ words: "call the florist by Friday" })] }, said, "2027-01-04")).toBeNull();
+    expect(cleanSort({ parts: [part({ words: said, pile: "now", goes_to: "agent", item_date: "2026-02-30" })] }, said, "2027-01-04")![0]).toMatchObject({ goes_to: "private", pile: "decide", item_date: null });
   });
 });

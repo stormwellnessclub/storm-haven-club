@@ -106,6 +106,6 @@ export function useTeam(f: Founder, waiting: Waiting | null, marketing = false) 
       if (fresh.length) toast(fresh.length === 1 ? "Added" : `${fresh.length} tasks added`);
     } catch { /* shown by save */ }
   };
-  return { view, club, waiting, brief, runs: list, loading: runs.isLoading, off: runs.isError, ask, working, busy, problems, mark, take, ready: list.filter((r) => r.status === "ready" && !r.seen_at) };
+  return { view, club, waiting, brief, runs: list, loading: runs.isLoading, off: runs.isError, paused: !!f.data.settings?.paused, ask, working, busy, problems, mark, take, ready: list.filter((r) => r.status === "ready" && !r.seen_at) };
 }
 export type Team = ReturnType<typeof useTeam>;

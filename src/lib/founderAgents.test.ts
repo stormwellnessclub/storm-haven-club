@@ -35,7 +35,7 @@ describe("what agents say", () => {
     expect(a.agentNow("events", v)).toEqual({ line: "Winter ritual is Friday. 5 of 20 places taken.", needs: true });
     expect(a.agentNow("marketing", v)).toEqual({ line: "Winter ritual has 15 places left to fill by Friday.", needs: true });
     expect(a.agentNow("members", v).line).toBe("1 failed payment and 2 membership requests are waiting.");
-    expect(a.agentNow("operations", v).line).toBe("1 class today, 9 booked. 3 duties overdue.");
+    expect(a.agentNow("operations", v).line).toBe("3 duties overdue."); expect(a.agentNow("programming", v).line).toBe("1 class today, 9 booked.");
   });
   it("puts the day in words without claiming a quiet day it has not checked", () => {
     const c = { id: "c", start: 540, end: 590, title: "Flow", detail: "" }, none = { spa: null, training: null, checkedIn: null, week: null };
@@ -52,7 +52,7 @@ describe("what agents say", () => {
     expect(a.agentBrief("marketing", v)).toMatch(/for members only/);
   });
   it("sends each suggestion to the right agent", () => {
-    expect(["pay-2027-open", "payday", "classes-x", "event-e", "start-e", "film-x", "launch-x", "sit-pay-3"].map(a.agentForSuggestion)).toEqual(["operations", "operations", "operations", "events", "events", "brand", "brand", "chief"]);
+    expect(["pay-2027-open", "payday", "classes-x", "event-e", "start-e", "film-x", "launch-x", "sit-pay-3"].map(a.agentForSuggestion)).toEqual(["finance", "finance", "programming", "events", "events", "brand", "brand", "chief"]);
   });
 });
 describe("accepting a task", () => {
