@@ -32,7 +32,7 @@ export function WifiBanner() {
       <div className="max-w-3xl mx-auto px-4 relative">
         <button
           onClick={() => setExpanded((v) => !v)}
-          className="w-full flex items-center gap-2 py-2 text-left"
+          className="w-full flex items-center gap-2 py-2 pr-8 text-left"
           aria-expanded={expanded}
         >
           <div className="rounded-full bg-gold/20 p-1.5 shrink-0">
@@ -46,16 +46,17 @@ export function WifiBanner() {
               expanded ? "rotate-180" : ""
             }`}
           />
+        </button>
           <Button
             variant="ghost"
             size="icon-sm"
-            className="h-6 w-6 text-foreground/60 hover:text-foreground"
+            className="absolute top-2 right-4 h-6 w-6 text-foreground/60 hover:text-foreground"
             onClick={handleDismiss}
             aria-label="Dismiss banner"
           >
             <X className="h-3.5 w-3.5" />
           </Button>
-        </button>
+
 
         {expanded && (
           <div className="pb-4 pl-8 pr-2 space-y-2">

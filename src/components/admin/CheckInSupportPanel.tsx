@@ -25,6 +25,8 @@ import {
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
 import { Link } from "react-router-dom";
+import { refreshReceivedFeedback, supportReplyTimes, waitingFirst } from '@/lib/supportNotifications';
+import { SupportReplyNote } from './SupportReplyNote';
 
 interface ConversationWithProfile {
   id: string;
@@ -36,6 +38,7 @@ interface ConversationWithProfile {
   created_at: string;
   member_name: string;
   latest_message?: string;
+  autoReplySentAt?: string;
   acknowledged_at?: string | null;
   acknowledged_by_name?: string | null;
 }
@@ -74,8 +77,8 @@ function ConversationItem({
   };
 
   return (
-    <div className={`p-3 rounded-lg space-y-2 ${conversation.acknowledged_at ? "bg-secondary/20 opacity-80" : variant === "concierge" ? "bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50" : "bg-secondary/30"}`}>
-      <div className="flex items-start justify-between gap-2">
+    <div className={`p-3 rounded-lg space-y-2 ${conversation.acknowledged_at ? "bg-secondary/20 opacity-80" : !conversation.acknowledged_at && variant === "support" ? "border-l-4 border-primary bg-secondary/30" : variant === "concierge" ? "bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50" : "bg-secondary/30"}`}>
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2 min-w-0">
             <p className="font-medium text-sm truncate">{memberName}</p>
@@ -84,6 +87,7 @@ function ConversationItem({
             )}
           </div>
           <p className="text-xs text-muted-foreground truncate">{conversation.subject}</p>
+          <SupportReplyNote sentAt={conversation.autoReplySentAt} />
           {conversation.latest_message && (
             <p className="text-xs text-muted-foreground/80 mt-1 line-clamp-2 italic">
               "{conversation.latest_message.slice(0, 120)}{conversation.latest_message.length > 120 ? "…" : ""}"
@@ -186,7 +190,7 @@ export function CheckInSupportPanel() {
       const userIds = [...new Set(convos.map((c) => c.user_id))];
       const convoIds = convos.map((c) => c.id);
 
-      const [profilesRes, messagesRes] = await Promise.all([
+      const [profilesRes, messagesRes, replyTimes] = await Promise.all([
         supabase
           .from("profiles")
           .select("user_id, first_name, last_name")
@@ -197,6 +201,7 @@ export function CheckInSupportPanel() {
           .in("conversation_id", convoIds)
           .eq("sender_type", "member")
           .order("created_at", { ascending: false }),
+        supportReplyTimes(convoIds),
       ]);
 
       const profileMap = new Map(
@@ -211,7 +216,8 @@ export function CheckInSupportPanel() {
         }
       }
 
-      return convos.map((c) => ({
+      return waitingFirst(convos).map((c) => ({
+        autoReplySentAt: replyTimes.get(c.id),
         id: c.id,
         user_id: c.user_id,
         subject: c.subject,
@@ -246,7 +252,7 @@ export function CheckInSupportPanel() {
         return;
       }
 
-      toast.success("Reply sent");
+      toast.success(`Reply sent. ${await refreshReceivedFeedback(queryClient)}`);
       queryClient.invalidateQueries({ queryKey: ["checkin-support-conversations"] });
       queryClient.invalidateQueries({ queryKey: ["admin-support-notifications"] });
     },
@@ -285,7 +291,7 @@ export function CheckInSupportPanel() {
         toast.error("Failed to update");
         return;
       }
-      toast.success(acknowledged ? "Marked received — reminder silenced" : "Reminder re-enabled");
+      toast.success(await refreshReceivedFeedback(queryClient, acknowledged));
       queryClient.invalidateQueries({ queryKey: ["checkin-support-conversations"] });
       queryClient.invalidateQueries({ queryKey: ["admin-support-notifications"] });
     },

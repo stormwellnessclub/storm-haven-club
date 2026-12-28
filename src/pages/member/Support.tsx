@@ -137,7 +137,7 @@ export default function Support() {
             </div>
 
             <div className="grid gap-6 md:grid-cols-3">
-              <Card className="md:col-span-1">
+              <Card className={selectedConversation ? "hidden md:block md:col-span-1" : "md:col-span-1"}>
                 <CardHeader className="pb-3">
                   <CardTitle className="text-lg">Conversations</CardTitle>
                   <CardDescription>Your support history</CardDescription>
@@ -173,6 +173,7 @@ export default function Support() {
 
               <Card className="md:col-span-2">
                 <CardHeader className="pb-3">
+                  {selectedConversation && <Button variant="ghost" size="sm" className="md:hidden self-start" onClick={() => setSelectedConversation(null)}>Back to conversations</Button>}
                   <CardTitle className="text-lg">{selectedConv?.subject || 'Select a conversation'}</CardTitle>
                   {selectedConv && <CardDescription>Started {format(new Date(selectedConv.created_at), 'MMMM d, yyyy')}</CardDescription>}
                 </CardHeader>
@@ -226,7 +227,7 @@ export default function Support() {
                       <div className="p-4">
                         <div className="flex gap-2">
                           <Textarea placeholder="Type your message..." value={newMessage} onChange={(e) => setNewMessage(e.target.value)} rows={2} className="resize-none" onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); handleSendMessage(); } }} />
-                          <Button onClick={handleSendMessage} disabled={!newMessage.trim() || sendMessage.isPending} className="shrink-0">
+                          <Button onClick={handleSendMessage} disabled={!newMessage.trim() || sendMessage.isPending} className="shrink-0" aria-label="Send message">
                             {sendMessage.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
                           </Button>
                         </div>

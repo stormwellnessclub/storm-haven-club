@@ -692,3 +692,9 @@
 - [x] Enabled event-driven holiday-aware replies; 33 isolated timing/delivery/shared-hours tests pass, with bounded failure-only retries and no idle polling.
 - [x] Afifa’s approved impersonal reply accepted by the email service and logged sent; exact reply saved and Membership support conversation resolved, membership/billing unchanged. Duplicate live invocation skipped.
 - [x] Deployed sender/handler and protected claim migration; staff Support Inbox shows today’s resolved Afifa thread and full approved reply; shared holiday footer preserved, unauthorized caller rejected. No live test messages or billing changes.
+
+## Support mobile/desktop review and Received reminders (December 28)
+- [x] Reviewed live Admin/Front Desk/Reception screens with temporary test account and open-hours test messages; no test emails/texts. Member/non-member forms checked at 1280px and 402px using isolated responses (not real member accounts).
+- [x] Received, reply and resolution refresh all stations; two independent browser contexts verified remaining-message feedback, final silence, new-message rearming and same-browser-only mute sync. Distinct support/café waiting summaries and waiting-first lists.
+- [x] Staff-only automatic reply time lookup shown on all staff screens at both sizes; automatic replies remain open/unreceived. Holiday rules and duplicate/explicit-resolution guards verified without external sends.
+- [x] 46 isolated rules/tests pass, build OK; test permissions/messages cleaned up. Source changes require publishing; actual speaker playback and production email delivery were not exercised in this review.

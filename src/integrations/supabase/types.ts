@@ -24378,6 +24378,13 @@ export type Database = {
           service_name: string
         }[]
       }
+      staff_support_reply_times: {
+        Args: { p_conversation_ids: string[] }
+        Returns: {
+          conversation_id: string
+          sent_at: string
+        }[]
+      }
       staff_update_event_intake_settings: {
         Args: {
           _closes_at: string

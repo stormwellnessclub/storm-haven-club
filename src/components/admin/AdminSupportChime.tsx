@@ -1,4 +1,5 @@
 import { useEffect, useRef, useCallback } from "react";
+import { refreshSupportViews } from "@/lib/supportNotifications";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAdminSupportNotifications } from "@/hooks/useAdminSupportNotifications";
 import { useReliableRealtime, type RealtimeStatus } from "@/hooks/useReliableRealtime";
@@ -523,7 +524,7 @@ export async function playChimeTwice(): Promise<ChimePlayResult> {
 
 
 // ── Mute helpers ────────────────────────────────────────────────────
-const MUTE_KEY = "admin-chime-muted";
+export const MUTE_KEY = "admin-chime-muted";
 let inMemoryMutePreference = false;
 
 export function getIsMuted(): boolean {
@@ -598,13 +599,13 @@ export function AdminSupportChime({ onStatusChange }: Props = {}) {
   }, []);
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["admin-support-notifications"] });
-    queryClient.invalidateQueries({ queryKey: ["checkin-support-conversations"] });
+    void refreshSupportViews(queryClient);
   }, [queryClient]);
 
   const { status } = useReliableRealtime({
     channelName: "global-support-chime",
     listeners: [
+      { event: "UPDATE", table: "email_conversations", callback: () => invalidate() },
       {
         event: "INSERT",
         table: "email_messages",
@@ -654,7 +655,11 @@ export function AdminSupportChime({ onStatusChange }: Props = {}) {
     intervalRef.current = setInterval(() => {
       const unacked = notifRef.current?.unacknowledgedCount ?? 0;
       if (unacked > 0 && !getIsMuted()) {
-        void playChimeTwice();
+        void playNotificationChime();
+        // Recheck after the first sound: Received or mute may arrive before the second.
+        setTimeout(() => {
+          if ((notifRef.current?.unacknowledgedCount ?? 0) > 0 && !getIsMuted()) void playNotificationChime();
+        }, 1800);
       }
     }, REMINDER_INTERVAL);
 

@@ -1,3 +1,5 @@
+import { refreshReceivedFeedback, supportReplyTimes, waitingFirst } from '@/lib/supportNotifications';
+import { SupportReplyNote } from '@/components/admin/SupportReplyNote';
 import { useState, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -22,6 +24,7 @@ interface EmailConversation {
   last_message_at: string;
   created_at: string;
   updated_at: string;
+  acknowledged_at?: string | null;
 }
 
 interface EmailMessage {
@@ -93,9 +96,11 @@ export default function EmailManagement() {
         unreadCountMap.set(msg.conversation_id, count + 1);
       });
 
+      const replyTimes = await supportReplyTimes((conversations || []).map(c => c.id));
       const profileMap = new Map((profiles || []).map(p => [p.user_id, p]));
 
-      return (conversations as EmailConversation[]).map(conv => ({
+      return waitingFirst(conversations as EmailConversation[]).map(conv => ({
+        autoReplySentAt: replyTimes.get(conv.id),
         ...conv,
         profile: profileMap.get(conv.user_id) || null,
         unreadCount: unreadCountMap.get(conv.id) || 0,
@@ -202,13 +207,13 @@ export default function EmailManagement() {
         }
       }
     },
-    onSuccess: () => {
+    onSuccess: async () => {
       queryClient.invalidateQueries({ queryKey: ['admin-email-messages', selectedConversation] });
       queryClient.invalidateQueries({ queryKey: ['admin-email-conversations'] });
       setNewMessage("");
       toast({
         title: "Reply sent",
-        description: "Your message has been sent.",
+        description: await refreshReceivedFeedback(queryClient),
       });
     },
     onError: () => {
@@ -258,11 +263,11 @@ export default function EmailManagement() {
       });
       if (error) throw error;
     },
-    onSuccess: (_d, vars) => {
+    onSuccess: async (_d, vars) => {
       queryClient.invalidateQueries({ queryKey: ['admin-email-conversations'] });
       queryClient.invalidateQueries({ queryKey: ['admin-support-notifications'] });
       queryClient.invalidateQueries({ queryKey: ['checkin-support-conversations'] });
-      toast({ title: vars.acknowledged ? "Marked received — reminder silenced" : "Reminder re-enabled" });
+      toast({ title: await refreshReceivedFeedback(queryClient, vars.acknowledged) });
     },
     onError: () => {
       toast({ title: "Error", description: "Couldn't update this request. Please try again.", variant: "destructive" });
@@ -303,13 +308,13 @@ export default function EmailManagement() {
     <AdminLayout title="Member Support">
       <div className="space-y-6">
         {/* Stats Summary */}
-        <div className="grid gap-4 grid-cols-3">
+        <div className="grid gap-2 sm:gap-4 grid-cols-3">
           <Card 
             className={`cursor-pointer transition-colors ${statusFilter === 'open' ? 'ring-2 ring-primary' : ''}`}
             onClick={() => setStatusFilter('open')}
           >
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-2 sm:p-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="p-2 rounded-full bg-destructive/10">
                   <AlertCircle className="h-5 w-5 text-destructive" />
                 </div>
@@ -324,8 +329,8 @@ export default function EmailManagement() {
             className={`cursor-pointer transition-colors ${statusFilter === 'in_progress' ? 'ring-2 ring-primary' : ''}`}
             onClick={() => setStatusFilter('in_progress')}
           >
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-2 sm:p-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="p-2 rounded-full bg-secondary">
                   <Clock className="h-5 w-5 text-secondary-foreground" />
                 </div>
@@ -340,8 +345,8 @@ export default function EmailManagement() {
             className={`cursor-pointer transition-colors ${statusFilter === 'resolved' ? 'ring-2 ring-primary' : ''}`}
             onClick={() => setStatusFilter('resolved')}
           >
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
+            <CardContent className="p-2 sm:p-4">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <div className="p-2 rounded-full bg-accent">
                   <CheckCircle2 className="h-5 w-5 text-accent-foreground" />
                 </div>
@@ -354,14 +359,14 @@ export default function EmailManagement() {
           </Card>
         </div>
 
-        <div className="flex items-center justify-between">
+        <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center justify-between">
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Support Inbox</h1>
             <p className="text-muted-foreground text-sm">
               Manage and respond to member support requests
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Select value={categoryFilter} onValueChange={setCategoryFilter}>
               <SelectTrigger className="w-[150px]">
                 <SelectValue placeholder="Category" />
@@ -425,7 +430,7 @@ export default function EmailManagement() {
                           onClick={() => setSelectedConversation(conversation.id)}
                           className={`w-full text-left p-4 hover:bg-muted/50 transition-colors ${
                             selectedConversation === conversation.id ? 'bg-muted' : ''
-                          } ${hasUnread ? 'border-l-2 border-l-primary' : ''}`}
+                          } ${!conversation.acknowledged_at && ['open','in_progress'].includes(conversation.status) ? 'border-l-4 border-l-primary bg-primary/5' : hasUnread ? 'border-l-2 border-l-primary' : ''}`}
                         >
                           <div className="flex items-start justify-between gap-2">
                             <div className="min-w-0 flex-1">
@@ -460,6 +465,7 @@ export default function EmailManagement() {
                               </Badge>
                             </div>
                           </div>
+                          <SupportReplyNote sentAt={conversation.autoReplySentAt} />
                           <p className="text-xs text-muted-foreground mt-2">
                             {format(new Date(conversation.last_message_at), 'MMM d, h:mm a')}
                           </p>
@@ -475,13 +481,13 @@ export default function EmailManagement() {
           {/* Message Thread */}
           <Card className="md:col-span-2">
             <CardHeader className="pb-3">
-              <div className="flex items-start justify-between">
+              <div className="flex flex-col lg:flex-row items-start justify-between gap-3">
                 <div>
                   <CardTitle className="text-lg">
                     {selectedConv?.subject || 'Select a conversation'}
                   </CardTitle>
                   {selectedConv && (
-                    <CardDescription>
+                    <CardDescription className="break-words">
                       {selectedConv.profile ? (
                         <>
                           {selectedConv.profile.first_name} {selectedConv.profile.last_name} • {selectedConv.profile.email}
@@ -489,6 +495,7 @@ export default function EmailManagement() {
                       ) : (
                         'Unknown member'
                       )}
+                      <SupportReplyNote sentAt={selectedConv.autoReplySentAt} />
                       {(selectedConv as any).acknowledged_at && (
                         <span className="block text-xs mt-1">
                           Received by {(selectedConv as any).acknowledged_by_name || 'staff'} · {format(new Date((selectedConv as any).acknowledged_at), 'MMM d, h:mm a')}
@@ -498,7 +505,7 @@ export default function EmailManagement() {
                   )}
                 </div>
                 {selectedConv && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {selectedConv.status !== 'resolved' && selectedConv.status !== 'closed' && (
                       <Button
                         variant={(selectedConv as any).acknowledged_at ? "ghost" : "default"}
@@ -594,7 +601,7 @@ export default function EmailManagement() {
                     </div>
                   </ScrollArea>
                   <Separator />
-                  <div className="p-4">
+                  <div className="p-2 sm:p-4">
                     <div className="flex gap-2">
                       <Textarea
                         placeholder="Type your reply..."

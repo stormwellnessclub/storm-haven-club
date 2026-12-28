@@ -9,6 +9,7 @@ import { ChimeSoundControls } from "./ChimeSoundControls";
 import type { RealtimeStatus } from "@/hooks/useReliableRealtime";
 import { useStationNotifications } from "./StationNotificationProvider";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { SupportWaitingSummary } from "./SupportWaitingSummary";
 import { useBareAdminLayout } from "./BareAdminLayoutContext";
 
 interface AdminLayoutProps {
@@ -136,6 +137,7 @@ export function AdminLayout({ children, title }: AdminLayoutProps) {
               </Button>
             </div>
           </header>
+          <SupportWaitingSummary />
           <main className="p-4 sm:p-6 safe-area-bottom">
             {children}
           </main>
