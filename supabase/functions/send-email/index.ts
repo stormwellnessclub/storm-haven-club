@@ -10,6 +10,7 @@ import { renewalReminderCopy, cardExpiringCopy } from "../_shared/renewalEmailCo
 import { formatLongDate } from "../_shared/renewalReminders.ts";
 import { attachmentPreview, validatePdfAttachments, validateScheduledSend, sendPdfEmail } from "./pdfAttachments.ts";
 import { z } from "npm:zod@3.25.76";
+import { AFTER_HOURS_REPLY } from "../_shared/supportHours.ts";
 import { memberWelcomePreview } from "./memberWelcomePreview.ts";
 
 const corsHeaders = {
@@ -1514,6 +1515,10 @@ serve(async (req) => {
         break;
 
       case 'staff_reply':
+        if (data.autoReply === true) {
+          if (typeof idempotencyKey !== 'string' || !/^support-after-hours:[0-9a-f-]{36}$/.test(idempotencyKey)) throw new Error('Automatic support replies require their saved claim key.');
+          data.message = AFTER_HOURS_REPLY; data.plainNote = true;
+        }
         subject = data.subject || 'Re: Your Message - Storm Wellness Club';
         // Route member replies to Resend Inbound on reply.stormwellnessclub.com.
         // If we have a conversationId, use plus-addressing so we can thread the reply
@@ -1531,7 +1536,7 @@ serve(async (req) => {
           <div style="${emailStyles.container}">
             ${getEmailHeader()}
             <div style="${emailStyles.content}">
-              <h2 style="${emailStyles.heading}">Hello ${replyText(data.name || 'Member')},</h2>
+              ${data.autoReply === true ? '' : `<h2 style="${emailStyles.heading}">Hello ${replyText(data.name || 'Member')},</h2>`}
               
               ${data.plainNote ? '' : `<p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 Thank you for reaching out to us. We've received your message and wanted to respond:
@@ -1556,7 +1561,7 @@ ${data.plainNote ? '' : `
               </div>
               `}
             </div>
-            ${getEmailFooter()}
+            ${data.autoReply === true ? `<div style="${emailStyles.footer}">Storm Wellness Club</div>` : getEmailFooter()}
           </div>
         `;
         break;
@@ -4032,11 +4037,12 @@ ${data.plainNote ? '' : `
     }
     if (data?.replyTo) sendPayload.reply_to = String(data.replyTo);
     if (marketingHdrs) sendPayload.headers = marketingHdrs;
+    if (type === "staff_reply" && data.autoReply === true) sendPayload.headers = { "Auto-Submitted": "auto-replied", "X-Auto-Response-Suppress": "All" };
 
 
     if (attachments.length) sendPayload.attachments = attachments;
     if (scheduledAt) sendPayload.scheduled_at = scheduledAt;
-    const emailResponse = attachments.length || scheduledAt || type === 'member_welcome_preview'
+    const emailResponse = attachments.length || scheduledAt || type === 'member_welcome_preview' || (type === 'staff_reply' && data.autoReply === true)
       ? await sendPdfEmail(sendPayload, resendApiKey, String(idempotencyKey))
       : await resend.emails.send(sendPayload);
     if (emailResponse?.error) throw new Error(`Email provider rejected the request: ${JSON.stringify(emailResponse.error)}`);

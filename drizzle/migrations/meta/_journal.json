@@ -2136,6 +2136,13 @@
       "when": 1798415665354,
       "tag": "0304_activate_before_agreement_signature",
       "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798424946354,
+      "tag": "0305_support_after_hours_acknowledgements",
+      "breakpoints": true
     }
   ]
 }
