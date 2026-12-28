@@ -308,14 +308,17 @@ serve(async (req) => {
         subject = invite.subject;
         data.replyTo = 'admin@stormwellnessclub.com';
         html = `<div style="${emailStyles.container}">
-          ${getEmailHeader()}
-          <div style="${emailStyles.content}">
+          <div style="background:#DEDACE;padding:32px;text-align:center;"><img src="${BASE_URL}/storm-logo-gold.png" alt="Storm Wellness Club" height="80" style="display:block;margin:0 auto;" /></div>
+          <div style="background:#ffffff;padding:36px 30px;">
+            ${invite.heading ? `<h1 style="${emailStyles.heading}font-size:34px;line-height:1.15;margin-bottom:30px;">${invite.heading}</h1>` : ''}
             <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">Dear ${firstName},</p>
             ${invite.paragraphs.map((p) => `<p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">${p}</p>`).join('')}
-            <p style="text-align:center;margin:30px 0 10px;"><a href="${link}" style="${emailStyles.button}">${invite.button}</a></p>
+            <p style="margin:30px 0;"><a href="${link}" style="${emailStyles.button}border-radius:0;margin:0;">${invite.button}</a></p>
+            ${invite.review ? `<p style="font-size:14px;line-height:1.8;color:#6C5D3E;margin:0;">${invite.review}</p>` : ''}
           </div>
           <div style="${emailStyles.footer}">
             <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club</p>
+            ${invite.heading ? '<p style="font-size:16px;font-style:italic;color:#DEDACE;margin:0 0 24px;">Belong to Something Different.</p>' : ''}
             <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
               This email was sent from a no-reply address. Please send replies to <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a>.<br />
               <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />

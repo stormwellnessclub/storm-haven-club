@@ -698,3 +698,9 @@
 - [x] Received, reply and resolution refresh all stations; two independent browser contexts verified remaining-message feedback, final silence, new-message rearming and same-browser-only mute sync. Distinct support/café waiting summaries and waiting-first lists.
 - [x] Staff-only automatic reply time lookup shown on all staff screens at both sizes; automatic replies remain open/unreceived. Holiday rules and duplicate/explicit-resolution guards verified without external sends.
 - [x] 46 isolated rules/tests pass, build OK; test permissions/messages cleaned up. Source changes require publishing; actual speaker playback and production email delivery were not exercised in this review.
+
+## Membership invitation experience (December 28)
+- [x] Updated the existing invitation email to the supplied letter and matching editorial design; sender deployed, exact branch locally rendered at phone/desktop sizes, no sends.
+- [x] Added the private invitation welcome step; phone/desktop checks pass for discovery in a separate tab, token/referral preservation and invalid-access refusal.
+- [x] Initial 12-month commitment and itemized estimate use existing tier/gender/founding prices and processing rules; annual/initiation fee counted once, billing untouched.
+- [x] 20 isolated access, invitation, estimate and signing tests pass; phone/desktop welcome/discovery/draft recovery checks pass. Email sender deployed; frontend requires publishing. No production invitations or charges exercised.

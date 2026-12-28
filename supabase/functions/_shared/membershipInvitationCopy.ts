@@ -1,5 +1,5 @@
 // Wording of the invitation-to-apply emails. Change it only with the owner's approval.
-export function membershipInvitationCopy(reminder: boolean): { subject: string; paragraphs: string[]; button: string } {
+export function membershipInvitationCopy(reminder: boolean): { subject: string; heading?: string; paragraphs: string[]; review?: string; button: string } {
   if (reminder) {
     return {
       subject: "Your Invitation to Apply Is Waiting",
@@ -11,12 +11,14 @@ export function membershipInvitationCopy(reminder: boolean): { subject: string; 
     };
   }
   return {
-    subject: "Your Invitation to Apply — Storm Wellness Club",
+    subject: "Your Invitation to Storm Wellness Club",
+    heading: "An Invitation to Belong",
     paragraphs: [
-      "Thank you for your interest in Storm Wellness Club. Following a review of your request, we are pleased to extend a personal invitation to complete our formal membership application.",
-      "This link is private to you.",
-      "An invitation to apply does not guarantee membership approval. Each application is considered individually.",
+      "Following consideration of your interest in Storm Wellness Club, we would like to extend you a personal invitation to apply for membership.",
+      "We are building a community shaped by the people who become part of it, the experiences we share and a genuine appreciation for the environment we have created.",
+      "Your invitation grants you access to the next stage of our membership process.",
     ],
-    button: "Complete Your Application",
+    review: "Each membership application is personally reviewed by our founder, Storm Durant. An invitation to apply does not guarantee membership approval.",
+    button: "Open Your Invitation",
   };
 }

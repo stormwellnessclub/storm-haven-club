@@ -40,6 +40,8 @@ import gymArea2 from "@/assets/gym-area-2.jpg";
 import { useQuery } from "@tanstack/react-query";
 import { MembershipInterestPage } from "@/components/membership/MembershipInterestPage";
 import { canApply, cleanInviteToken } from "@/lib/membershipInterest";
+import { InvitationWelcome } from "@/components/membership/InvitationWelcome";
+import { MembershipPaymentSummary } from "@/components/membership/MembershipPaymentSummary";
 
 // Draft persistence for form data across redirects
 const DRAFT_STORAGE_KEY = "storm_apply_draft_v2";
@@ -1021,7 +1023,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
             <h1 className="heading-display text-primary-foreground mb-6">
               Membership is by application.
             </h1>
-            <Link to="/memberships">
+            <Link to="/memberships" target="_blank" rel="noopener noreferrer">
               <Button variant="gold" size="lg" className="max-w-full whitespace-normal px-4 sm:px-10 h-auto min-h-14 py-3">
                 View Membership Tiers & Amenities
                 <ExternalLink className="ml-2 w-4 h-4" />
@@ -1168,8 +1170,9 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
               <p className="text-sm text-muted-foreground mb-2">
                 Select the tier that aligns with your wellness goals.
               </p>
+              <p className="text-sm text-muted-foreground mb-2">Your initial membership commitment is one year (12 months). Monthly payments are installments toward that commitment.</p>
               <p className="text-xs mb-4 sm:mb-6">
-                <Link to="/memberships" className="text-muted-foreground hover:text-accent transition-colors underline underline-offset-2">
+                <Link to="/memberships" target="_blank" rel="noopener noreferrer" className="text-muted-foreground hover:text-accent transition-colors underline underline-offset-2">
                   Not sure which tier is right for you? View membership tiers →
                 </Link>
               </p>
@@ -1192,6 +1195,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
                   ))}
                 </select>
               </div>
+              <MembershipPaymentSummary plan={formData.membershipPlan} gender={formData.gender} founding={formData.foundingMember === "yes"} />
             </div>
 
             {/* Step 3 — Wellness Goals and Interests */}
@@ -1596,8 +1600,13 @@ const INVITE_STORAGE_KEY = "storm_membership_invite";
  * Everyone else gets the membership interest form. The database enforces the same rule.
  */
 export default function Apply() {
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [inviteToken, setInviteToken] = useState<string | null>(() => cleanInviteToken(searchParams.get("invite")));
+
+  useEffect(() => {
+    const current = cleanInviteToken(searchParams.get("invite"));
+    if (current) setInviteToken(current);
+  }, [searchParams]);
 
   // Keep the access link for this visit so a reload doesn't lose it.
   useEffect(() => {
@@ -1628,5 +1637,13 @@ export default function Apply() {
     );
   }
   if (!canApply(access)) return <MembershipInterestPage />;
+  if (access?.invited && searchParams.get("application") !== "1") {
+    return <InvitationWelcome onBegin={() => setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (inviteToken) next.set("invite", inviteToken);
+      next.set("application", "1");
+      return next;
+    })} />;
+  }
   return <ApplicationForm inviteToken={access?.invited ? inviteToken : null} />;
 }
