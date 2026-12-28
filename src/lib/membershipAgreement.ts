@@ -34,17 +34,22 @@ export interface MembershipAgreementState {
   history: AgreementAcceptance[];
 }
 export function agreementStatusLabel(state: MembershipAgreementState): string {
-  if (state.signed) return "New agreement signed";
+  if (state.signed) return "Membership Agreement signed";
   if (state.uncertain) return "Renewal date needs verification";
   if (state.overdue) return "Renewal agreement overdue";
-  if (state.due_on) return "New agreement required at renewal";
+  if (state.due_on) return "Membership Agreement required at renewal";
   if (state.legacy_on_file) return "Previous agreement on file";
-  return "New membership agreement required";
+  return "Membership Agreement required";
 }
-// Renewal signatures never introduce an access or billing block.
+// Owner rule (Dec 27, 2026): a missing signature never blocks activation, access or billing,
+// for new members or renewals. Staff are alerted instead.
 export function agreementBlocksActivation(
-  state: MembershipAgreementState,
-  initialActivation: boolean,
+  _state: MembershipAgreementState,
+  _initialActivation: boolean,
 ): boolean {
-  return initialActivation && !state.onboarding_complete;
+  return false;
+}
+// A new member who has never signed: the front desk is alerted at every check-in until they do.
+export function needsFirstAgreementSignature(state: MembershipAgreementState): boolean {
+  return !!state.member_id && !state.signed && !state.onboarding_complete;
 }

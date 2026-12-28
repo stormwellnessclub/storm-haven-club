@@ -18900,6 +18900,74 @@ export type Database = {
           },
         ]
       }
+      support_acknowledgements: {
+        Row: {
+          attempts: number
+          claimed_at: string
+          closed_key: string
+          conversation_id: string
+          id: string
+          last_error: string | null
+          provider_id: string | null
+          reply_message_id: string | null
+          resolve_requested: boolean
+          sent_at: string | null
+          source_message_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          claimed_at?: string
+          closed_key: string
+          conversation_id: string
+          id?: string
+          last_error?: string | null
+          provider_id?: string | null
+          reply_message_id?: string | null
+          resolve_requested?: boolean
+          sent_at?: string | null
+          source_message_id: string
+          status?: string
+        }
+        Update: {
+          attempts?: number
+          claimed_at?: string
+          closed_key?: string
+          conversation_id?: string
+          id?: string
+          last_error?: string | null
+          provider_id?: string | null
+          reply_message_id?: string | null
+          resolve_requested?: boolean
+          sent_at?: string | null
+          source_message_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "support_acknowledgements_conversation_id_fkey"
+            columns: ["conversation_id"]
+            isOneToOne: false
+            referencedRelation: "email_conversations"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_acknowledgements_reply_message_id_fkey"
+            columns: ["reply_message_id"]
+            isOneToOne: false
+            referencedRelation: "email_messages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "support_acknowledgements_source_message_id_fkey"
+            columns: ["source_message_id"]
+            isOneToOne: false
+            referencedRelation: "email_messages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       system_config: {
         Row: {
           created_at: string
@@ -21046,6 +21114,10 @@ export type Database = {
           p_stripe_refund_id: string
         }
         Returns: Json
+      }
+      finish_support_acknowledgement: {
+        Args: { p_error?: string; p_id: string; p_provider_id: string }
+        Returns: boolean
       }
       founder_agent_start: {
         Args: { p_agent: string; p_ask: string }
@@ -23964,6 +24036,14 @@ export type Database = {
         Args: { p_id: string; p_intent: string }
         Returns: string
       }
+      reserve_support_acknowledgement: {
+        Args: {
+          p_closed_key: string
+          p_message_id: string
+          p_resolve?: boolean
+        }
+        Returns: Json
+      }
       resolve_class_pass_promotion: {
         Args: { _code?: string; _pricing_id: string }
         Returns: {
@@ -24296,6 +24376,13 @@ export type Database = {
           appointment_time: string
           request_id: string
           service_name: string
+        }[]
+      }
+      staff_support_reply_times: {
+        Args: { p_conversation_ids: string[] }
+        Returns: {
+          conversation_id: string
+          sent_at: string
         }[]
       }
       staff_update_event_intake_settings: {

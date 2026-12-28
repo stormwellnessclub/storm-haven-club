@@ -10,6 +10,8 @@ import { renewalReminderCopy, cardExpiringCopy } from "../_shared/renewalEmailCo
 import { formatLongDate } from "../_shared/renewalReminders.ts";
 import { attachmentPreview, validatePdfAttachments, validateScheduledSend, sendPdfEmail } from "./pdfAttachments.ts";
 import { z } from "npm:zod@3.25.76";
+import { AFTER_HOURS_REPLY } from "../_shared/supportHours.ts";
+import { memberWelcomePreview } from "./memberWelcomePreview.ts";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -128,7 +130,7 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'gift_card_sent_confirmation' | 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
+  type: 'member_welcome_preview' | 'gift_card_sent_confirmation' | 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
   to: string;
   data: Record<string, any>;
 }
@@ -281,6 +283,17 @@ serve(async (req) => {
     let html = '';
 
     switch (type) {
+      case 'member_welcome_preview': {
+        try {
+          if (idempotencyKey !== 'owner-member-welcome-preview-2026-12-27') throw new Error('The approved welcome preview send key is required.');
+          const sample = memberWelcomePreview(to, data?.images);
+          subject = sample.subject;
+          html = sample.html;
+        } catch (error) {
+          return new Response(JSON.stringify({ error: (error as Error).message }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        }
+        break;
+      }
       case 'membership_invitation': {
         // Wording approved by the owner; the link is always the club's own application page.
         const parsed = z.object({
@@ -295,14 +308,17 @@ serve(async (req) => {
         subject = invite.subject;
         data.replyTo = 'admin@stormwellnessclub.com';
         html = `<div style="${emailStyles.container}">
-          ${getEmailHeader()}
-          <div style="${emailStyles.content}">
+          <div style="background:#DEDACE;padding:32px;text-align:center;"><img src="${BASE_URL}/storm-logo-gold.png" alt="Storm Wellness Club" height="80" style="display:block;margin:0 auto;" /></div>
+          <div style="background:#ffffff;padding:36px 30px;">
+            ${invite.heading ? `<h1 style="${emailStyles.heading}font-size:34px;line-height:1.15;margin-bottom:30px;">${invite.heading}</h1>` : ''}
             <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">Dear ${firstName},</p>
             ${invite.paragraphs.map((p) => `<p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">${p}</p>`).join('')}
-            <p style="text-align:center;margin:30px 0 10px;"><a href="${link}" style="${emailStyles.button}">${invite.button}</a></p>
+            <p style="margin:30px 0;"><a href="${link}" style="${emailStyles.button}border-radius:0;margin:0;">${invite.button}</a></p>
+            ${invite.review ? `<p style="font-size:14px;line-height:1.8;color:#6C5D3E;margin:0;">${invite.review}</p>` : ''}
           </div>
           <div style="${emailStyles.footer}">
             <p style="font-size:17px;color:#DEDACE;margin:0 0 12px;">Storm Wellness Club</p>
+            ${invite.heading ? '<p style="font-size:16px;font-style:italic;color:#DEDACE;margin:0 0 24px;">Belong to Something Different.</p>' : ''}
             <p style="font-family:Arial,sans-serif;font-size:13px;line-height:1.9;margin:0;">
               This email was sent from a no-reply address. Please send replies to <a href="mailto:admin@stormwellnessclub.com" style="color:#DEDACE;">admin@stormwellnessclub.com</a>.<br />
               <a href="tel:+12482328487" style="color:#DEDACE;">(248) 232-8487</a><br />
@@ -1502,6 +1518,10 @@ serve(async (req) => {
         break;
 
       case 'staff_reply':
+        if (data.autoReply === true) {
+          if (typeof idempotencyKey !== 'string' || !/^support-after-hours:[0-9a-f-]{36}$/.test(idempotencyKey)) throw new Error('Automatic support replies require their saved claim key.');
+          data.message = AFTER_HOURS_REPLY; data.plainNote = true;
+        }
         subject = data.subject || 'Re: Your Message - Storm Wellness Club';
         // Route member replies to Resend Inbound on reply.stormwellnessclub.com.
         // If we have a conversationId, use plus-addressing so we can thread the reply
@@ -1519,7 +1539,7 @@ serve(async (req) => {
           <div style="${emailStyles.container}">
             ${getEmailHeader()}
             <div style="${emailStyles.content}">
-              <h2 style="${emailStyles.heading}">Hello ${replyText(data.name || 'Member')},</h2>
+              ${data.autoReply === true ? '' : `<h2 style="${emailStyles.heading}">Hello ${replyText(data.name || 'Member')},</h2>`}
               
               ${data.plainNote ? '' : `<p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
                 Thank you for reaching out to us. We've received your message and wanted to respond:
@@ -1544,7 +1564,7 @@ ${data.plainNote ? '' : `
               </div>
               `}
             </div>
-            ${getEmailFooter()}
+            ${data.autoReply === true ? `<div style="${emailStyles.footer}">Storm Wellness Club</div>` : getEmailFooter()}
           </div>
         `;
         break;
@@ -4020,11 +4040,12 @@ ${data.plainNote ? '' : `
     }
     if (data?.replyTo) sendPayload.reply_to = String(data.replyTo);
     if (marketingHdrs) sendPayload.headers = marketingHdrs;
+    if (type === "staff_reply" && data.autoReply === true) sendPayload.headers = { "Auto-Submitted": "auto-replied", "X-Auto-Response-Suppress": "All" };
 
 
     if (attachments.length) sendPayload.attachments = attachments;
     if (scheduledAt) sendPayload.scheduled_at = scheduledAt;
-    const emailResponse = attachments.length || scheduledAt
+    const emailResponse = attachments.length || scheduledAt || type === 'member_welcome_preview' || (type === 'staff_reply' && data.autoReply === true)
       ? await sendPdfEmail(sendPayload, resendApiKey, String(idempotencyKey))
       : await resend.emails.send(sendPayload);
     if (emailResponse?.error) throw new Error(`Email provider rejected the request: ${JSON.stringify(emailResponse.error)}`);

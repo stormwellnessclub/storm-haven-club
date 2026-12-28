@@ -58,6 +58,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarPicker } from "@/components/ui/calendar";
+import { functionErrorMessage } from "@/lib/functionError";
 import { cn } from "@/lib/utils";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -866,7 +867,7 @@ export default function MemberDetail() {
       queryClient.invalidateQueries({ queryKey: ["admin-member-detail", id] });
     } catch (error) {
       console.error("Error creating subscription:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to create subscription");
+      toast.error(await functionErrorMessage(error, "Failed to create subscription"), { duration: 12000 });
     } finally {
       setIsCreatingSubscription(false);
     }

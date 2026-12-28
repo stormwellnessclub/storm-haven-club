@@ -663,3 +663,44 @@
 - [x] Prepare and check the approved preview-only recap: seven Instagram post and seven Story pictures, real club photos, verified highlights, nothing published.
 - [ ] Café highlight remains out until café quantities and Clover sales are reconciled.
 - [ ] Waiting on owner: Clover café sales, older personal training visits, supply counts (wipes, bottle filler, loofahs, shampoo). Then recount, get highlights approved, design.
+
+## Red Light and dry cryo booking notice
+- [x] Remove two-hour notice only for Red Light Therapy and dry cryo; retain past-time, availability and other-treatment checks.
+- [x] Four isolated rule tests and five guest-date tests pass; preview shows 4 PM choices at 3:57 PM for Red Light and ZeroBody Cryo, while massage begins at 6 PM. Guest booking check deployed; no real bookings, charges or messages. Website publishing remains the owner’s action.
+
+## Front Desk and Admin sign-ins kept apart
+- [x] Front Desk pages use their own sign-in even when a front desk account signs in on the ordinary sign-in page; verified side by side with stand-in accounts (not real staff logins, not Safari). Publishing is the owner's action.
+
+## Personalized member approval welcome
+- [x] Diagnose the December 27 activation error: Lara Hazimeh has no Membership Agreement acceptance on record; subscription creation was refused by the signing check. No activation, charge or applicant message performed during diagnosis.
+- [x] Send one visual welcome sample to storm@stormwellnessclub.com: provider accepted and email audit recorded sent December 27 at 5:34 PM Detroit. Fictional Alex, real club photos, shared welcome renderer; recipient restriction and eleven tests pass. No applicant approval, applicant email or website publish.
+- [x] Prepare an editable, photo-led welcome preview using fictional applicants; letter, arrival, selected experiences and activation steps in one email. No sending or approval actions in the preview.
+- [x] Verify desktop/phone rendering, editing, images-disabled fallback and eight isolated personalization/security rules. Three fictional profiles checked; all images load; zero approval, AI, payment or email requests from preview. Build OK.
+- [ ] Owner reviews and approves the sample design and wording before enabling real applicant welcomes.
+- [ ] After that approval: connect individually reviewed drafts to the existing approval/send flow, save approval before sending, add send-only retry and duplicate protection, persist reviewed content and tracking, reconcile existing activation follow-ups without enabling unapproved reminder wording. Exercise all approval variants without real sends or charges, and deploy changed email functions. No website publish without owner instruction.
+
+- Dec 27: Membership Agreement no longer blocks activation or dues. Built: block removed (charge step, payment link, member's own activation, bulk, final activation); front desk notice on check-in, scanner and member card until signed; dashboard banner with sign and open buttons; real refusal reasons on charge screens. Open: not published; not walked through with a real member; signing at the desk still happens in the member's own account.
+
+
+## Aya monthly Silver renewal (December 27)
+- [x] December 28 approved staff changes: authorized existing storm@stormwellnessclub.com Admin account; moved Ayah Bakri’s original appointment and linked confirmation to Klaudia’s 9–10 AM, preserving package, payment status and duration. No other pending 8 AM requests or waitlist found; one-date 8–9 AM block saved. Read-back confirms four clients at 9 AM; client time list omits 8 AM and retains full 9 AM. Assigned Nadeen’s saved Amex 1005 to four future installments; Stripe read-back confirms the card and unchanged January–April 6 schedule at $614.29 training + $18.66 fee = $632.95. Paid history untouched; staff billing page shows Amex 1005; no charge or messages.
+- [x] Existing live Stripe dues schedule switches to $200 Silver plus $6.29 processing fee after February 8, 2027 at 11:54:57 PM Detroit; releases to continuing monthly billing. Read-back verified; current annual term, card, annual fee and PT unchanged, no new invoice.
+- [x] Deploy transition-only monthly billing synchronization while retaining founding history; four phase-guard tests and 13 payment/display tests pass, build OK. Real February transition is future and was not executed as a test. Upcoming-payment display corrections are in preview until publishing; the Stripe schedule and billing handlers are live.
+
+
+## After-hours support replies
+- [x] Enabled event-driven holiday-aware replies; 33 isolated timing/delivery/shared-hours tests pass, with bounded failure-only retries and no idle polling.
+- [x] Afifa’s approved impersonal reply accepted by the email service and logged sent; exact reply saved and Membership support conversation resolved, membership/billing unchanged. Duplicate live invocation skipped.
+- [x] Deployed sender/handler and protected claim migration; staff Support Inbox shows today’s resolved Afifa thread and full approved reply; shared holiday footer preserved, unauthorized caller rejected. No live test messages or billing changes.
+
+## Support mobile/desktop review and Received reminders (December 28)
+- [x] Reviewed live Admin/Front Desk/Reception screens with temporary test account and open-hours test messages; no test emails/texts. Member/non-member forms checked at 1280px and 402px using isolated responses (not real member accounts).
+- [x] Received, reply and resolution refresh all stations; two independent browser contexts verified remaining-message feedback, final silence, new-message rearming and same-browser-only mute sync. Distinct support/café waiting summaries and waiting-first lists.
+- [x] Staff-only automatic reply time lookup shown on all staff screens at both sizes; automatic replies remain open/unreceived. Holiday rules and duplicate/explicit-resolution guards verified without external sends.
+- [x] 46 isolated rules/tests pass, build OK; test permissions/messages cleaned up. Source changes require publishing; actual speaker playback and production email delivery were not exercised in this review.
+
+## Membership invitation experience (December 28)
+- [x] Updated the existing invitation email to the supplied letter and matching editorial design; sender deployed, exact branch locally rendered at phone/desktop sizes, no sends.
+- [x] Added the private invitation welcome step; phone/desktop checks pass for discovery in a separate tab, token/referral preservation and invalid-access refusal.
+- [x] Initial 12-month commitment and itemized estimate use existing tier/gender/founding prices and processing rules; annual/initiation fee counted once, billing untouched.
+- [x] 20 isolated access, invitation, estimate and signing tests pass; phone/desktop welcome/discovery/draft recovery checks pass. Email sender deployed; frontend requires publishing. No production invitations or charges exercised.

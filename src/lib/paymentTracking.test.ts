@@ -4,6 +4,7 @@ import {
   billDollars, billType, cardStatusOn, chargeDollars, chargeMethodLabel, clubRange, duesDates, listPriceDues, percentLabel, percent, summarizeBills,
 } from "./paymentTracking";
 import { fetchAllRows } from "./fetchAllRows";
+import { buildUpcomingCharges, buildProjectedCharges } from "../hooks/useFinancialReporting";
 
 const member = { membership_type: "Gold", gender: "women", is_founding_member: false, billing_type: "monthly", next_billing_date: "2026-12-31" };
 
@@ -44,6 +45,16 @@ describe("failed bills", () => {
 });
 
 describe("upcoming dues", () => {
+  it("keeps Aya's Silver founding history while using standard monthly dues after renewal", () => {
+    const aya = { ...member, membership_type: 'Silver', is_founding_member: true, billing_type: 'monthly', next_billing_date: '2027-02-09' };
+    expect(listPriceDues(aya)).toBe(200);
+    expect(duesDates(aya, '2027-02-01', '2027-04-30')).toEqual(['2027-02-09', '2027-03-09', '2027-04-09']);
+    expect(listPriceDues({ ...aya, billing_type: 'annual' })).toBe(2400);
+    const record = { ...aya, id: 'aya', first_name: 'Aya', last_name: 'Beydoun', email: null, status: 'active', next_annual_fee_date: null, card_brand: null, card_last4: null };
+    const range = { start: new Date('2027-02-01T12:00:00'), end: new Date('2027-04-30T12:00:00') };
+    expect(buildUpcomingCharges([record], range).map(row => row.amount)).toEqual([200]);
+    expect(buildProjectedCharges([record], range).map(row => row.amount)).toEqual([200, 200, 200]);
+  });
   it("uses the saved date, keeps the day of the month and never guesses", () => {
     expect(duesDates(member, "2026-12-15", "2027-03-31")).toEqual(["2026-12-31", "2027-01-31", "2027-02-28", "2027-03-31"]);
     expect(duesDates({ ...member, next_billing_date: null }, "2026-12-15", "2027-03-31")).toEqual([]);

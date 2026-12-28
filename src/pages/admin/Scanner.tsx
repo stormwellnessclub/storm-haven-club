@@ -1,3 +1,4 @@
+import { MembershipAgreementDeskNotice } from "@/components/admin/MembershipAgreementDeskNotice";
 import { accountPauseLabel, isAccountPaused } from "@/lib/accountPause";
 import { useState, useEffect, useRef } from "react";
 import { AdminLayout } from "@/components/admin/AdminLayout";
@@ -442,6 +443,7 @@ export default function Scanner() {
                           )}
                         </div>
                       )}
+                      <MembershipAgreementDeskNotice memberId={scanResult.member?.id} />
                       {/* No Photo Warning */}
                       {scanResult.member && !scanResult.member.photo_url && (
                         <div className="flex items-center gap-2 p-2 bg-amber-50 dark:bg-amber-900/20 rounded text-amber-700 dark:text-amber-300 text-sm">

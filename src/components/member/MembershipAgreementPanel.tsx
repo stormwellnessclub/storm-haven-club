@@ -25,7 +25,7 @@ export function AgreementHistory({
   return (
     <div className="space-y-3">
       <h3 className="font-semibold">Agreement history</h3>
-      <p className="text-sm">Your previous agreement remains on file. Your newly signed agreement is saved separately in your agreement history.</p>
+      <p className="text-sm">Your previous agreement remains on file. Your signed Membership Agreement is saved separately in your agreement history.</p>
       {state.history.length === 0 ? (
         <p className="text-sm text-muted-foreground">
           No previous agreement acceptance recorded.
@@ -38,7 +38,7 @@ export function AgreementHistory({
           >
             <p className="font-medium">
               {a.version_id === state.current.id
-                ? "New agreement signed"
+                ? "Membership Agreement signed"
                 : a.version_id
                   ? "Previous agreement on file"
                   : "Previous acceptance — document version unverified"}
@@ -138,13 +138,20 @@ export function MembershipAgreementNotice() {
         <p className="font-semibold">{agreementStatusLabel(q.data)}</p>
         {q.data.due_on && (
           <p className="text-sm">
-            Please sign the new agreement for your annual membership renewal on{" "}
+            Please sign the Membership Agreement for your annual membership renewal on{" "}
             {q.data.due_on}.
           </p>
         )}
-        <Button asChild>
-          <Link to="/member/waivers">Review and sign agreement</Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild>
+            <Link to="/member/waivers#membership-agreement">Review and sign Membership Agreement</Link>
+          </Button>
+          <Button variant="outline" asChild>
+            <a href={resolvePdfUrl(q.data.current.document_url)} target="_blank" rel="noopener noreferrer">
+              Open Membership Agreement
+            </a>
+          </Button>
+        </div>
       </CardContent>
     </Card>
   );
@@ -174,7 +181,7 @@ export function MembershipAgreementPanel() {
     acknowledged && independentAcknowledged &&
     (mode === "typed" ? signature.trim().length >= 2 : signature.length >= 100);
   return (
-    <Card>
+    <Card id="membership-agreement" className="scroll-mt-24">
       <CardHeader>
         <CardTitle>Membership Agreement</CardTitle>
       </CardHeader>
@@ -185,7 +192,14 @@ export function MembershipAgreementPanel() {
             Annual membership term renewal: {state.due_on}
           </p>
         )}
-        <p className="text-sm">{state.current.label}</p>
+        <p className="text-sm">Membership Agreement</p>
+        {state.signed && (
+          <Button variant="outline" asChild>
+            <a href={resolvePdfUrl(state.current.document_url)} target="_blank" rel="noopener noreferrer">
+              Open Membership Agreement
+            </a>
+          </Button>
+        )}
         {!state.signed && (
           <div className="space-y-4">
             <Button variant="outline" asChild>
@@ -194,7 +208,7 @@ export function MembershipAgreementPanel() {
                 target="_blank"
                 rel="noopener noreferrer"
               >
-                Open new Membership Agreement
+                Open Membership Agreement
               </a>
             </Button>
             <div className="space-y-2">

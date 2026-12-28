@@ -9,6 +9,7 @@ import {
   startOfDay,
 } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
+import { paysYearly } from "@/lib/paymentTracking";
 import {
   extractTier,
   getAnnualPrice,
@@ -45,6 +46,7 @@ export interface ActiveBillingMember {
   membership_type: string | null;
   gender: string | null;
   is_founding_member: boolean | null;
+  billing_type?: string | null;
   status: string | null;
   next_billing_date: string | null;
   next_annual_fee_date: string | null;
@@ -224,7 +226,7 @@ export function buildUpcomingCharges(
         email: member.email,
         tier,
         chargeType: "membership_dues",
-        amount: member.is_founding_member ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender),
+        amount: paysYearly({ ...member, billing_type: member.billing_type ?? null }) ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender),
         dueDate: member.next_billing_date!,
         isEstimate: false,
         isFoundingMember: !!member.is_founding_member,
@@ -262,7 +264,7 @@ export function buildProjectedCharges(
     const tier = extractTier(member.membership_type);
     const gender = normalizeGender(member.gender);
     const memberName = formatPersonName(member);
-    const duesInterval = member.is_founding_member ? 12 : 1;
+    const duesInterval = paysYearly({ ...member, billing_type: member.billing_type ?? null }) ? 12 : 1;
 
     const duesOccurrences = buildProjectedOccurrences(member.next_billing_date, duesInterval, range).map((occurrence) => ({
       key: `${member.id}-membership_dues-${occurrence.dueDate}`,
@@ -271,7 +273,7 @@ export function buildProjectedCharges(
       email: member.email,
       tier,
       chargeType: "membership_dues" as const,
-      amount: member.is_founding_member ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender),
+      amount: paysYearly({ ...member, billing_type: member.billing_type ?? null }) ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender),
       dueDate: occurrence.dueDate,
       isEstimate: occurrence.isEstimate,
       isFoundingMember: !!member.is_founding_member,
@@ -346,7 +348,7 @@ export function useFinancialReporting(dateRange: FinancialDateRange) {
         supabase
           .from("members")
           .select(
-            "id, first_name, last_name, email, membership_type, gender, is_founding_member, status, next_billing_date, next_annual_fee_date, card_brand, card_last4"
+            "id, first_name, last_name, email, membership_type, gender, is_founding_member, billing_type, status, next_billing_date, next_annual_fee_date, card_brand, card_last4"
           )
           .in("status", ["active", "past_due"])
           .is("records_cancelled_at", null)

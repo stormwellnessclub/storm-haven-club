@@ -57,6 +57,7 @@ beforeAll(async () => {
   );
   await db.exec(readFileSync("drizzle/migrations/0278_membership_agreement_notice_at_renewal.sql", "utf8"));
   await db.exec(readFileSync("supabase/independentMembershipAcknowledgment.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0304_activate_before_agreement_signature.sql", "utf8"));
   mid = (await db.query<{ id: string }>("select id from members")).rows[0].id;
   legacy = (
     await db.query<{ id: string }>(
@@ -203,12 +204,15 @@ it("requires the new document for new applications, saving approved wording and 
   expect(a.signature_mode).toBe("drawn");
   expect(a.version_id).toBe(vid);
 });
-it("refuses new activation without acceptance, carries approved application signing forward", async () => {
-  await expect(
-    db.query("insert into members(user_id,status) values ($1,'active')", [
-      other,
-    ]),
-  ).rejects.toThrow("signed before activation");
+it("lets staff activate a new member before signing, still flags them, and carries approved application signing forward", async () => {
+  const unsigned = (
+    await db.query<any>("insert into members(status) values ('active') returning id,status")
+  ).rows[0];
+  expect(unsigned.status).toBe("active");
+  const flagged = (await db.query<any>("select membership_agreement_state_internal($1) s", [unsigned.id])).rows[0].s;
+  expect(flagged.signed).toBe(false);
+  expect(flagged.required).toBe(true);
+  expect(flagged.onboarding_complete).toBe(false);
   const app = (
     await db.query<any>(
       "insert into membership_applications(application_signing) values ($1) returning id",

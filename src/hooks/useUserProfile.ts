@@ -160,7 +160,7 @@ export function useUserProfile() {
     mutationFn: async () => {
       if (!user) throw new Error("Not authenticated");
 
-      throw new Error("Review the new Membership Agreement and provide initials and a typed or drawn signature on Waivers & Agreements.");
+      throw new Error("Review the Membership Agreement and provide initials and a typed or drawn signature on Waivers & Agreements.");
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-profile", user?.id] });

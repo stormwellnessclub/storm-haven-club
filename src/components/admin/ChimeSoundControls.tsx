@@ -6,6 +6,7 @@ import { Volume2, VolumeX, Play, BellRing, Music, Activity } from "lucide-react"
 import { toast } from "sonner";
 import {
   getIsMuted,
+  MUTE_KEY,
   setIsMuted,
   getChimeVolume,
   setChimeVolume,
@@ -53,6 +54,14 @@ export function ChimeSoundControls({ compact = false }: { compact?: boolean }) {
     return () => clearInterval(id);
   }, []);
 
+  useEffect(() => {
+    const sync = (event: StorageEvent) => {
+      if (event.key === MUTE_KEY || event.key === null) setMuted(getIsMuted());
+    };
+    window.addEventListener('storage', sync);
+    return () => window.removeEventListener('storage', sync);
+  }, []);
+
   const reportResult = (result: string) => {
     setAudioBlocked(isAudioBlocked());
     if (result === "played") {
@@ -91,7 +100,7 @@ export function ChimeSoundControls({ compact = false }: { compact?: boolean }) {
         className={soundNeedsAttention
           ? "h-8 gap-1.5 border-amber-500 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-200 animate-pulse"
           : "h-8 gap-1.5 border border-emerald-600/30 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-200"}
-        onClick={soundNeedsAttention ? test : () => navigate(diagnosticsPath)}
+        onClick={soundNeedsAttention ? (muted ? toggleMute : test) : () => navigate(diagnosticsPath)}
         title={soundNeedsAttention ? "Click to restore notification sound" : "Sound is ready — open diagnostics"}
       >
         {soundNeedsAttention ? <BellRing className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
@@ -115,7 +124,7 @@ export function ChimeSoundControls({ compact = false }: { compact?: boolean }) {
         size="icon"
         className="touch-target"
         onClick={toggleMute}
-        title={muted ? "Sound muted — notifications are silent" : "Mute notifications"}
+        title={muted ? "Unmute notifications on this device" : "Mute notifications on this device"}
       >
         {muted ? <VolumeX className="h-5 w-5 text-destructive" /> : <Volume2 className="h-5 w-5" />}
       </Button>

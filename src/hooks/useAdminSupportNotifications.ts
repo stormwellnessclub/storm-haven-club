@@ -17,74 +17,16 @@ export function useAdminSupportNotifications() {
     queryKey: ['admin-support-notifications'],
     queryFn: async (): Promise<SupportNotifications> => {
       try {
-        // Front desk / kiosk has no auth session; RLS on email_conversations
-        // would return 0. Use the SECURITY DEFINER kiosk RPC in that case.
-        const { data: sessionData } = await supabase.auth.getSession();
-        const hasAuth = !!sessionData?.session?.user;
-
-        if (!hasAuth) {
-          const { data, error } = await (supabase.rpc as any)(
-            'kiosk_support_notification_counts',
-          );
-          if (error) throw error;
-          const row = Array.isArray(data) ? data[0] : data;
-          const openCount = row?.open_count ?? 0;
-          const unreadCount = row?.unread_count ?? 0;
-          const unacknowledgedCount = row?.unacknowledged_count ?? 0;
-          return {
-            openCount,
-            unreadCount,
-            totalActiveCount: openCount + unreadCount,
-            unacknowledgedCount,
-            latestMemberMessageAt: row?.latest_member_message_at ?? null,
-          };
-        }
-
-        // One read covers both the open count and the acknowledgement state —
-        // an extra exact-count request would scan the table a second time.
-        const { data: activeConvos, error: activeError } = await supabase
-          .from('email_conversations')
-          .select('id, acknowledged_at')
-          .in('status', ['open', 'in_progress']);
-
-        if (activeError) throw activeError;
-
-        const openCount = (activeConvos || []).length;
-        const activeIds = (activeConvos || []).map(c => c.id);
-        const unacknowledgedIds = (activeConvos || [])
-          .filter((c: any) => !c.acknowledged_at)
-          .map(c => c.id);
-
-
-        let unreadCount = 0;
-        if (activeIds.length > 0) {
-          const { data: unreadRows, error: unreadError } = await supabase
-            .from('email_messages')
-            .select('id')
-            .eq('sender_type', 'member')
-            .eq('is_read', false)
-            .in('conversation_id', activeIds);
-
-          if (unreadError) throw unreadError;
-          unreadCount = (unreadRows || []).length;
-        }
-
-
-        // Newest member message overall — catches a new message even when the
-        // counts stay flat (e.g. staff opened the thread on another station).
-        const { data: latestRows } = await supabase
-          .from('email_messages')
-          .select('created_at')
-          .eq('sender_type', 'member')
-          .order('created_at', { ascending: false })
-          .limit(1);
-
+        // One authoritative aggregate for all staff stations; no capped row counts.
+        const { data, error } = await supabase.rpc('kiosk_support_notification_counts');
+        if (error) throw error;
+        const row = Array.isArray(data) ? data[0] : data;
+        const openCount = row?.open_count ?? 0;
+        const unreadCount = row?.unread_count ?? 0;
         return {
-          openCount: openCount || 0,
-          unreadCount,
-          totalActiveCount: (openCount || 0) + unreadCount,
-          unacknowledgedCount: unacknowledgedIds.length,
-          latestMemberMessageAt: (latestRows?.[0] as any)?.created_at ?? null,
+          openCount, unreadCount, totalActiveCount: openCount + unreadCount,
+          unacknowledgedCount: row?.unacknowledged_count ?? 0,
+          latestMemberMessageAt: row?.latest_member_message_at ?? null,
         };
       } catch (error) {
         console.error('Failed to load admin support notifications:', error);

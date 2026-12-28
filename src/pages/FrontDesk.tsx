@@ -1,3 +1,6 @@
+import { refreshReceivedFeedback, supportReplyTimes, waitingFirst } from '@/lib/supportNotifications';
+import { SupportWaitingSummary } from "@/components/admin/SupportWaitingSummary";
+import { SupportReplyNote } from '@/components/admin/SupportReplyNote';
 import { useState, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -59,6 +62,7 @@ interface ConversationWithProfile {
   created_at: string;
   member_name: string;
   latest_message?: string;
+  autoReplySentAt?: string;
   acknowledged_at?: string | null;
   acknowledged_by_name?: string | null;
 }
@@ -91,11 +95,12 @@ function KioskConversationItem({
   };
 
   return (
-    <div className={`p-4 rounded-lg bg-secondary/30 border space-y-3 ${acknowledged ? "opacity-60" : ""}`}>
-      <div className="flex items-start justify-between gap-3">
+    <div className={`p-4 rounded-lg bg-secondary/30 border space-y-3 ${acknowledged ? "opacity-60" : "border-l-4 border-l-primary"}`}>
+      <div className="flex flex-col sm:flex-row items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <p className="font-semibold">{conversation.member_name || "Unknown"}</p>
           <p className="text-sm text-muted-foreground">{conversation.subject}</p>
+          <SupportReplyNote sentAt={conversation.autoReplySentAt} />
           {conversation.latest_message && (
             <p className="text-sm text-muted-foreground/80 mt-2 italic line-clamp-3">
               "{conversation.latest_message.slice(0, 200)}{conversation.latest_message.length > 200 ? "…" : ""}"
@@ -118,7 +123,7 @@ function KioskConversationItem({
             </div>
           )}
         </div>
-        <div className="flex gap-2 shrink-0">
+        <div className="flex flex-wrap gap-2 shrink-0">
           <Button variant="outline" size="sm" onClick={() => setShowReply(!showReply)}>
             <Send className="h-3.5 w-3.5 mr-1" /> Reply
           </Button>
@@ -174,7 +179,7 @@ function KioskSupportPanel() {
 
       const userIds = [...new Set(convos.map((c) => c.user_id))];
       const convoIds = convos.map((c) => c.id);
-      const [profilesRes, messagesRes] = await Promise.all([
+      const [profilesRes, messagesRes, replyTimes] = await Promise.all([
         supabase.from("profiles").select("user_id, first_name, last_name").in("user_id", userIds),
         supabase
           .from("email_messages")
@@ -182,6 +187,7 @@ function KioskSupportPanel() {
           .in("conversation_id", convoIds)
           .eq("sender_type", "member")
           .order("created_at", { ascending: false }),
+        supportReplyTimes(convoIds),
       ]);
 
       const profileMap = new Map(
@@ -194,7 +200,8 @@ function KioskSupportPanel() {
         }
       }
 
-      return convos.map((c: any) => ({
+      return waitingFirst(convos).map((c: any) => ({
+        autoReplySentAt: replyTimes.get(c.id),
         id: c.id, user_id: c.user_id, subject: c.subject, status: c.status,
         category: c.category, last_message_at: c.last_message_at, created_at: c.created_at,
         member_name: profileMap.get(c.user_id) || "Unknown Member",
@@ -217,7 +224,7 @@ function KioskSupportPanel() {
       p_message: message,
     });
     if (error) { toast.error("Failed to send reply — you may not have permission"); return; }
-    toast.success("Reply sent");
+    toast.success(`Reply sent. ${await refreshReceivedFeedback(queryClient)}`);
     queryClient.invalidateQueries({ queryKey: ["kiosk-support-conversations"] });
   }, [queryClient]);
 
@@ -228,7 +235,7 @@ function KioskSupportPanel() {
       p_acknowledged: acknowledged,
     });
     if (error) { toast.error("Failed to update — ask a manager to sign in"); return; }
-    toast.success(acknowledged ? "Marked received — reminder silenced" : "Reminder re-armed");
+    toast.success(await refreshReceivedFeedback(queryClient, acknowledged));
     queryClient.invalidateQueries({ queryKey: ["kiosk-support-conversations"] });
     queryClient.invalidateQueries({ queryKey: ["admin-support-notifications"] });
   }, [queryClient]);
@@ -911,6 +918,7 @@ function FrontDeskKiosk() {
           </CardContent>
         </Card>
 
+        <SupportWaitingSummary />
         {/* Support */}
         <KioskSupportPanel />
 

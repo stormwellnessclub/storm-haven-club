@@ -9,6 +9,7 @@ import { kidsCareRenewalPeriod } from "../_shared/kidsCareRenewal.ts";
 import { getInvoicePaymentIntentId, getLinePriceId, isAnnualFeeInvoice, isKidsCareInvoice as isKidsCareBill } from "../_shared/stripeInvoice.ts";
 import { syncChargeRefund, syncGiftCardDispute } from "../_shared/refundSync.ts";
 import { finalizeHoldFromSession } from "../_shared/accountCredit.ts";
+import { enteredMonthlyRenewal } from "./monthlyRenewal.ts";
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -2485,6 +2486,17 @@ serve(async (req) => {
             logError(memberError, "SUBSCRIPTION_UPDATE_MEMBER_LOOKUP");
           } else if (memberData) {
             const isAnnualFeeSubscription = memberData.annual_fee_subscription_id === subscription.id;
+            if (!isAnnualFeeSubscription && enteredMonthlyRenewal(subscription)) {
+              // Re-fetch so a delayed webhook cannot replace the current bill type.
+              const currentSubscription = await stripe.subscriptions.retrieve(subscription.id);
+              if (enteredMonthlyRenewal(currentSubscription)) {
+                const { error: billingError } = await supabase.from('members')
+                  .update({ billing_type: 'monthly', updated_at: new Date().toISOString() })
+                  .eq('id', memberData.id)
+                  .eq('stripe_subscription_id', currentSubscription.id);
+                if (billingError) throw billingError;
+              }
+            }
             const periodEndUnix = getSubscriptionPeriodEnd(subscription);
             const periodEnd = periodEndUnix
               ? new Date(periodEndUnix * 1000).toISOString().split('T')[0]

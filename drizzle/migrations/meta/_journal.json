@@ -2133,15 +2133,36 @@
     {
       "idx": 304,
       "version": "7",
-      "when": 1798281228329,
-      "tag": "0304_founder_ready_work",
+      "when": 1798415665354,
+      "tag": "0304_activate_before_agreement_signature",
       "breakpoints": true
     },
     {
       "idx": 305,
       "version": "7",
-      "when": 1798284828329,
-      "tag": "0305_marketing_team",
+      "when": 1798424946354,
+      "tag": "0305_support_after_hours_acknowledgements",
+      "breakpoints": true
+    },
+    {
+      "idx": 306,
+      "version": "7",
+      "when": 1798426916798,
+      "tag": "0306_support_received_and_reply_visibility",
+      "breakpoints": true
+    },
+    {
+      "idx": 307,
+      "version": "7",
+      "when": 1798453623286,
+      "tag": "0307_founder_ready_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 308,
+      "version": "7",
+      "when": 1798453623287,
+      "tag": "0308_marketing_team",
       "breakpoints": true
     }
   ]

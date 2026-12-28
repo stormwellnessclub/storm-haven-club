@@ -1,6 +1,7 @@
+import { spaBookingNoticeMinutes } from '../_shared/spaBookingNotice.ts';
 
 export function guestBookingDateError(
-  _service: { name: string; category: string }, date: string, time: string, now = new Date(),
+  service: { name: string; category: string }, date: string, time: string, now = new Date(),
 ): string | null {
   const fields = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Detroit', year: 'numeric', month: '2-digit', day: '2-digit',
@@ -15,7 +16,8 @@ export function guestBookingDateError(
   if (date === today) {
     const startSeconds = Number(time.slice(0, 2)) * 3600 + Number(time.slice(3, 5)) * 60;
     const currentSeconds = Number(part('hour')) * 3600 + Number(part('minute')) * 60 + Number(part('second'));
-    if (startSeconds < currentSeconds + 120 * 60) return 'Choose a time at least 2 hours from now.';
+    const notice = spaBookingNoticeMinutes(service);
+    if (startSeconds < currentSeconds + notice * 60) return notice === 0 ? 'Choose a time that has not already passed.' : 'Choose a time at least 2 hours from now.';
   }
   return null;
 }

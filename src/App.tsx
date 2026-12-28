@@ -13,6 +13,7 @@ import { ScrollToTop } from "@/components/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SessionMonitor } from "@/components/SessionMonitor";
+import { AuthScopeGuard } from "@/components/auth/AuthScopeGuard";
 import { ProtectedAdminRoute } from "@/components/admin/ProtectedAdminRoute";
 import { ProtectedMemberRoute } from "@/components/member/ProtectedMemberRoute";
 import { HashRedirect } from "@/components/HashRedirect";
@@ -128,6 +129,7 @@ const CheckIn = lazyPage(() => import("./pages/admin/CheckIn"));
 const AdminCheckInHistory = lazyPage(() => import("./pages/admin/CheckInHistory"));
 const Scanner = lazyPage(() => import("./pages/admin/Scanner"));
 const Applications = lazyPage(() => import("./pages/admin/Applications"));
+const MemberWelcomePreview = lazyPage(() => import("./pages/admin/MemberWelcomePreview"));
 const Appointments = lazyPage(() => import("./pages/admin/Appointments"));
 const Payments = lazyPage(() => import("./pages/admin/Payments"));
 const PaymentReports = lazyPage(() => import("./pages/admin/PaymentReports"));
@@ -534,6 +536,7 @@ export const AppRoutes = () => (
       <Route path="/admin/members/:id" element={<ProtectedAdminRoute><MemberDetail /></ProtectedAdminRoute>} />
       <Route path="/admin/member-credits" element={<ProtectedAdminRoute><MemberCreditsAdmin /></ProtectedAdminRoute>} />
       <Route path="/admin/applications" element={<ProtectedAdminRoute><Applications /></ProtectedAdminRoute>} />
+      <Route path="/admin/member-welcome-preview" element={<ProtectedAdminRoute><MemberWelcomePreview /></ProtectedAdminRoute>} />
       <Route path="/admin/membership-invitations" element={<ProtectedAdminRoute><MembershipInvitationRequests /></ProtectedAdminRoute>} />
       <Route path="/admin/appointments" element={<ProtectedAdminRoute><Appointments /></ProtectedAdminRoute>} />
       <Route path="/admin/payments" element={<ProtectedAdminRoute><Payments /></ProtectedAdminRoute>} />
@@ -692,7 +695,7 @@ const App = () => (
             <SpaBookingSourceObserver />
             <StationNotificationProvider>
             <Suspense fallback={<PageLoadingFallback />}>
-            <AppRoutes />
+            <AuthScopeGuard><AppRoutes /></AuthScopeGuard>
             </Suspense>
             </StationNotificationProvider>
             <CookieBanner />

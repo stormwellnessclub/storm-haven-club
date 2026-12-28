@@ -26,7 +26,7 @@ export function CafeOrderBanner() {
       <div className="px-4 py-2 flex items-center gap-3 text-sm font-medium">
         <UtensilsCrossed className="h-4 w-4 shrink-0 animate-pulse" />
         <span>
-          <strong>{active}</strong> unfulfilled cafe {active === 1 ? "order" : "orders"}
+          Café reminder: <strong>{active}</strong> unfulfilled cafe {active === 1 ? "order" : "orders"}
           {pending > 0 && preparing > 0 && (
             <span className="ml-2 opacity-90">
               ({pending} new · {preparing} preparing)

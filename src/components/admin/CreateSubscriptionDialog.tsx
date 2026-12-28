@@ -194,15 +194,15 @@ export function CreateSubscriptionDialog({
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
-        <AlertDialogHeader>
+      <AlertDialogContent className="flex w-[calc(100vw-2rem)] max-w-4xl max-h-[calc(100dvh-2rem)] flex-col overflow-hidden p-4 sm:p-6">
+        <AlertDialogHeader className="min-h-0 min-w-0 overflow-y-auto text-left pr-1">
           <AlertDialogTitle className="flex items-center gap-2">
             <AlertTriangle className="h-5 w-5 text-amber-500" />
             Create Subscription
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
-            <div className="space-y-4">
-              <p>
+            <div className="grid min-w-0 gap-4 sm:grid-cols-2 [&>*]:min-w-0">
+              <p className="sm:col-span-2">
                 You are about to create a recurring Stripe subscription for{" "}
                 <span className="font-semibold text-foreground">
                   {member.first_name} {member.last_name}
@@ -216,7 +216,7 @@ export function CreateSubscriptionDialog({
                     Subscription Details
                   </div>
                   
-                  <div className="grid grid-cols-2 gap-2 text-sm">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
                     <div className="text-muted-foreground">Tier:</div>
                     <div className="font-medium">
                       <Badge variant="secondary">{subscriptionPreview.tier}</Badge>
@@ -243,7 +243,7 @@ export function CreateSubscriptionDialog({
                       <Calendar className="h-3 w-3" />
                       Start Date:
                     </div>
-                    <div className="font-medium">
+                    <div className="min-w-0 font-medium">
                       <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                         <PopoverTrigger asChild>
                           <Button
@@ -278,7 +278,7 @@ export function CreateSubscriptionDialog({
                </Card>
 
                {isPastDate && (
-                 <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground">
+                 <div className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground sm:col-span-2">
                    <span className="font-medium text-foreground">Past date selected.</span> The subscription will start immediately, and this date will be saved as the original start date.
                  </div>
                )}
@@ -423,7 +423,7 @@ export function CreateSubscriptionDialog({
                {/* Summary for deferred billing */}
                {useCustomChargeDate && firstChargeDate && (
                  <div className={cn(
-                   "rounded-md border p-3 space-y-1",
+                   "rounded-md border p-3 space-y-1 sm:col-span-2",
                    isLongDeferral 
                      ? "border-emerald-300 bg-emerald-50 dark:border-emerald-700 dark:bg-emerald-950/30" 
                      : "border-primary/30 bg-primary/5"
@@ -452,7 +452,7 @@ export function CreateSubscriptionDialog({
                        <DollarSign className="h-4 w-4 text-primary" />
                        Today's charge
                      </div>
-                     <div className="text-sm space-y-1.5">
+                     <div className="text-sm space-y-1.5 [&>div]:gap-3 [&>div>span:first-child]:min-w-0 [&>div>span:last-child]:shrink-0 [&>div>span:last-child]:whitespace-nowrap [&>div>span:last-child]:tabular-nums">
                        <div className="flex justify-between">
                          <span className="text-muted-foreground">
                            Membership ({subscriptionPreview.tier} • {subscriptionPreview.billingTypeRaw === "annual" ? "Annual" : "Monthly"})
@@ -508,9 +508,10 @@ export function CreateSubscriptionDialog({
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        <AlertDialogFooter>
+        <AlertDialogFooter className="shrink-0 border-t pt-4">
           <AlertDialogCancel disabled={isLoading}>Cancel</AlertDialogCancel>
           <AlertDialogAction
+            className="h-auto min-h-10 whitespace-normal text-center"
             onClick={(e) => {
               e.preventDefault();
               onConfirm(startDate, useCustomChargeDate ? firstChargeDate : null);

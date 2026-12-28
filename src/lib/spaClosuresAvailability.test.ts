@@ -1,5 +1,15 @@
 import { expect, it } from 'vitest';
 import { generateAvailableStartTimes, findNextAvailableSlot, type SpaClosureSlot } from './spaAvailability';
+it('finishes all December 31 spa bookings and cleanup by 4 PM for every resource',()=>{
+ const closure:SpaClosureSlot={closure_date:'2026-12-31',appointment_time:'16:00',duration_minutes:480,cleanup_minutes:0,staff_id:null,room_id:null};
+ for(const therapist of ['teresa','other',null]) {
+  const hours={id:'nye',service_id:'massage',therapist_id:therapist,room_id:null,day_of_week:4,start_time:'10:00',end_time:'19:00',is_active:true,max_bookings:1,specific_date:null,starts_on:null};
+  const slots=generateAvailableStartTimes([hours],'massage',new Date(2026,11,31),60,15,[closure]);
+  expect(slots).toContain('14:45');
+  expect(slots).not.toContain('15:00');
+  expect(slots.some(t=>t>'14:45')).toBe(false);
+ }
+});
 const window={id:'a',service_id:'massage',therapist_id:'teresa',room_id:'room',day_of_week:4,start_time:'10:00',end_time:'19:00',is_active:true,max_bookings:1,specific_date:null,starts_on:null};
 const cutoff:SpaClosureSlot={closure_date:'2026-12-24',appointment_time:'13:00',duration_minutes:660,cleanup_minutes:0,staff_id:'teresa',room_id:null};
 const friday:SpaClosureSlot={closure_date:'2026-12-25',appointment_time:'00:00',duration_minutes:1440,cleanup_minutes:0,staff_id:null,room_id:null};

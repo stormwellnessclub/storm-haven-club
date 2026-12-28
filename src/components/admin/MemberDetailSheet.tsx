@@ -1,3 +1,4 @@
+import { MembershipAgreementDeskNotice } from "@/components/admin/MembershipAgreementDeskNotice";
 import { MembershipAgreementHistory } from "@/components/member/MembershipAgreementPanel";
 import { accountPauseLabel } from "@/lib/accountPause";
 import { useState, useMemo } from "react";
@@ -58,6 +59,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card";
 import { Loader2, Mail, Phone, Calendar, CreditCard, User, Trash2, DollarSign, FileText, Tag, Activity, BarChart3, Plus, Edit2, X, ShoppingBag, PlayCircle, Settings, AlertCircle, CheckCircle2, ExternalLink, XCircle, RefreshCcw, Eye, RotateCcw, KeyRound, CalendarClock, MessageSquare, Coffee } from "lucide-react";
+import { functionErrorMessage } from "@/lib/functionError";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { ChargeHistory } from "@/components/ChargeHistory";
 import { SendSmsDialog } from "./SendSmsDialog";
@@ -716,7 +718,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
       queryClient.invalidateQueries({ queryKey: ["admin-members"] });
     } catch (error) {
       console.error("Error creating subscription:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to create subscription");
+      toast.error(await functionErrorMessage(error, "Failed to create subscription"), { duration: 12000 });
     } finally {
       setIsCreatingSubscription(false);
     }
@@ -797,6 +799,8 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
               </div>
             </div>
           </SheetHeader>
+
+          <div className="mt-4"><MembershipAgreementDeskNotice memberId={member?.id} /></div>
 
           <Tabs defaultValue="profile" className="mt-6">
             <TabsList className="grid w-full grid-cols-3 lg:grid-cols-10 h-auto">

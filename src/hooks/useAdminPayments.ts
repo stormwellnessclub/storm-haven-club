@@ -1,3 +1,4 @@
+import { functionErrorMessage } from "@/lib/functionError";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -248,7 +249,7 @@ export function useAdminCreateSubscription() {
         },
       });
 
-      if (error) throw error;
+      if (error) throw new Error(await functionErrorMessage(error, "Failed to create subscription"));
       if (data?.error) throw new Error(data.error);
 
       return data;

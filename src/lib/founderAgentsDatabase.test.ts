@@ -24,7 +24,7 @@ beforeAll(async () => {
     alter default privileges in schema public grant all on tables to anon, authenticated;`);
   await db.exec(readFileSync("drizzle/migrations/0295_founder_dashboard.sql", "utf8"));
   await db.exec(readFileSync("drizzle/migrations/0300_founder_agents.sql", "utf8"));
-  await db.exec(readFileSync("drizzle/migrations/0305_marketing_team.sql", "utf8"));
+  await db.exec(readFileSync("drizzle/migrations/0308_marketing_team.sql", "utf8"));
 }, 30000);
 beforeEach(async () => {
   await db.exec(`reset role; truncate founder_agent_runs, founder_access, founder_private_items, founder_shared_items, user_roles, profiles;

@@ -10,6 +10,7 @@ import { useAdminSupportNotifications } from "@/hooks/useAdminSupportNotificatio
 export function SupportAlertBanner() {
   const { data } = useAdminSupportNotifications();
   const openCount = data?.openCount ?? 0;
+  const waitingCount = data?.unacknowledgedCount ?? 0;
   const unreadCount = data?.unreadCount ?? 0;
   if (openCount <= 0 && unreadCount <= 0) return null;
 
@@ -33,6 +34,7 @@ export function SupportAlertBanner() {
               <strong>{unreadCount}</strong> unread {unreadCount === 1 ? "message" : "messages"}
             </>
           )}
+          <span className="block text-xs mt-0.5">{waitingCount > 0 ? `Support reminder: ${waitingCount} waiting to be received` : "All received — support reminders silenced"}</span>
         </span>
         <span className="ml-auto flex items-center gap-1 text-xs opacity-90">
           View inbox <ArrowRight className="h-3.5 w-3.5" />
