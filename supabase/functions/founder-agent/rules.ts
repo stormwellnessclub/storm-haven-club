@@ -1,7 +1,7 @@
 /** Who each agent is, what it may do, and how its answer is checked before anyone sees it. No private plans or names belong in this file. */
 import { checkCopy, cleanHandoffs, HOUSE, isMarketing, KINDS, MARKETING_JOBS, type Handoff, type Kind, type MarketingKey } from "./marketing.ts";
 
-export const AGENT_KEYS = ["chief", "events", "marketing", "brand", "members", "operations", "planner", "audience", "voice", "reels", "campaigns", "growth"] as const;
+export const AGENT_KEYS = ["chief", "events", "marketing", "brand", "members", "operations", "planner", "audience", "voice", "reels", "campaigns", "growth", "design", "community", "search", "ads", "partners"] as const;
 export type AgentKey = (typeof AGENT_KEYS)[number];
 export type AgentTask = { title: string; date: string | null; time: string | null; who: "me" | "other"; event: string | null };
 export type AgentResult = { say: string; drafts: { title: string; text: string; kind?: Kind; flags?: string[] }[]; tasks: AgentTask[]; handoffs?: Handoff[] };

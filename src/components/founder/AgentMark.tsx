@@ -12,6 +12,11 @@ const GLYPH: Record<AgentKey, JSX.Element> = {
   voice: <path d="M18 20h28v19H32l-8 7v-7h-6z" />,
   reels: <><rect x="17" y="20" width="30" height="24" rx="2" /><path d="M28 26l9 6-9 6z" /></>,
   campaigns: <><rect x="17" y="21" width="30" height="22" rx="1" /><path d="M17 22l15 12 15-12" /></>,
+  design: <><circle cx="32" cy="33" r="8" /><path d="M17 23h8l3-5h8l3 5h8v22H17z" /></>,
+  community: <><path d="M17 19h20v14H26l-5 5v-5h-4z" /><path d="M41 27h6v13h-4v5l-5-5h-7" /></>,
+  search: <><path d="M32 47c-8-9-12-14-12-19a12 12 0 0 1 24 0c0 5-4 10-12 19z" /><circle cx="32" cy="28" r="4" /></>,
+  ads: <><circle cx="32" cy="32" r="14" /><circle cx="32" cy="32" r="5" /></>,
+  partners: <path d="M17 32h11M36 32h11M28 26v12M36 26v12M28 32h8" />,
   growth: <path d="M18 45V34M27 45V28M36 45V32M45 45V19" />,
 };
 /** An agent's sign. The ring turns while it works, beats when its area needs someone, and fills when work is ready. */

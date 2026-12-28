@@ -12,6 +12,11 @@ export const MARKETING_TEAM: { key: MarketingKey; name: string; does: string }[]
   { key: "reels", name: "Reels and carousels", does: "Writes films, slides and opening lines" },
   { key: "campaigns", name: "Emails and launches", does: "Writes emails, texts, replies and invitations" },
   { key: "growth", name: "Growth analyst", does: "Reads the numbers and says what to change" },
+  { key: "design", name: "Photo and design", does: "Directs photographs, slides, covers and flyers" },
+  { key: "community", name: "Community and reviews", does: "Answers comments, messages and reviews" },
+  { key: "search", name: "Google and search", does: "Helps people nearby find you" },
+  { key: "ads", name: "Ads specialist", does: "Plans paid tests and reads what came back" },
+  { key: "partners", name: "Partners and press", does: "Opens doors through people others already trust" },
 ];
 export const marketingName = (k: string) => MARKETING_TEAM.find((a) => a.key === k)?.name;
 export { MARKETING_KEYS, type MarketingKey };
@@ -62,6 +67,35 @@ export function marketingJobs(k: MarketingKey, today: string, fill?: ClubEvent):
     { label: "Answer “how much is it?”", ask: "Write how we answer someone who messages to ask about membership and the price: the first reply, three questions to understand what they need, how we share the price, and two follow-ups if they go quiet. Never pushy." },
     { label: "Bring a friend", ask: "Plan how a happy member brings someone in. No money off. Give the idea, how it works, the message that explains it to members and how the front desk notes who brought whom." },
   ];
+  if (k === "design") return [
+    { label: "Plan a photo shoot", ask: "Plan a two-hour photo shoot at the club on a phone, with window light. Give 12 pictures: who, where, what their hands are doing and what to keep out of frame. Say which three matter most." },
+    ...(on ? [{ label: `Design something for ${fill!.title}`, ask: `Direct one printed piece and one story image for ${on}${fill!.round ? ", which is for members only, so nothing public" : ""}. Give the picture, the words in order of size and the layout.` }] : []),
+    { label: "Give our page one look", ask: "Write simple rules that make our whole page look like one place: light, colours, how close the camera is, how words sit on pictures, and three things we never post." },
+    { label: "Judge this design", ask: "Judge this design from my description. Say what to keep, what to remove and the one change that would help most.", needs: "What the piece looks like and what it says" },
+  ];
+  if (k === "community") return [
+    { label: "Answer this message", ask: "Write our reply to this message or comment.", needs: "The message, without the person’s name" },
+    { label: "Answer this review", ask: "Write our reply to this review.", needs: "The review, without the person’s name" },
+    { label: "Write our usual answers", ask: "Write warm, short answers to the ten questions people message us most before a first visit. Put anything you do not know in [brackets]." },
+    { label: "Plan 15 minutes a day", ask: "Plan a 15-minute daily routine for our Instagram community: who to talk to, what to say that is not empty praise, and what to note down." },
+  ];
+  if (k === "search") return [
+    { label: "Find what people search for", ask: "List 15 things people near Livonia would type when they need what we have. Group them by what the person really wants, and say which page of ours should answer each." },
+    { label: "Write our Google profile", ask: "Write our Google Business description, ten services with one line each, and four short updates for the month." },
+    { label: "Rewrite this page for search", ask: "Read this page. Write a better title, description and headings, and the questions it should answer.", needs: "The words on the page" },
+    { label: "Explain a wellness club to Google", ask: "Write one page that answers “what is a wellness club” for someone in Livonia, with a title, a description, headings and six questions with answers." },
+  ];
+  if (k === "ads") return [
+    { label: "Plan a first small test", ask: "Plan one small paid test that shows whether people nearby want to visit us. One question, two versions, who sees it, where the click goes, and when to stop." },
+    { label: "Read my ad results", ask: "Read these ad results. Say what each visit or booking cost, what to stop, what to keep and what to test next.", needs: "Spend, views, clicks and bookings for each ad" },
+    { label: "Write three ads", ask: "Write three ads that make someone curious about what a wellness club is. Each needs a picture or film idea, the words and where the click goes." },
+  ];
+  if (k === "partners") return [
+    { label: "Find good partners", ask: "Describe eight kinds of local partner that suit us, why it helps both sides, and the smallest first thing to do together. Pick the best two and write the first message." },
+    { label: "Pitch a story to the press", ask: "Find the most tellable true story about us from what you know, and write a short pitch to a local reporter. Put anything I must confirm in [brackets]." },
+    ...(on && !fill!.round ? [{ label: `Find a partner for ${fill!.title}`, ask: `Find the right kind of partner for ${on}. Say what they bring, what they get and write the first message.` }] : []),
+    { label: "Invite a company", ask: "Plan a quiet afternoon at the club for a local company’s team. Give the hours, what happens, and the note to the person who would say yes. No prices." },
+  ];
   return [
     { label: "Read my Instagram numbers", ask: "Read these numbers. Tell me what is really happening, show your sums, and give me up to five things to do next, in order of effect.", needs: "Views, profile visits, website taps, follows, and your best posts" },
     { label: "Read our email results", ask: "Read the results of the emails we sent, from the information you have. What worked, what did not, and what should we change in the next one?" },
@@ -79,6 +113,6 @@ export function marketingNow(k: MarketingKey, today: string, fill: { e: ClubEven
   if (k === "planner") return { line: `${planMonth(today).split(" ")[0]} is the next month to plan.`, needs: false };
   if (k === "campaigns" && fill) return { line: `${fill.e.title} is the next invitation to write.`, needs: false };
   if (k === "growth") { const r = results?.[0]; return { line: r && r.sent ? `${r.name} was opened by ${r.opened} of ${plural(r.sent, "person", "people")}.` : "Paste your Instagram numbers and I will read them.", needs: false }; }
-  return { line: { audience: "Give me real comments and I will tell you what people want.", voice: "Bring me any words before they go out.", reels: "Ready for a film worth sending to a friend.", campaigns: "Ready to write to the people who already know you." }[k], needs: false };
+  return { line: { audience: "Give me real comments and I will tell you what people want.", voice: "Bring me any words before they go out.", reels: "Ready for a film worth sending to a friend.", campaigns: "Ready to write to the people who already know you.", design: "Tell me the piece and I will direct the picture.", community: "Paste a message or review and I will answer it.", search: "Ready to help people nearby find you.", ads: "I plan the test. You decide what it costs.", partners: "Ready to find people worth knowing." }[k], needs: false };
 }
 export const resultLines = (l: CampaignResult[]) => l.map((r) => `${r.name}, ${r.date}: sent to ${r.sent}, opened by ${r.opened}, clicked by ${r.clicked}`);

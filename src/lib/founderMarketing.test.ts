@@ -31,10 +31,10 @@ describe("answers from the marketing team", () => {
   it("leaves the other agents' answers exactly as they were", () => {
     expect(cleanResult(raw({ drafts: [{ title: "One", text: "Come in!" }], handoffs: [{ agent: "reels", ask: "x" }] }), "2027-01-04", "chief")!.drafts).toEqual([{ title: "One", text: "Come in!" }]);
   });
-  it("only the director hands work over, only to specialists, once each, four at most", () => {
-    const list = ["reels", "reels", "marketing", "chief", "ghost", "planner", "voice", "growth", "campaigns"].map((agent) => ({ agent, ask: `Do ${agent}` }));
-    expect(cleanHandoffs([...list, null, { agent: "audience", ask: " " }]).map((h) => h.agent)).toEqual(["reels", "planner", "voice", "growth"]);
-    expect(cleanResult(raw({ handoffs: list }), "2027-01-04", "marketing")!.handoffs).toHaveLength(4); expect(cleanResult(raw({ handoffs: list }), "2027-01-04", "reels")).not.toHaveProperty("handoffs");
+  it("only the director hands work over, only to specialists, once each, five at most", () => {
+    const list = ["reels", "reels", "marketing", "chief", "ghost", "planner", "voice", "growth", "campaigns", "ads"].map((agent) => ({ agent, ask: `Do ${agent}` }));
+    expect(cleanHandoffs([...list, null, { agent: "audience", ask: " " }]).map((h) => h.agent)).toEqual(["reels", "planner", "voice", "growth", "campaigns"]);
+    expect(cleanResult(raw({ handoffs: list }), "2027-01-04", "marketing")!.handoffs).toHaveLength(5); expect(cleanResult(raw({ handoffs: list }), "2027-01-04", "reels")).not.toHaveProperty("handoffs");
     const strict = (o: any): void => { if (o?.type === "object") { expect([...o.required].sort()).toEqual(Object.keys(o.properties).sort()); expect(o.additionalProperties).toBe(false); } if (o && typeof o === "object") Object.values(o).forEach(strict); };
     for (const k of ["chief", ...MARKETING_KEYS] as const) strict(schemaFor(k));
     expect(schemaFor("marketing").required).toContain("handoffs"); expect(schemaFor("reels").required).not.toContain("handoffs");
@@ -50,7 +50,7 @@ describe("what each specialist offers", () => {
   it("has clear jobs that fit in one request, each said once", () => {
     for (const fill of [undefined, e(null), e({})]) for (const a of MARKETING_TEAM) {
       const jobs = marketingJobs(a.key, "2026-12-28", fill); expect(jobs.length).toBeGreaterThanOrEqual(3); expect(new Set(jobs.map((j) => j.label)).size).toBe(jobs.length);
-      for (const j of jobs) { expect(j.ask.length).toBeLessThan(700); expect(j.label.length).toBeLessThan(60); expect(/^(Read these|Check these|Turn this|Read our profile|Here is)/.test(j.ask), j.label).toBe(!!j.needs); }
+      for (const j of jobs) { expect(j.ask.length).toBeLessThan(700); expect(j.label.length).toBeLessThan(60); expect(/^(Read these|Read this|Judge this|Write our reply|Check these|Turn this|Read our profile|Here is)/.test(j.ask), j.label).toBe(!!j.needs); }
       expect(marketingNow(a.key, "2026-12-28", fill ? { e: fill, left: 15 } : undefined, null).line).toBeTruthy();
     }
   });

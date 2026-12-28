@@ -17,7 +17,7 @@ export type AgentRun = { id: string; agent: AgentKey; ask: string; status: "work
 export const AGENTS: { key: AgentKey; name: string; does: string; ownerOnly?: boolean }[] = [
   { key: "chief", name: "Chief of staff", does: "Looks across everything and plans what matters" },
   { key: "events", name: "Events", does: "Plans every evening from idea to thank-you" },
-  { key: "marketing", name: "Marketing", does: "Seven specialists on posts, emails and growth" },
+  { key: "marketing", name: "Marketing", does: "Twelve specialists on one page" },
   { key: "brand", name: "Personal brand", does: "Scripts, hooks and filming plans for you", ownerOnly: true },
   { key: "members", name: "Member care", does: "Writes replies to people waiting on the club", ownerOnly: true },
   { key: "operations", name: "Operations", does: "Watches classes, duties and payroll dates", ownerOnly: true },
@@ -39,7 +39,7 @@ const figures = (v: AgentView, e: ClubEvent) => (v.numbers[e.key] ? eventFigures
 const waitingList = (w: Waiting) => ([[w.payments, "failed payment"], [w.memberships, "membership request"], [w.spa, "spa request"], [w.privateEvents, "private event request"]] as [number, string][]).filter(([n]) => n > 0).map(([n, t]) => plural(n, t));
 const and = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
 /** Events that still have places to fill, soonest first. */
-const toFill = (v: AgentView) => upcoming(v).filter((e) => e.source === "club").map((e) => { const n = v.numbers[e.key], taken = n?.going ?? n?.sold; return { e, left: e.places && taken != null ? e.places - taken : null }; }).filter((x) => x.left == null || x.left > 0);
+export const toFill = (v: AgentView) => upcoming(v).filter((e) => e.source === "club").map((e) => { const n = v.numbers[e.key], taken = n?.going ?? n?.sold; return { e, left: e.places && taken != null ? e.places - taken : null }; }).filter((x) => x.left == null || x.left > 0);
 
 export type AgentNow = { line: string; needs: boolean };
 /** One true sentence about each agent's area, worked out on the page from live records. This never uses AI. */
