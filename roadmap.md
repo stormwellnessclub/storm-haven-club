@@ -704,3 +704,5 @@
 - [x] Added the private invitation welcome step; phone/desktop checks pass for discovery in a separate tab, token/referral preservation and invalid-access refusal.
 - [x] Initial 12-month commitment and itemized estimate use existing tier/gender/founding prices and processing rules; annual/initiation fee counted once, billing untouched.
 - [x] 20 isolated access, invitation, estimate and signing tests pass; phone/desktop welcome/discovery/draft recovery checks pass. Email sender deployed; frontend requires publishing. No production invitations or charges exercised.
+
+- [x] Membership Agreement: removed "previous agreement" wording from member account and staff profile; old agreements stay saved as records (staff-only closed "Records on file"); owner shown member signing screens (Dec 28). Staff profile card checked by automated test, not by screenshot.

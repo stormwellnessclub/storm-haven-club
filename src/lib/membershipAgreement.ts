@@ -38,7 +38,6 @@ export function agreementStatusLabel(state: MembershipAgreementState): string {
   if (state.uncertain) return "Renewal date needs verification";
   if (state.overdue) return "Renewal agreement overdue";
   if (state.due_on) return "Membership Agreement required at renewal";
-  if (state.legacy_on_file) return "Previous agreement on file";
   return "Membership Agreement required";
 }
 // Owner rule (Dec 27, 2026): a missing signature never blocks activation, access or billing,

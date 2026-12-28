@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   agreementBlocksActivation,
+  agreementStatusLabel,
   needsFirstAgreementSignature,
   type MembershipAgreementState,
 } from "./membershipAgreement";
@@ -24,3 +25,7 @@ it("does not alert for an existing member whose earlier agreement is on file", (
   expect(
     needsFirstAgreementSignature({ ...state, legacy_on_file: true, onboarding_complete: true }),
   ).toBe(false));
+it("never labels a member by an earlier agreement", () => {
+  const label = agreementStatusLabel({ ...state, overdue: false, legacy_on_file: true });
+  expect(label).toBe("Membership Agreement required");
+});
