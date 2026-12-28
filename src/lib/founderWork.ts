@@ -1,5 +1,5 @@
 import { addDays, clock, daysUntil, detroitParts, firstFreeDay, longDay, monthDay, plural, suggestions, toMinutes, weekdayOf, type Action, type SharedItem, type Suggestion } from "@/lib/founder";
-import { agentForSuggestion, type AgentKey, type AgentRun, type AgentView } from "@/lib/founderAgents";
+import { agentForSuggestion, inMarketing, type AgentKey, type AgentRun, type AgentView } from "@/lib/founderAgents";
 import type { ReplyKind } from "../../supabase/functions/founder-reply/rules";
 
 /**
@@ -94,7 +94,7 @@ export function readyWork(v: AgentView, w: WaitingRecords | null, runs: AgentRun
 
   for (const r of runs.filter((x) => x.status === "ready" && x.result?.drafts.length && !done.has(`draft:${x.id}`) && age(x.created_at, today) <= 3).slice(0, 3))
     out.push({ type: "hand", key: `draft:${r.id}`, agent: r.agent, title: r.result!.drafts.length === 1 ? r.result!.drafts[0].title : `${r.result!.drafts.length} pieces are written`, why: r.agent === "brand" ? "Your yes puts it on your own list, ready to film." : "Your yes gives it to your assistant to post or send.", yes: () => (r.agent === "brand" ? "Yes, save it for me" : "Yes, give it to my assistant"),
-      pieces: r.result!.drafts.map((d, i) => ({ key: `draft:${r.id}`, id: `${r.id}-${i}`, kind: "draft", name: d.title, about: "", theyWrote: null, words: d.text, task: { title: `${r.agent === "marketing" ? "Post" : "Use"}: ${d.title}`.slice(0, 300), note: d.text, item_date: r.agent === "brand" ? null : day, assigned: r.agent === "brand" ? "owner" : "assistant" } })), page: null });
+      pieces: r.result!.drafts.map((d, i) => ({ key: `draft:${r.id}`, id: `${r.id}-${i}`, kind: "draft", name: d.title, about: d.flags?.length ? `Look at this first. ${d.flags.join(". ")}.` : "", theyWrote: null, words: d.text, task: { title: `${d.kind === "plan" ? "Follow" : d.kind === "email" || d.kind === "text" ? "Send" : inMarketing(r.agent) ? "Post" : "Use"}: ${d.title}`.slice(0, 300), note: d.text, item_date: r.agent === "brand" ? null : day, assigned: r.agent === "brand" ? "owner" : "assistant" } })), page: null });
 
   for (const s of suggestions(v.data)) {
     if (skips.includes(s.key)) continue;

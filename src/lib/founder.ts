@@ -252,7 +252,7 @@ export const notAddedYet = (plan: NewBrandItem[], have: PrivateItem[]) => {
 };
 
 /* ------------------------------------------------------------ what needs you */
-export type PageKey = "today" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll";
+export type PageKey = "today" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll" | "marketing";
 export type Action =
   | { do: "open"; page: PageKey; event?: string }
   | { do: "link"; to: string }

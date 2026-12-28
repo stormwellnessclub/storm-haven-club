@@ -2136,6 +2136,13 @@
       "when": 1798281228329,
       "tag": "0304_founder_ready_work",
       "breakpoints": true
+    },
+    {
+      "idx": 305,
+      "version": "7",
+      "when": 1798284828329,
+      "tag": "0305_marketing_team",
+      "breakpoints": true
     }
   ]
 }

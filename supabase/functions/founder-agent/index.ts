@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
-import { type AgentKey, allowed, cleanResult, conversation, instructionsFor, problemFor, SCHEMA } from "./rules.ts";
+import { type AgentKey, allowed, cleanResult, conversation, instructionsFor, problemFor, schemaFor } from "./rules.ts";
+import { isMarketing, repairAsk } from "./marketing.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -9,13 +10,13 @@ const cors = {
 // Problems come back as a normal answer so the page can show the exact words.
 const json = (b: unknown) => new Response(JSON.stringify(b), { headers: { ...cors, "Content-Type": "application/json" } });
 
-async function think(key: string, instructions: string, input: unknown) {
+async function think(key: string, agent: AgentKey, instructions: string, input: unknown, wait = 110_000) {
   const r = await fetch("https://ai.gateway.lovable.dev/v1/responses", {
-    method: "POST", signal: AbortSignal.timeout(110_000),
+    method: "POST", signal: AbortSignal.timeout(wait),
     headers: { "Lovable-API-Key": key, Authorization: `Bearer ${key}`, "Content-Type": "application/json", "X-Lovable-AIG-SDK": "fetch" },
     body: JSON.stringify({
-      model: "openai/gpt-6-astra", stream: true, store: false, reasoning: { effort: "low" }, max_output_tokens: 6000,
-      instructions, input, text: { format: { type: "json_schema", name: "agent_answer", strict: true, schema: SCHEMA } },
+      model: "openai/gpt-6-astra", stream: true, store: false, reasoning: { effort: "low" }, max_output_tokens: isMarketing(agent) ? 10_000 : 6000,
+      instructions, input, text: { format: { type: "json_schema", name: "agent_answer", strict: true, schema: schemaFor(agent) } },
     }),
   });
   if (!r.ok || !r.body) { console.error("founder-agent gateway", r.status); throw new Error(problemFor(r.status)); }
@@ -54,7 +55,17 @@ Deno.serve(async (req) => {
     if (started.error) return json({ error: started.error.message });
     id = started.data as string;
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Detroit" });
-    const result = cleanResult(await think(key, instructionsFor(agent as AgentKey, side), conversation([...(past.data ?? [])].reverse(), brief, ask)), today);
+    const who = agent as AgentKey, rules = instructionsFor(who, side), input = conversation([...(past.data ?? [])].reverse(), brief, ask), began = Date.now();
+    const first = await think(key, who, rules, input);
+    let result = cleanResult(first, today, who);
+    // A piece that breaks the club's rules is sent back once. Whatever is still wrong is shown beside it, never hidden.
+    if (result?.drafts.some((d) => d.flags?.length) && Date.now() - began < 70_000) {
+      const wrong = (r: typeof result) => r!.drafts.reduce((n, d) => n + (d.flags?.length ?? 0), 0);
+      try {
+        const again = cleanResult(await think(key, who, rules, [...input, { role: "assistant", content: JSON.stringify(first) }, { role: "user", content: repairAsk(result.drafts) }], 60_000), today, who);
+        if (again && again.drafts.length === result.drafts.length && wrong(again) < wrong(result)) result = again;
+      } catch { /* the first answer stands, with its notes */ }
+    }
     if (!result) throw new Error(problemFor(500));
     const { error } = await finish({ status: "ready", result });
     if (error) throw new Error("The answer couldn't be saved. Try again.");

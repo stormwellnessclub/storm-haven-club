@@ -2,26 +2,29 @@ import {
   addDays, clock, dayWord, daysUntil, detroitParts, eventFigures, eventState, filmNext, isLate, isOpen, monthDay, myTasks, payrollState, plural, slipped, suggestions, targetPace, undated, WEEKDAYS, withRay, longDay, shortDay,
   type ClubEvent, type EventNumbers, type FounderData, type Side,
 } from "@/lib/founder";
+import { marketingJobs, marketingName, marketingNow, MARKETING_TEAM, resultLines, type CampaignResult, type MarketingJob, type MarketingKey } from "@/lib/founderMarketing";
+import type { Handoff, Kind } from "../../supabase/functions/founder-agent/marketing";
 
 /** The team on the Founder dashboard: who they are, what each can see, what it says right now and the work it offers to do. */
-export type AgentKey = "chief" | "events" | "marketing" | "brand" | "members" | "operations";
+export type AgentKey = "chief" | "events" | "marketing" | "brand" | "members" | "operations" | MarketingKey;
 export type Waiting = { payments: number; spa: number; memberships: number; privateEvents: number; duties: number };
 export type DayMark = { id: string; start: number; end: number; title: string; detail: string; booked?: number; spots?: number };
 export type ClubDay = { classes: DayMark[] | null; spa: DayMark[] | null; training: DayMark[] | null; checkedIn: number | null; week: { date: string; booked: number; spots: number; classes: number }[] | null };
-export type AgentView = { side: Side; data: FounderData; numbers: Record<string, EventNumbers>; waiting: Waiting | null; club: ClubDay };
+export type AgentView = { side: Side; data: FounderData; numbers: Record<string, EventNumbers>; waiting: Waiting | null; club: ClubDay; campaigns?: CampaignResult[] | null };
 export type AgentTask = { title: string; date: string | null; time: string | null; who: "me" | "other"; event: string | null };
-export type AgentRun = { id: string; agent: AgentKey; ask: string; status: "working" | "ready" | "failed"; result: { say: string; drafts: { title: string; text: string }[]; tasks: AgentTask[] } | null; problem: string | null; taken: number[]; seen_at: string | null; created_at: string };
+export type AgentRun = { id: string; agent: AgentKey; ask: string; status: "working" | "ready" | "failed"; result: { say: string; drafts: { title: string; text: string; kind?: Kind; flags?: string[] }[]; tasks: AgentTask[]; handoffs?: Handoff[] } | null; problem: string | null; taken: number[]; seen_at: string | null; created_at: string };
 
 export const AGENTS: { key: AgentKey; name: string; does: string; ownerOnly?: boolean }[] = [
   { key: "chief", name: "Chief of staff", does: "Looks across everything and plans what matters" },
   { key: "events", name: "Events", does: "Plans every evening from idea to thank-you" },
-  { key: "marketing", name: "Marketing", does: "Writes the club’s posts, emails and texts" },
+  { key: "marketing", name: "Marketing", does: "Seven specialists on posts, emails and growth" },
   { key: "brand", name: "Personal brand", does: "Scripts, hooks and filming plans for you", ownerOnly: true },
   { key: "members", name: "Member care", does: "Writes replies to people waiting on the club", ownerOnly: true },
   { key: "operations", name: "Operations", does: "Watches classes, duties and payroll dates", ownerOnly: true },
 ];
 export const teamFor = (side: Side) => AGENTS.filter((a) => side === "owner" || !a.ownerOnly);
-export const agentName = (k: AgentKey) => AGENTS.find((a) => a.key === k)!.name;
+export const agentName = (k: AgentKey) => (k === "marketing" ? "Marketing" : marketingName(k) ?? AGENTS.find((a) => a.key === k)!.name);
+export const inMarketing = (k: string): k is MarketingKey => MARKETING_TEAM.some((a) => a.key === k);
 /** Which agent a suggestion on Today belongs to. */
 export const agentForSuggestion = (key: string): AgentKey => (/^(start|event)-/.test(key) ? "events" : /^(pay|classes)-|^payday$/.test(key) ? "operations" : /^(film|launch)-/.test(key) ? "brand" : "chief");
 
@@ -52,11 +55,7 @@ export function agentNow(k: AgentKey, v: AgentView): AgentNow {
     const s = eventState(data.shared, next, today), fig = figures(v, next).slice(0, 2);
     return { line: `${next.title} is ${dayWord(next.date, today)}. ${fig.length ? `${fig.join(", ")}.` : s.steps.length ? `${s.done} of ${s.steps.length} steps done.` : "It has no list yet."}`, needs: s.urgent.length > 0 || s.late.length > 0 || (s.days <= 7 && !s.steps.length) };
   }
-  if (k === "marketing") {
-    const x = toFill(v)[0];
-    if (!x) return { line: "Nothing needs filling right now. I can plan next week’s posts.", needs: false };
-    return { line: x.left != null ? `${x.e.title} has ${plural(x.left, "place")} left to fill by ${dayWord(x.e.date, today)}.` : `${x.e.title} is next to promote, ${dayWord(x.e.date, today)}.`, needs: x.left != null && x.left >= (x.e.places ?? 0) / 2 && daysUntil(x.e.date, today) <= 14 };
-  }
+  if (inMarketing(k)) return marketingNow(k, today, toFill(v)[0], v.campaigns);
   if (k === "brand") {
     const ideas = data.mine.filter((x) => x.kind === "brand_idea"), film = ideas.filter((x) => x.stage === "picked").length, left = ideas.filter((x) => x.stage === "idea").length;
     if (!ideas.length) return { line: "Paste your brand plan into My brand and I can start writing scripts.", needs: false };
@@ -79,7 +78,7 @@ export function dayInWords(v: AgentView) {
 }
 
 /** Work each agent offers, built from what is really coming up. */
-export function agentJobs(k: AgentKey, v: AgentView): { label: string; ask: string }[] {
+export function agentJobs(k: AgentKey, v: AgentView): MarketingJob[] {
   const { data, waiting: w } = v, owner = v.side === "owner", today = data.now.date, next = upcoming(v)[0], fill = toFill(v)[0]?.e ?? upcoming(v).find((e) => e.source === "club"), on = (e: ClubEvent) => `${label(e)} on ${longDay(e.date)}`;
   if (k === "chief") return owner ? [
     { label: "Plan my day", ask: "Plan my day. Put what matters most in order and give me times that fit around what is already booked." },
@@ -103,7 +102,9 @@ export function agentJobs(k: AgentKey, v: AgentView): { label: string; ask: stri
       ...(fill.round ? [] : [{ label: "Write a video idea", ask: `Write one short video for ${on(fill)}: what to film shot by shot, the words on screen and the caption.` }]),
     ] : []),
     { label: "Plan this week’s posts", ask: "Plan this week’s club posts, one a day for five days, with a finished caption for each and what to photograph." },
+    ...marketingJobs(k, today),
   ];
+  if (inMarketing(k)) return marketingJobs(k, today, fill);
   if (k === "brand") {
     const idea = filmNext(data.mine, 1)[0];
     return [
@@ -128,19 +129,20 @@ export function agentJobs(k: AgentKey, v: AgentView): { label: string; ask: stri
 
 const when = (x: { item_date: string | null; start_time?: string | null; minutes?: number | null }) => `${x.item_date ?? "no date"}${x.start_time ? ` at ${x.start_time.slice(0, 5)} for ${x.minutes ?? 30} min` : ""}`;
 /** Exactly what an agent is told. The page shows this text to the person, so nothing is sent that they can't read. */
-export function agentBrief(k: AgentKey, v: AgentView): string {
+export function agentBrief(k: AgentKey, v: AgentView, made: string[] = []): string {
   const { data, waiting: w, club } = v, today = data.now.date, owner = v.side === "owner", out: string[] = [`Today is ${longDay(today)} (${today}), ${clock(data.now.minutes)} in Michigan.`];
   const block = (title: string, l: string[]) => { if (l.length) out.push(`\n${title}:\n${l.map((x) => `- ${x}`).join("\n")}`); };
   const who = (s: Side) => (s === v.side ? "me" : "other");
-  if (["chief", "events", "marketing", "operations"].includes(k)) {
+  const market = inMarketing(k);
+  if (market || ["chief", "events", "operations"].includes(k)) {
     const list = upcoming(v).slice(0, k === "events" ? 10 : 6);
     block("Coming up", list.map((e) => {
       const s = eventState(data.shared, e, today), n = v.numbers[e.key];
       return [`${label(e)} on ${longDay(e.date)} (${e.date})${e.start != null ? ` at ${clock(e.start)}` : ""}${e.place && e.source !== "private" ? `, ${e.place}` : ""}, event key ${e.key}`, e.round && "for members only, guests need approval", ...figures(v, e), n?.book && `reading ${n.book}`, n?.vote?.total && `book vote: ${n.vote.title ?? "tied"}, ${n.vote.total} votes, closes ${n.vote.closes}`, e.replyBy && `replies close ${e.replyBy}`, s.steps.length ? `${s.done} of ${s.steps.length} steps done` : "no steps listed yet"].filter(Boolean).join("; ");
     }));
-    if (k !== "marketing") block("Open steps", list.slice(0, 3).flatMap((e) => eventState(data.shared, e, today).open.slice(0, 12).map((x) => `${label(e)}: ${x.title}, by ${x.item_date ?? "no date"}, ${who(x.assigned)}${x.urgent ? ", urgent" : ""}`)));
+    if (!market) block("Open steps", list.slice(0, 3).flatMap((e) => eventState(data.shared, e, today).open.slice(0, 12).map((x) => `${label(e)}: ${x.title}, by ${x.item_date ?? "no date"}, ${who(x.assigned)}${x.urgent ? ", urgent" : ""}`)));
   }
-  if (["chief", "marketing", "operations", "events"].includes(k)) block("Shared tasks still open", data.shared.filter((x) => x.kind === "task" && isOpen(x)).slice(0, 30).map((x) => `${x.title}, ${when(x)}, ${who(x.assigned)}${x.urgent ? ", urgent" : ""}`));
+  if (market || ["chief", "operations", "events"].includes(k)) block("Shared tasks still open", data.shared.filter((x) => x.kind === "task" && isOpen(x)).slice(0, 30).map((x) => `${x.title}, ${when(x)}, ${who(x.assigned)}${x.urgent ? ", urgent" : ""}`));
   if (k === "chief" && !owner) block("Finished in the last day", data.shared.filter((x) => x.kind !== "note" && x.done_at && detroitParts(x.done_at).date >= addDays(today, -1)).slice(0, 20).map((x) => x.title));
   if (owner && k === "chief") {
     block("My own tasks", myTasks(data.mine).sort((a, b) => (a.item_date ?? "9").localeCompare(b.item_date ?? "9")).slice(0, 40).map((x) => `${x.title}, ${when(x)}`));
@@ -153,6 +155,11 @@ export function agentBrief(k: AgentKey, v: AgentView): string {
     if (c.week) block("Classes this week", c.week.map((d) => `${shortDay(d.date)}: ${plural(d.classes, "class", "classes")}, ${d.booked} of ${d.spots} places booked`));
     if (owner && data.classesThrough) out.push(`\nClasses are on the schedule through ${data.classesThrough}.`);
     if (owner && data.payroll) { const p = payrollState(data.payroll, data.settings, today).due; out.push(`\nPay period ${monthDay(p.start)} to ${monthDay(p.end)}: ${p.state === "open" ? "not approved yet" : p.state === "approved" ? "approved, not sent" : "sent"}${p.payday ? `, payday ${p.payday}` : ""}.`); }
+  }
+  if (market) {
+    if (club.week) block("How classes are filling", club.week.map((d) => `${shortDay(d.date)}: ${plural(d.classes, "class", "classes")}, ${d.booked} of ${d.spots} places booked`));
+    if (owner && v.campaigns?.length) block("Emails already sent", resultLines(v.campaigns));
+    block("Already written by the marketing team, so do not repeat it", made);
   }
   if (owner && w && ["chief", "members", "operations"].includes(k)) block("Waiting for an answer (counts only)", [...waitingList(w), ...(w.duties ? [plural(w.duties, "overdue club duty", "overdue club duties")] : [])]);
   if (owner && k === "brand") {

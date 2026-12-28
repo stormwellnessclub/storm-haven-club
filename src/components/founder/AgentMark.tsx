@@ -7,6 +7,12 @@ const GLYPH: Record<AgentKey, JSX.Element> = {
   brand: <><rect x="26" y="16" width="12" height="20" rx="6" /><path d="M20 31a12 12 0 0 0 24 0M32 43v6" /></>,
   members: <><circle cx="26" cy="32" r="10" /><circle cx="38" cy="32" r="10" /></>,
   operations: <><circle cx="32" cy="32" r="15" /><path d="M32 22v10l7 5" /></>,
+  planner: <><rect x="19" y="20" width="26" height="25" rx="2" /><path d="M19 28h26M27 16v7M37 16v7" /></>,
+  audience: <><circle cx="29" cy="29" r="10" /><path d="M37 37l9 9" /></>,
+  voice: <path d="M18 20h28v19H32l-8 7v-7h-6z" />,
+  reels: <><rect x="17" y="20" width="30" height="24" rx="2" /><path d="M28 26l9 6-9 6z" /></>,
+  campaigns: <><rect x="17" y="21" width="30" height="22" rx="1" /><path d="M17 22l15 12 15-12" /></>,
+  growth: <path d="M18 45V34M27 45V28M36 45V32M45 45V19" />,
 };
 /** An agent's sign. The ring turns while it works, beats when its area needs someone, and fills when work is ready. */
 export function AgentMark({ k, state = "calm", size = 56 }: { k: AgentKey; state?: "calm" | "needs" | "working" | "ready"; size?: number }) {

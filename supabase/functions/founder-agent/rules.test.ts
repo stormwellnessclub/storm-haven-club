@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { AGENTS, teamFor } from "@/lib/founderAgents";
+import { MARKETING_TEAM } from "../../../src/lib/founderMarketing";
 import { AGENT_KEYS, allowed, cleanResult, conversation, instructionsFor, problemFor } from "./rules";
 
 describe("founder agents", () => {
   it("has the same team and the same limits as the page", () => {
-    expect([...AGENT_KEYS]).toEqual(AGENTS.map((a) => a.key));
-    for (const side of ["owner", "assistant"] as const) expect(AGENT_KEYS.filter((k) => allowed(side, k))).toEqual(teamFor(side).map((a) => a.key));
+    expect([...AGENT_KEYS]).toEqual([...new Set([...AGENTS, ...MARKETING_TEAM].map((a) => a.key))]);
+    for (const side of ["owner", "assistant"] as const) expect(AGENT_KEYS.filter((k) => allowed(side, k))).toEqual([...new Set([...teamFor(side), ...MARKETING_TEAM].map((a) => a.key))]);
     expect(allowed("owner", "ghost")).toBe(false);
   });
   it("drops past, impossible and half-given dates instead of guessing", () => {

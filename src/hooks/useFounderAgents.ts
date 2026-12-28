@@ -9,8 +9,9 @@ import { useMembershipInterestCount } from "@/components/admin/MembershipInteres
 import { useNewPrivateEventRequestCount } from "@/hooks/usePrivateEvents";
 import { useUnresolvedFailedCount } from "@/hooks/useUnresolvedFailedCount";
 import { operationsRpc } from "@/hooks/useOperations";
+import type { CampaignResult } from "@/lib/founderMarketing";
 import { addDays, detroitParts, toMinutes, type PrivateItem, type SharedItem } from "@/lib/founder";
-import { agentBrief, taskRow, type AgentKey, type AgentRun, type AgentTask, type AgentView, type ClubDay, type Waiting } from "@/lib/founderAgents";
+import { agentBrief, inMarketing, taskRow, type AgentKey, type AgentRun, type AgentTask, type AgentView, type ClubDay, type Waiting } from "@/lib/founderAgents";
 
 const db = supabase as any;
 const gone = /cancel|no.?show|declin/i;
@@ -52,14 +53,23 @@ export function useWaiting(): Waiting {
 }
 
 /** The agents, their finished work, and the one way to ask them for something. Lives in the shell so work carries on while pages change. */
-export function useTeam(f: Founder, waiting: Waiting | null) {
+export function useTeam(f: Founder, waiting: Waiting | null, marketing = false) {
   const qc = useQueryClient(), club = useClubDay(f), numbers = useEventNumbers(f).data ?? {}, [busy, setBusy] = useState<Partial<Record<AgentKey, string>>>({}), [problems, setProblems] = useState<Partial<Record<AgentKey, { ask: string; text: string }>>>({});
-  const view: AgentView = { side: f.side, data: f.data, numbers, waiting, club };
+  /** How the last emails did, as counts only. Read while the marketing pages are open. */
+  const campaigns = useQuery({ queryKey: ["founder", "campaign-results"], enabled: f.owner && marketing, staleTime: 10 * 60_000, retry: 1, queryFn: async () => {
+    const { data, error } = await db.from("marketing_campaigns").select("id,name,sent_at").eq("status", "sent").eq("send_email", true).order("sent_at", { ascending: false }).limit(5);
+    if (error) throw new Error(error.message);
+    const l = await Promise.all((data as any[]).filter((c) => c.sent_at).map(async (c) => { const r = await db.rpc("campaign_email_results", { p_campaign_id: c.id }); return r.error || !r.data?.sent ? null : { name: c.name, date: detroitParts(c.sent_at).date, sent: r.data.sent, opened: r.data.opened, clicked: r.data.clicked }; }));
+    return l.filter(Boolean) as CampaignResult[];
+  } });
+  const view: AgentView = { side: f.side, data: f.data, numbers, waiting, club, campaigns: campaigns.data ?? null };
   const key = ["founder", "agent-runs", f.side];
   const runs = useQuery({ queryKey: key, staleTime: 60_000, refetchOnWindowFocus: true, retry: 1,
     refetchInterval: (q) => ((q.state.data as AgentRun[] | undefined)?.some((r) => r.status === "working" && Date.now() - Date.parse(r.created_at) < 180_000) ? 5_000 : false),
     queryFn: async () => { const { data, error } = await db.from("founder_agent_runs").select("id,agent,ask,status,result,problem,taken,seen_at,created_at").is("removed_at", null).order("created_at", { ascending: false }).limit(60); if (error) throw new Error(error.message); return data as AgentRun[]; } });
   const list = runs.data ?? [];
+  const made = list.filter((r) => inMarketing(r.agent) && r.status === "ready").flatMap((r) => r.result?.drafts.map((d) => d.title) ?? []).slice(0, 12);
+  const brief = (k: AgentKey) => agentBrief(k, view, made);
   const working = (k: AgentKey) => !!busy[k] || list.some((r) => r.agent === k && r.status === "working" && Date.now() - Date.parse(r.created_at) < 180_000);
   const ask = async (agent: AgentKey, text: string) => {
     const words = text.trim();
@@ -67,7 +77,7 @@ export function useTeam(f: Founder, waiting: Waiting | null) {
     setBusy((b) => ({ ...b, [agent]: words })); setProblems((p) => ({ ...p, [agent]: undefined }));
     let text2 = "";
     try {
-      const { data, error } = await supabase.functions.invoke("founder-agent", { body: { agent, ask: words, brief: agentBrief(agent, view) } });
+      const { data, error } = await supabase.functions.invoke("founder-agent", { body: { agent, ask: words, brief: brief(agent) } });
       text2 = error ? "Your team couldn’t be reached. Check your connection and try again." : data?.error ?? "";
     } catch { text2 = "Your team couldn’t be reached. Check your connection and try again."; }
     if (text2) setProblems((p) => ({ ...p, [agent]: { ask: words, text: text2 } }));
@@ -96,6 +106,6 @@ export function useTeam(f: Founder, waiting: Waiting | null) {
       if (fresh.length) toast(fresh.length === 1 ? "Added" : `${fresh.length} tasks added`);
     } catch { /* shown by save */ }
   };
-  return { view, club, waiting, runs: list, loading: runs.isLoading, off: runs.isError, ask, working, busy, problems, mark, take, ready: list.filter((r) => r.status === "ready" && !r.seen_at) };
+  return { view, club, waiting, brief, runs: list, loading: runs.isLoading, off: runs.isError, ask, working, busy, problems, mark, take, ready: list.filter((r) => r.status === "ready" && !r.seen_at) };
 }
 export type Team = ReturnType<typeof useTeam>;
