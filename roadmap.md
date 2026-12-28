@@ -680,3 +680,8 @@
 - [ ] After that approval: connect individually reviewed drafts to the existing approval/send flow, save approval before sending, add send-only retry and duplicate protection, persist reviewed content and tracking, reconcile existing activation follow-ups without enabling unapproved reminder wording. Exercise all approval variants without real sends or charges, and deploy changed email functions. No website publish without owner instruction.
 
 - Dec 27: Membership Agreement no longer blocks activation or dues. Built: block removed (charge step, payment link, member's own activation, bulk, final activation); front desk notice on check-in, scanner and member card until signed; dashboard banner with sign and open buttons; real refusal reasons on charge screens. Open: not published; not walked through with a real member; signing at the desk still happens in the member's own account.
+
+
+## Aya monthly Silver renewal (December 27)
+- [x] Existing live Stripe dues schedule switches to $200 Silver plus $6.29 processing fee after February 8, 2027 at 11:54:57 PM Detroit; releases to continuing monthly billing. Read-back verified; current annual term, card, annual fee and PT unchanged, no new invoice.
+- [x] Deploy transition-only monthly billing synchronization while retaining founding history; four phase-guard tests and 13 payment/display tests pass, build OK. Real February transition is future and was not executed as a test. Upcoming-payment display corrections are in preview until publishing; the Stripe schedule and billing handlers are live.

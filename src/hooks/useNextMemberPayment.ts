@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { extractTier, getAnnualPrice, getMonthlyPrice, normalizeGender } from "@/lib/membershipPricing";
+import { paysYearly } from "@/lib/paymentTracking";
 
 export interface NextMemberPaymentData {
   nextDuesDate: string | null;
@@ -23,7 +24,7 @@ export function useNextMemberPayment(memberId: string | undefined) {
       const [{ data: member, error: memberError }, { data: failedRows, error: failedError }] = await Promise.all([
         supabase
           .from("members")
-          .select("id, membership_type, gender, is_founding_member, next_billing_date, next_annual_fee_date, card_brand, card_last4")
+          .select("id, membership_type, gender, is_founding_member, billing_type, next_billing_date, next_annual_fee_date, card_brand, card_last4")
           .eq("id", memberId)
           .maybeSingle(),
         supabase
@@ -45,7 +46,7 @@ export function useNextMemberPayment(memberId: string | undefined) {
       return {
         nextDuesDate: member.next_billing_date,
         nextAnnualFeeDate: member.next_annual_fee_date,
-        nextDuesAmount: member.is_founding_member ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender),
+        nextDuesAmount: paysYearly(member) ? getAnnualPrice(tier, gender) : getMonthlyPrice(tier, gender),
         nextAnnualFeeAmount: gender === "men" ? 175 : 300,
         cardBrand: member.card_brand,
         cardLast4: member.card_last4,

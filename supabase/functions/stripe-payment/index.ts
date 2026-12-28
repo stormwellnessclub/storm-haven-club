@@ -4708,7 +4708,7 @@ serve(async (req) => {
         // Normalize tier and gender
         const normalizedTier = memberData.membership_type.toLowerCase().replace(' membership', '') as keyof typeof STRIPE_PRODUCTS.memberships;
         const normalizedGender = (memberData.gender?.toLowerCase() === 'male' || memberData.gender?.toLowerCase() === 'men') ? 'men' : 'women';
-        const billingType = memberData.is_founding_member ? 'annual' : (memberData.billing_type || 'monthly');
+        const billingType = memberData.billing_type || (memberData.is_founding_member ? 'annual' : 'monthly');
 
         logStep("Member dues checkout - tier info", { tier: normalizedTier, gender: normalizedGender, billingType });
 
