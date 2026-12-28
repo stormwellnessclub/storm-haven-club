@@ -36,10 +36,12 @@ Existing members at annual renewal get the same box (item 2) worded "Membership 
 **Staff member profile (the card in your screenshot)**
 - Title becomes "Membership Agreement".
 - Shows only the status ("Membership Agreement required" or "Membership Agreement signed") and, once signed, the date, signature and initials.
-- Remove the "Agreement history" heading and both "previous agreement" sentences.
+- Remove the "Agreement history" heading and both "previous agreement" sentences. Earlier signed agreements move into the closed "Records on file" section described below.
 - The status "Previous agreement on file" is replaced with "Membership Agreement required".
 
-**Nothing is deleted.** Earlier signed records stay saved exactly as they are and remain available in Signature Certificates in Admin. They are just no longer brought up on the member's account or their profile.
+**Old agreements stay as your digital record.** Every earlier signed agreement stays saved exactly as it is, untouched, until you tell me otherwise, and through the whole transition while each member moves to the Membership Agreement at their own annual renewal date. Nothing is deleted or altered. Staff can still open each member's earlier signed agreement:
+- on the member's profile, in a plain closed section labelled "Records on file" (staff only, no sentence about it, never shown to the member), and
+- in Signature Certificates in Admin.
 
 **Not changed:** the agreement document, initials, the commitment acknowledgment, signatures, check-in alerts, activation, billing. No emails or texts are sent.
 
@@ -52,4 +54,5 @@ Your message was cut off after "or you're putting a…". If you want the way mem
 ## Technical details
 - `src/components/member/MembershipAgreementPanel.tsx`: replace `AgreementHistory` with a current-agreement-only record (filter `history` to `version_id === current.id`); retitle `MembershipAgreementHistory` card.
 - `src/lib/membershipAgreement.ts`: `agreementStatusLabel` no longer returns "Previous agreement on file"; update its test.
-- No database or function changes; `membership_agreement_acceptances` rows untouched.
+- No database or function changes; `membership_agreement_acceptances` rows untouched. Staff card keeps older-version rows inside a collapsed "Records on file" disclosure; member view filters them out.
+- Renewal signing stays per member, keyed to each member's own annual term date (`due_on`), not one club-wide date.
