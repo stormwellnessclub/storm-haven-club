@@ -683,5 +683,6 @@
 
 
 ## Aya monthly Silver renewal (December 27)
+- [ ] December 28 approved staff changes: move Ayah Bakri to Klaudia’s 9–10 AM, then block 8–9 AM only if no pending requests or other bookings; assign Nadeen’s saved Amex 1005 to her existing four $632.95 January–April 6 payments, no charge today. Waiting on the exact staff-enabled Admin account: restored stormfitnessllc@gmail.com has no staff roles and the live Admin page displays Access Denied. No client records or payments changed.
 - [x] Existing live Stripe dues schedule switches to $200 Silver plus $6.29 processing fee after February 8, 2027 at 11:54:57 PM Detroit; releases to continuing monthly billing. Read-back verified; current annual term, card, annual fee and PT unchanged, no new invoice.
 - [x] Deploy transition-only monthly billing synchronization while retaining founding history; four phase-guard tests and 13 payment/display tests pass, build OK. Real February transition is future and was not executed as a test. Upcoming-payment display corrections are in preview until publishing; the Stripe schedule and billing handlers are live.
