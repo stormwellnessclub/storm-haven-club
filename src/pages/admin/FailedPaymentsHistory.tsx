@@ -12,7 +12,7 @@ import {
   XCircle, Download, ExternalLink, Loader2, RefreshCw, CheckCircle2, History, DollarSign, Users, TrendingUp, Wand2, Mail,
 } from "lucide-react";
 import { format, subDays, subMonths, startOfYear, startOfMonth, endOfMonth } from "date-fns";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   useFailedPaymentsHistory,
   type FailedHistoryFilters,
@@ -133,9 +133,11 @@ function exportCsv(rows: FailedHistoryRow[]) {
 
 export default function FailedPaymentsHistory() {
   const navigate = useNavigate();
-  const [preset, setPreset] = useState<Preset>("12m");
+  const [linkParams] = useSearchParams();
+  const linkedPreset: Preset = linkParams.get("range") === "all" ? "all" : "12m";
+  const [preset, setPreset] = useState<Preset>(linkedPreset);
   const [monthOffset, setMonthOffset] = useState<number>(0);
-  const [range, setRange] = useState<DateRange>(rangeForPreset("12m"));
+  const [range, setRange] = useState<DateRange>(() => rangeForPreset(linkedPreset));
   const [search, setSearch] = useState("");
   const [billingType, setBillingType] = useState<HistoryBillingType>("all");
   const [status, setStatus] = useState<HistoryStatusFilter>("unresolved");

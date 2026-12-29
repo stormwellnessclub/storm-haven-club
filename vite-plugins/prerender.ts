@@ -39,6 +39,8 @@ const SKIP_EXACT = new Set([
   "/auth",
   "/reset-password",
   "/update-password",
+  "/executive-assistant",
+  "/assistant-invite",
   "/design-system",
   "/site-audit",
   "/gut-reset/success",

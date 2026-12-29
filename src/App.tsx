@@ -9,6 +9,7 @@ import { CookieBanner } from "@/components/consent/CookieBanner";
 import { StationNotificationProvider } from "@/components/admin/StationNotificationProvider";
 import { HelmetProvider } from "react-helmet-async";
 import { SpaBookingSourceObserver } from "@/components/booking/SpaBookingSourceObserver";
+import { BackToDashboard } from "@/components/founder/BackToDashboard";
 import { ScrollToTop } from "@/components/ScrollToTop";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
@@ -226,6 +227,8 @@ const GuestFeedback = lazyPage(() => import("./pages/GuestFeedback"));
 const SpaReview = lazyPage(() => import("./pages/SpaReview"));
 const FrontDeskKiosk = lazyPage(() => import("./pages/FrontDesk"));
 const FounderDashboard = lazyPage(() => import("./pages/admin/FounderDashboard"));
+const AssistantInvite = lazyPage(() => import("./pages/AssistantInvite"));
+const ExecutiveAssistant = lazyPage(() => import("./pages/ExecutiveAssistant"));
 const FrontDeskOperations = lazyPage(() => import("./pages/frontdesk/Operations"));
 const AdminOperations = lazyPage(() => import("./pages/admin/Operations"));
 const FrontDeskPhoneMessages = lazyPage(() => import("./pages/frontdesk/PhoneMessages"));
@@ -442,6 +445,8 @@ export const AppRoutes = () => (
       <Route path="/frontdesk/operations" element={<ProtectedFrontDeskRoute><FrontDeskOperations /></ProtectedFrontDeskRoute>} />
       {/* The database decides who opens this (owner and their chosen assistant), so it has its own gate. */}
       <Route path="/admin/founder" element={<FounderDashboard />} />
+      <Route path="/assistant-invite" element={<AssistantInvite />} />
+      <Route path="/executive-assistant" element={<ExecutiveAssistant />} />
       <Route path="/admin/operations" element={<ProtectedAdminRoute><AdminOperations /></ProtectedAdminRoute>} />
       <Route path="/frontdesk/phone-messages" element={<ProtectedFrontDeskRoute><FrontDeskPhoneMessages /></ProtectedFrontDeskRoute>} />
       <Route path="/admin/phone-messages" element={<ProtectedAdminRoute><AdminPhoneMessages /></ProtectedAdminRoute>} />
@@ -692,6 +697,7 @@ const App = () => (
           <BrowserRouter>
             <SessionMonitor />
             <ScrollToTop />
+            <BackToDashboard />
             <SpaBookingSourceObserver />
             <StationNotificationProvider>
             <Suspense fallback={<PageLoadingFallback />}>

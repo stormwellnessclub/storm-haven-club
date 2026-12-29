@@ -246,7 +246,7 @@ export default function FreezeRequest() {
                       </p>
                     )}
                     <p className="text-sm">
-                      Contact the front desk or visit <a href="/member/billing" className="underline font-medium">Billing</a> to resolve your balance.
+                      Contact the front desk or visit <a href="/member/payment-history" className="underline font-medium">Billing</a> to resolve your balance.
                     </p>
                   </AlertDescription>
                 </Alert>

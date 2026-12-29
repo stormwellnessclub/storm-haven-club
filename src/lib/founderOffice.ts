@@ -112,11 +112,11 @@ export type Figures = { through: string; read_at: string; money_read_at: string 
 export type MetricKey = "classes" | "spa" | "cafe" | "money" | "training" | "visits";
 export const METRICS: Record<MetricKey, { name: string; from: string; link: string; one: (d: FigureDay) => number | null; total: (l: FigureDay[]) => number | null; say: (n: number) => string }> = {
   classes: { name: "Class places filled", from: "Class schedule", link: "/admin/class-schedules", one: (d) => (d.places ? Math.round((100 * d.booked) / d.places) : null), total: (l) => { const p = l.reduce((n, d) => n + d.places, 0); return p ? Math.round((100 * l.reduce((n, d) => n + d.booked, 0)) / p) : null; }, say: (n) => `${n}%` },
-  spa: { name: "Spa appointments", from: "Spa bookings", link: "/admin/spa", one: (d) => d.spa, total: (l) => l.reduce((n, d) => n + d.spa, 0), say: (n) => n.toLocaleString("en-US") },
+  spa: { name: "Spa appointments", from: "Spa bookings", link: "/admin/appointments", one: (d) => d.spa, total: (l) => l.reduce((n, d) => n + d.spa, 0), say: (n) => n.toLocaleString("en-US") },
   cafe: { name: "Café orders", from: "Café orders", link: "/admin/cafe", one: (d) => d.cafe, total: (l) => l.reduce((n, d) => n + d.cafe, 0), say: (n) => n.toLocaleString("en-US") },
-  money: { name: "Money earned", from: "Revenue ledger, before gift cards", link: "/admin/reports", one: (d) => Math.round(d.money_cents / 100), total: (l) => Math.round(l.reduce((n, d) => n + d.money_cents, 0) / 100), say: (n) => `$${n.toLocaleString("en-US")}` },
+  money: { name: "Money earned", from: "Sales records, without tax, card fees, tips or gift card sales", link: "/admin/reports", one: (d) => Math.round(d.money_cents / 100), total: (l) => Math.round(l.reduce((n, d) => n + d.money_cents, 0) / 100), say: (n) => `$${n.toLocaleString("en-US")}` },
   training: { name: "Training sessions", from: "Training schedule", link: "/admin/pt/schedule", one: (d) => d.training, total: (l) => l.reduce((n, d) => n + d.training, 0), say: (n) => n.toLocaleString("en-US") },
-  visits: { name: "Check-ins", from: "Front desk check-ins", link: "/admin", one: (d) => d.visits, total: (l) => l.reduce((n, d) => n + d.visits, 0), say: (n) => n.toLocaleString("en-US") },
+  visits: { name: "Member check-ins", from: "Front desk check-ins", link: "/admin/check-in-history", one: (d) => d.visits, total: (l) => l.reduce((n, d) => n + d.visits, 0), say: (n) => n.toLocaleString("en-US") },
 };
 /** The last `n` days against the same number before them. Null when there is nothing fair to compare. */
 export function compare(k: MetricKey, days: FigureDay[], n: number) {

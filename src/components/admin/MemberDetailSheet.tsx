@@ -775,7 +775,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
                       memberId: member.id,
                     };
                     onOpenChange(false);
-                    navigate(isFrontDesk ? "/frontdesk/pos" : "/admin/pos", {
+                    navigate(isFrontDesk ? "/frontdesk/pos" : "/admin/front-desk", {
                       state: { presetCustomer },
                     });
                   }}

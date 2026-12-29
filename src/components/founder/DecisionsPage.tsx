@@ -17,6 +17,7 @@ export function deskItems(cases: Cases, ready: ReadyWork, shared: SharedItem[], 
   return [
     ...cases.open.map((c) => ({ key: `case:${c.id}`, rank: c.rank, title: c.title, why: c.summary, from: agentName(c.agent as AgentKey), c })),
     ...shared.filter((s) => s.kind === "task" && !s.done_at && ["review", "blocked"].includes(s.stage ?? "")).map((s) => ({ key: `shared:${s.id}`, rank: s.stage === "review" ? 88 : 91, title: s.stage === "review" ? `Your assistant finished “${s.title}”` : `Your assistant is stuck on “${s.title}”`, why: s.stage === "review" ? "Have a look, then say it’s done or send it back." : "See what is in the way.", from: "Your assistant", s })),
+    ...shared.filter((s) => s.offer === "open" && !s.done_at && !s.revoked_at).map((s) => ({ key: `offer:${s.id}`, rank: 87, title: `Your assistant offers to take over “${s.title}”`, why: s.offer_words ?? "Read the offer and answer.", from: "Your assistant", s })),
     ...ready.work.map((w, i) => ({ key: `work:${w.key}`, rank: (w.type === "send" ? 86 : w.type === "hand" ? 58 : 66) - i * 0.01, title: w.title, why: w.why, from: agentName(w.agent), w })),
     ...ready.decisions.map((d, i) => ({ key: `yours:${d.key}`, rank: 74 - i * 0.01, title: d.title, why: d.why, from: "Only you can do this", d })),
   ].sort((a, b) => b.rank - a.rank);

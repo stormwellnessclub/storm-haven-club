@@ -112,8 +112,8 @@ const doable = (a: Action) => !["open", "link", "finish"].includes(a.do);
 export function yourDecisions(v: AgentView, w: WaitingRecords | null, skips: string[]): Decision[] {
   const out: Decision[] = [], left: Suggestion[] = suggestions(v.data).filter((s) => !skips.includes(s.key) && !s.actions.some((a) => doable(a.action)) && !/^launch-/.test(s.key));
   for (const s of left) out.push({ key: s.key, title: s.title, why: s.why, label: s.actions[0].label, action: s.actions[0].action });
-  if (w?.applications) out.push({ key: "applications", title: `${plural(w.applications, "application")} ${w.applications === 1 ? "is" : "are"} waiting for your answer`, why: "Only you decide who joins.", label: "Open applications", action: { do: "link", to: "/admin/applications" } });
-  if (v.waiting?.payments) out.push({ key: "payments", title: `${plural(v.waiting.payments, "payment")} did not go through`, why: "See who it is and what has been tried.", label: "Open failed payments", action: { do: "link", to: "/admin/payments/failed-history" } });
+  if (w?.applications) out.push({ key: "applications", title: `${plural(w.applications, "application")} ${w.applications === 1 ? "is" : "are"} waiting for your answer`, why: "Only you decide who joins.", label: "See who applied", action: { do: "link", to: "/admin/founder?page=decisions&records=applications_waiting" } });
+  if (v.waiting?.payments) out.push({ key: "payments", title: `${plural(v.waiting.payments, "payment")} did not go through`, why: "See who it is and what has been tried.", label: "See the payments", action: { do: "link", to: "/admin/founder?page=decisions&records=failed_payments" } });
   return out;
 }
 

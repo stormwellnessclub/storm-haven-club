@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Founder } from "@/hooks/useFounder";
+import { useKept } from "@/hooks/useKept";
 import { useEventNumbers } from "@/hooks/useEventNumbers";
 import { addDays, clock, dayWord, eventFigures, eventState, isLate, longDay, plural, type ClubEvent, type EventNumbers, type SharedItem, type Side } from "@/lib/founder";
 import { cap, dueText, PageHead, Tick, Who, who, type Editing } from "./bits";
@@ -34,11 +35,11 @@ function Now({ f, e, n }: { f: Founder; e: ClubEvent; n: EventNumbers }) {
   const figures = eventFigures(e, n), v = n.vote, open = (d?: string | null) => !!d && d >= f.today;
   const lines = [n.book && `Reading ${n.book}.`, v && (v.total ? `Book vote: ${v.title ? `${v.title} leads with ${v.votes} of ${plural(v.total, "vote")}` : `tied, ${plural(v.total, "vote")} so far`}.` : "Book vote: no votes yet."), v && open(v.closes) && `Voting closes ${dayWord(v.closes, f.today)}.`, open(e.replyBy) && `Replies close ${dayWord(e.replyBy!, f.today)}.`].filter(Boolean);
   if (!figures.length && !lines.length) return null;
-  return <div className="fd-now">{figures.length > 0 && <ul>{figures.map((x) => <li key={x.label}><b>{x.n}</b> {x.label}</li>)}</ul>}{lines.length > 0 && <p>{lines.join(" ")}</p>}{f.owner && n.people && <People p={n.people} />}</div>;
+  return <div className="fd-now">{figures.length > 0 && <ul>{figures.map((x) => <li key={x.label}>{f.owner && e.link ? <Link to={e.link}><b>{x.n}</b> {x.label}</Link> : <><b>{x.n}</b> {x.label}</>}</li>)}</ul>}{lines.length > 0 && <p>{lines.join(" ")}</p>}{f.owner && n.people && <People p={n.people} />}</div>;
 }
 
 export function EventsPage({ f, onEdit, focus }: { f: Founder; onEdit: (e: Editing) => void; focus?: string }) {
-  const list = f.data.events.filter((e) => e.date >= addDays(f.today, -1)), [open, setOpen] = useState<string | null>(focus ?? list[0]?.key ?? null), ref = useRef<HTMLElement>(null), numbers = useEventNumbers(f);
+  const list = f.data.events.filter((e) => e.date >= addDays(f.today, -1)), [open, setOpen] = useKept<string | null>("event", focus ?? list[0]?.key ?? null), ref = useRef<HTMLElement>(null), numbers = useEventNumbers(f);
   useEffect(() => { if (focus) { setOpen(focus); requestAnimationFrame(() => ref.current?.scrollIntoView({ block: "start" })); } }, [focus]);
   return <div className="fd-page fd-narrow"><PageHead title="Events" action={<button className="fd-go" onClick={() => onEdit({ table: "shared", item: { title: "", kind: "event", item_date: addDays(f.today, 7) } })}>Add an event</button>}>{f.owner ? "You and your assistant" : "You and the owner"} share these lists. What one of you adds, finishes or marks urgent shows for the other right away.</PageHead>
     {f.clubError && <p role="alert">Club events didn’t load. <button className="fd-text" onClick={f.retry}>Try again</button></p>}

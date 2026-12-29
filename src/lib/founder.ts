@@ -9,12 +9,17 @@ export type PrivateItem = {
   item_date: string | null; start_time: string | null; minutes: number | null; weekday: number | null;
   stage: Stage; goal: number | null; progress: number; sort_order: number; done_at: string | null; created_at: string;
   life?: "office" | "content" | "training" | "protected" | "personal";
+  series_id?: string | null; visibility?: "private" | "busy" | "limited" | "shared" | "collab" | null; share_show?: string[]; share_words?: string | null;
 };
+export type Repeat = "daily" | "weekdays" | "weekly" | "monthly";
 export type SharedItem = {
   id: string; kind: "task" | "event" | "note"; title: string; note: string | null; event_key: string | null; template_key: string | null;
   item_date: string | null; start_time: string | null; minutes: number | null; assigned: Side; urgent: boolean;
   done_at: string | null; done_by: Side | null; created_by: Side | null; created_at: string;
   access?: "reply" | "own" | "time"; stage?: "shared" | "accepted" | "working" | "blocked" | "review" | "returned" | "done"; needs_review?: boolean; revoked_at?: string | null; case_id?: string | null;
+  steps?: { text: string; done: boolean }[] | null; follow_up_at?: string | null;
+  repeat?: Repeat | null; repeat_from?: string | null; repeat_day?: number | null; repeat_by?: Side | null; repeat_of?: string | null; waiting_on?: string | null;
+  offer?: "open" | "yes" | "no" | null; offer_words?: string | null; offer_reply?: string | null; offer_at?: string | null;
 };
 export type ClubEvent = { key: string; title: string; date: string; start: number | null; minutes: number; place: string | null; source: "club" | "private" | "own"; link: string | null; round?: string | null; places?: number | null; replyBy?: string | null; guests?: number | null };
 /** What is happening with an event right now, from the same records the Events portal reads. */
@@ -257,7 +262,7 @@ export const notAddedYet = (plan: NewBrandItem[], have: PrivateItem[]) => {
 };
 
 /* ------------------------------------------------------------ what needs you */
-export type PageKey = "today" | "inbox" | "decisions" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll" | "marketing";
+export type PageKey = "today" | "inbox" | "decisions" | "team" | "calendar" | "list" | "events" | "brand" | "assistant" | "payroll" | "marketing" | "settings" | "health";
 export type Action =
   | { do: "open"; page: PageKey; event?: string }
   | { do: "link"; to: string }

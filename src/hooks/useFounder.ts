@@ -2,22 +2,18 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/contexts/AuthContext";
+import { founderDb, viewingAsAssistant } from "@/lib/founderClient";
+import { useFounderStatus, type Level, type Module } from "@/hooks/useFounderStatus";
 import {
   addDays, detroitParts, toMinutes, toTime, starterSteps, plural, dayWord, notAddedYet,
   type Action, type Busy, type ClubEvent, type FounderData, type FounderSettings, type NewBrandItem, type PayrollRecord, type PrivateItem, type SharedItem, type Side,
 } from "@/lib/founder";
 import type { ScheduleRow } from "@/lib/founderOffice";
 
-const db = supabase as any;
+const db = founderDb;
 const read = async <T,>(q: PromiseLike<{ data: any; error: any }>): Promise<T> => { const { data, error } = await q; if (error) throw new Error(error.message); return data as T; };
 
-export type FounderStatus = { side: Side | null; can_claim: boolean; assistant_set: boolean };
-/** Who this login is on the Founder dashboard. The database decides; the page only follows. */
-export function useFounderStatus(enabled = true) {
-  const { user } = useAuth();
-  return useQuery({ queryKey: ["founder", "status", user?.id], enabled: enabled && !!user, staleTime: 5 * 60_000, retry: 1, queryFn: () => read<FounderStatus>(db.rpc("founder_status")) });
-}
+export { useFounderStatus, type FounderStatus } from "@/hooks/useFounderStatus";
 
 /** The club's day and minute, refreshed each minute so "late" and "today" stay true on a page left open. */
 export function useDetroitNow() {
@@ -39,7 +35,9 @@ export function useClubClasses(from: string, to: string) {
 
 export function useFounder(side: Side) {
   const qc = useQueryClient(), now = useDetroitNow(), owner = side === "owner", today = now.date;
-  const from = addDays(today, -14), to = addDays(today, 90);
+  const to = addDays(today, 90), can = useFounderStatus().data?.can;
+  /** What the owner opened to the assistant. This only tidies the page; the database refuses the rest by itself. */
+  const may = (m: Module, level: Level = "work") => owner || !can || can[m] === "work" || (level === "view" && can[m] === "view");
   const mine = useQuery({ queryKey: ["founder", "mine"], enabled: owner, queryFn: () => read<PrivateItem[]>(db.from("founder_private_items").select("*").is("removed_at", null).order("sort_order").order("created_at").limit(1000)) });
   const shared = useQuery({ queryKey: ["founder", "shared"], queryFn: () => read<SharedItem[]>(db.from("founder_shared_items").select("*").is("removed_at", null).or(`done_at.is.null,done_at.gte.${addDays(today, -60)}`).order("created_at").limit(1000)) });
   const settings = useQuery({ queryKey: ["founder", "settings"], enabled: owner, queryFn: () => read<FounderSettings>(db.from("founder_settings").select("*").single()) });
@@ -47,6 +45,13 @@ export function useFounder(side: Side) {
   const club = useQuery({
     queryKey: ["founder", "events", today, side], staleTime: 60_000, refetchOnWindowFocus: true,
     queryFn: async (): Promise<ClubEvent[]> => {
+      if (!owner) {
+        const d = await read<{ events: any[]; private: any[] }>(db.rpc("founder_club_days", { p_from: addDays(today, -2), p_to: to }));
+        return [
+          ...d.events.map((e): ClubEvent => { const p = detroitParts(e.starts_at); return { key: `event:${e.id}`, title: e.title, date: p.date, start: p.minutes, minutes: e.minutes ?? 90, place: e.venue, source: "club", link: null }; }),
+          ...d.private.map((e): ClubEvent => ({ key: `private:${e.id}`, title: "Private event", date: e.day, start: toMinutes(e.start), minutes: 120, place: null, source: "private", link: null })),
+        ];
+      }
       const [ev, pv] = await Promise.all([
         read<any[]>(db.from("events").select("id,slug,title,starts_at,duration_minutes,venue,status,capacity,round_key,rsvp_closes_at").gte("starts_at", `${addDays(today, -2)}T00:00:00Z`).lte("starts_at", `${to}T00:00:00Z`).order("starts_at")),
         // Private events stay hidden for logins that cannot read them; that must not hide the rest.
@@ -62,7 +67,6 @@ export function useFounder(side: Side) {
   const last = useQuery({ queryKey: ["founder", "last-class"], enabled: owner, queryFn: async () => (await read<any[]>(db.from("class_sessions").select("session_date").eq("is_cancelled", false).eq("is_hidden", false).order("session_date", { ascending: false }).limit(1)))[0]?.session_date ?? null });
   // The owner's own classes and clients, so a suggested time never lands on one.
   const booked = useQuery({ queryKey: ["founder", "schedule", today, addDays(today, 14)], enabled: owner, staleTime: 60_000, retry: 1, queryFn: () => read<ScheduleRow[]>(db.rpc("founder_my_schedule", { p_from: today, p_to: addDays(today, 14) })) });
-  const away = useQuery({ queryKey: ["founder", "busy", today], enabled: !owner, queryFn: () => read<{ item_date: string; start_time: string; minutes: number }[]>(db.rpc("founder_owner_busy", { p_from: from, p_to: to })) });
 
   useEffect(() => {
     const refresh = (k: string) => () => { qc.invalidateQueries({ queryKey: ["founder", k] }); };
@@ -81,23 +85,22 @@ export function useFounder(side: Side) {
     const timed = (x: PrivateItem | SharedItem): Busy[] => (x.item_date && x.start_time && !x.done_at ? [{ date: x.item_date, start: toMinutes(x.start_time)!, minutes: x.minutes ?? 30 }] : []);
     const busy = [...m.filter((x) => x.kind === "task").flatMap(timed), ...s.filter((x) => x.kind === "task" && x.assigned === "owner").flatMap(timed),
       ...events.flatMap((e) => (e.start != null ? [{ date: e.date, start: e.start, minutes: e.minutes }] : [])),
-      ...(booked.data ?? []).map((x) => ({ date: x.day, start: x.start_min, minutes: x.end_min - x.start_min })),
-      ...(away.data ?? []).map((x) => ({ date: x.item_date, start: toMinutes(x.start_time)!, minutes: x.minutes }))];
+      ...(booked.data ?? []).map((x) => ({ date: x.day, start: x.start_min, minutes: x.end_min - x.start_min }))];
     return { now, mine: m, shared: s, events, settings: settings.data ?? null, payroll: payroll.data ?? null, classesThrough: last.data ?? null, busy };
-  }, [now, today, mine.data, shared.data, club.data, settings.data, payroll.data, last.data, away.data, booked.data]);
+  }, [now, today, mine.data, shared.data, club.data, settings.data, payroll.data, last.data, booked.data]);
 
   /* Saving: show the change at once, then trust the database; put it back if the save fails. */
   const save = useMutation({
-    mutationFn: ({ run }: { run: () => Promise<unknown>; key?: string; patch?: (l: any[]) => any[] }) => run(),
+    mutationFn: ({ run }: { run: () => Promise<unknown>; key?: string; patch?: (l: any[]) => any[] }) => { if (viewingAsAssistant) throw new Error("You are looking at your assistant’s page. Nothing was changed."); return run(); },
     onMutate: async ({ key, patch }) => {
-      if (!key || !patch) return;
+      if (!key || !patch || viewingAsAssistant) return;
       await qc.cancelQueries({ queryKey: ["founder", key] });
       const before = qc.getQueryData<any[]>(["founder", key]);
       if (before) qc.setQueryData(["founder", key], patch(before));
       return { before, key };
     },
     onError: (e: Error, _v, c) => { if (c?.before) qc.setQueryData(["founder", c.key], c.before); toast.error("That didn’t save", { description: e.message }); },
-    onSettled: () => { qc.invalidateQueries({ queryKey: ["founder"], predicate: (q) => ["mine", "shared", "settings", "status"].includes(q.queryKey[1] as string) }); },
+    onSettled: () => { qc.invalidateQueries({ queryKey: ["founder"], predicate: (q) => ["mine", "shared", "settings", "status", "seen"].includes(q.queryKey[1] as string) }); },
   });
   const change = (table: "mine" | "shared", ids: string[], o: Record<string, unknown>) => {
     if (!ids.length) return Promise.resolve();
@@ -110,7 +113,15 @@ export function useFounder(side: Side) {
   const pick = (x: any, keys: string[]) => Object.fromEntries(keys.map((k) => [k, x[k] ?? null]));
 
   const act = {
-    addMine: (rows: Partial<PrivateItem>[]) => save.mutateAsync({ run: () => read(db.from("founder_private_items").insert(rows)) }),
+    /** Repeats share a series, so one privacy choice can cover them all. */
+    addMine: (rows: Partial<PrivateItem>[], series?: object) => save.mutateAsync({ run: async () => {
+      const series_id = series ? crypto.randomUUID() : null;
+      if (series) await read(db.from("founder_series").insert({ id: series_id, ...series }));
+      const r = await read(db.from("founder_private_items").insert(series ? rows.map((x) => ({ ...x, series_id })) : rows));
+      if (series) void qc.invalidateQueries({ queryKey: ["founder", "privacy"] });
+      return r;
+    } }),
+    setSeries: (id: string, o: object) => save.mutateAsync({ run: async () => { const r = await read(db.from("founder_series").update(o).eq("id", id).select("id").single()); void qc.invalidateQueries({ queryKey: ["founder", "privacy"] }); return r; } }),
     addShared: (rows: Partial<SharedItem>[]) => save.mutateAsync({ run: () => read(db.from("founder_shared_items").insert(rows)) }),
     change,
     changeWithUndo: async (table: "mine" | "shared", x: PrivateItem | SharedItem, o: Record<string, unknown>, text: string) => {
@@ -152,6 +163,6 @@ export function useFounder(side: Side) {
   };
 
   const needed = owner ? [mine, shared, settings] : [shared];
-  return { side, owner, today, data, act, run, quiet, loading: needed.some((q) => q.isLoading) || club.isLoading, error: needed.find((q) => q.error)?.error ?? null, clubError: club.error, retry: () => qc.invalidateQueries({ queryKey: ["founder"] }) };
+  return { side, owner, may, today, data, act, run, quiet, loading: needed.some((q) => q.isLoading) || club.isLoading, error: needed.find((q) => q.error)?.error ?? null, clubError: club.error, retry: () => qc.invalidateQueries({ queryKey: ["founder"] }) };
 }
 export type Founder = ReturnType<typeof useFounder>;

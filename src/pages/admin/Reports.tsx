@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect } from "react";
+import { useSearchParams } from "react-router-dom";
+import { dayFrom } from "@/lib/recordLink";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { ReportSidebar } from "@/components/admin/reports/ReportSidebar";
 import { ReportBuilder } from "@/components/admin/reports/ReportBuilder";
@@ -40,11 +42,15 @@ function getDateRangeFromPreset(preset: DateRangePreset): { start: Date; end: Da
 }
 
 export default function Reports() {
-  const [selectedCategory, setSelectedCategory] = useState<ReportCategory>('financial');
-  const [selectedReportId, setSelectedReportId] = useState<string | null>(null);
-  const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({
-    start: startOfMonth(new Date()),
-    end: endOfMonth(new Date()),
+  // A link can name the report and its dates: ?report=cafe-sales&from=2026-12-22&to=2026-12-28
+  const [linkParams] = useSearchParams();
+  const linked = getReportById(linkParams.get("report") ?? "") ?? null;
+  const [selectedCategory, setSelectedCategory] = useState<ReportCategory>(linked?.category ?? 'financial');
+  const [selectedReportId, setSelectedReportId] = useState<string | null>(linked?.id ?? null);
+  const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>(() => {
+    const from = dayFrom(linkParams.get("from")), to = dayFrom(linkParams.get("to"));
+    if (linked && from && to && from <= to) return { start: startOfDay(from), end: endOfDay(to) };
+    return linked ? getDateRangeFromPreset(linked.defaultDateRange) : { start: startOfMonth(new Date()), end: endOfMonth(new Date()) };
   });
   const [filters, setFilters] = useState<Record<string, string | boolean>>({});
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);

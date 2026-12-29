@@ -126,8 +126,8 @@ export function NonMemberGuestPassSaleCard({
           quantity,
           customPrice: applyDiscount ? customPrice : undefined,
           expiresAt: expirationDate ? expirationDate.toISOString() : undefined,
-          successUrl: `${origin}/admin/non-member/${userId}?purchase=success`,
-          cancelUrl: `${origin}/admin/non-member/${userId}?purchase=cancelled`,
+          successUrl: `${origin}/admin/non-member-accounts/${userId}?purchase=success`,
+          cancelUrl: `${origin}/admin/non-member-accounts/${userId}?purchase=cancelled`,
         },
       });
       if (error) throw error;

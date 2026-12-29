@@ -2,11 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { founderDb, viewingAsAssistant } from "@/lib/founderClient";
 import type { Founder } from "@/hooks/useFounder";
 import { addDays, toTime, type SharedItem } from "@/lib/founder";
 import { asTask, entries, keepSafe, rulesFrom, sortThought, type Figures, type FounderCase, type NewPart, type Part, type Plan, type PlanPiece, type ScheduleRow } from "@/lib/founderOffice";
 
-const db = supabase as any;
+const db = founderDb;
 const read = async <T,>(q: PromiseLike<{ data: any; error: any }>): Promise<T> => { const { data, error } = await q; if (error) throw new Error(error.message); return data as T; };
 const failed = (e: unknown, what = "That didn’t save") => { toast.error(what, { description: (e as Error).message }); };
 
@@ -125,9 +126,11 @@ export function useThreads(f: Founder) {
   const again = useCallback(() => { void qc.invalidateQueries({ queryKey: ["founder", "messages"] }); void qc.invalidateQueries({ queryKey: ["founder", "files"] }); }, [qc]);
   useEffect(() => { const ch = supabase.channel(`founder-talk-${Math.random().toString(36).slice(2)}`).on("postgres_changes", { event: "*", schema: "public", table: "founder_shared_messages" }, again); ch.subscribe(); return () => { supabase.removeChannel(ch); }; }, [again]);
   const messages = q.data ?? [];
-  const say = async (item: string, words: string) => { try { await read(db.from("founder_shared_messages").insert({ item_id: item, words: words.trim() })); again(); return true; } catch (e) { failed(e, "That didn’t send"); return false; } };
-  const saw = async (item: string) => { const l = messages.filter((m) => m.item_id === item && m.side !== f.side && !m.seen_at).map((m) => m.id); if (!l.length) return; await db.from("founder_shared_messages").update({ seen_at: new Date().toISOString() }).in("id", l); again(); };
+  const looking = () => { if (viewingAsAssistant) toast.error("You are looking at your assistant’s page", { description: "Nothing was changed." }); return viewingAsAssistant; };
+  const say = async (item: string, words: string) => { if (looking()) return false; try { await read(db.from("founder_shared_messages").insert({ item_id: item, words: words.trim() })); again(); return true; } catch (e) { failed(e, "That didn’t send"); return false; } };
+  const saw = async (item: string) => { if (viewingAsAssistant) return; const l = messages.filter((m) => m.item_id === item && m.side !== f.side && !m.seen_at).map((m) => m.id); if (!l.length) return; await db.from("founder_shared_messages").update({ seen_at: new Date().toISOString() }).in("id", l); again(); };
   const attach = async (item: string, file: File) => {
+    if (looking()) return false;
     if (file.size > 20 * 1024 * 1024) { toast.error("Files can be up to 20 MB"); return false; }
     const path = `${item}/${crypto.randomUUID()}-${file.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
     try {

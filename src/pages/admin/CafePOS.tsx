@@ -16,6 +16,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useAdminCafeOrders, useUpdateCafeOrderStatus } from "@/hooks/useAdminCafeOrders";
 import { useCreateCafeOrder, CafeOrderItem } from "@/hooks/useCafeOrder";
 import { format } from "date-fns";
@@ -40,7 +41,9 @@ export default function CafePOS() {
   const [isCharging, setIsCharging] = useState(false);
   const queryClient = useQueryClient();
 
-  const { data: orders, isLoading: ordersLoading } = useAdminCafeOrders({ status: statusFilter });
+  const [linkParams, setLinkParams] = useSearchParams();
+  const linkedOrder = linkParams.get("order");
+  const { data: orders, isLoading: ordersLoading } = useAdminCafeOrders({ status: statusFilter, orderId: linkedOrder ?? undefined });
   const updateStatus = useUpdateCafeOrderStatus();
   const createOrder = useCreateCafeOrder();
 
@@ -231,7 +234,8 @@ export default function CafePOS() {
     }
   };
 
-  const recentOrders = orders?.slice(0, 20) || [];
+  // A link to one order (?order=its id) shows just that order, however old it is.
+  const recentOrders = linkedOrder ? (orders ?? []).filter((o) => o.id === linkedOrder) : orders?.slice(0, 20) || [];
 
   return (
     <AdminLayout>
@@ -249,6 +253,9 @@ export default function CafePOS() {
           </TabsList>
 
           <TabsContent value="orders" className="space-y-4">
+            {linkedOrder && (
+              <Button variant="outline" size="sm" onClick={() => setLinkParams({}, { replace: true })}>Showing one order. See the whole queue</Button>
+            )}
             <div className="flex gap-2 flex-wrap">
               {[undefined, "pending", "preparing", "ready", "completed"].map((s) => (
                 <Button key={s ?? "all"} variant={statusFilter === s ? "default" : "outline"} size="sm" onClick={() => setStatusFilter(s)}>

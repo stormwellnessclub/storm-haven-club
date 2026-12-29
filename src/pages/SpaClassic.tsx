@@ -874,7 +874,7 @@ export default function SpaClassic() {
               onClick={() => {
                 setShowPaymentGate(false);
                 setPendingMassageService(null);
-                navigate(isMember ? "/member/billing" : "/portal/billing");
+                navigate(isMember ? "/member/payment-methods" : "/portal/payment-methods");
               }}
             >
               Go to Billing

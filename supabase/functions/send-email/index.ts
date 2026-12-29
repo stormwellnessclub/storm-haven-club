@@ -63,6 +63,9 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
     return { ok: true };
   }
 
+  // The Executive Assistant invitation is sent only by the founder-invite function, never from a staff sign-in.
+  if (type === 'executive_invitation') return { ok: false, status: 403, error: 'This invitation is sent from Team Access.' };
+
   // Public email types are allowed without auth, but only to an address that
   // just submitted an application (prevents using our domain to mail anyone).
   if (PUBLIC_EMAIL_TYPES.has(type)) {
@@ -130,7 +133,7 @@ async function authorizeRequest(req: Request, type: string, to?: string, preview
 
 
 interface EmailRequest {
-  type: 'member_welcome_preview' | 'gift_card_sent_confirmation' | 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation';
+  type: 'member_welcome_preview' | 'gift_card_sent_confirmation' | 'application_submitted' | 'approval_with_deadline' | 'approval_letter' | 'approval_letter_personalized' | 'application_rejected' | 'booking_confirmation' | 'booking_cancellation' | 'class_cancelled_by_admin' | 'waiver_reminder' | 'class_reminder' | 'waitlist_notification' | 'waitlist_claim_confirmation' | 'waitlist_joined' | 'spa_appointment_confirmation' | 'spa_appointment_reminder' | 'spa_appointment_cancellation' | 'activation_reminder_day3' | 'activation_reminder_day5' | 'membership_activated' | 'payment_update_request' | 'charge_confirmation' | 'pos_charge_receipt' | 'spa_receipt' | 'pos_charge_failed' | 'application_approved_locked_date' | 'add_card_for_dues' | 'staff_reply' | 'payment_failed' | 'activation_payment_failed' | 'application_card_declined' | 'freeze_completed' | 'freeze_request_rejected' | 'freeze_payment_request' | 'annual_fee_payment_request' | 'annual_fee_final_notice' | 'setup_instructions' | 'member_activation_setup' | 'pwa_reinstall_instructions' | 'phase_one_setup' | 'waiver_reminder_email' | 'admin_payment_failed_alert' | 'membership_scheduled' | 'membership_cancelled' | 'application_cancelled' | 'incomplete_membership_cancelled' | 'guest_pass_promo' | 'guest_pass_credit_granted' | 'guest_visit_feedback' | 'guest_pass_purchase_confirmation' | 'guest_pass_invite' | 'soft_launch_hours' | 'staff_invite' | 'account_activation_invite' | 'payment_link_welcome' | 'referral_invite' | 'referral_notification' | 'spa_review_request' | 'dunning_day_0' | 'dunning_day_1' | 'dunning_day_3' | 'dunning_day_5' | 'dunning_day_7' | 'dunning_recovered' | 'upcoming_payment_reminder' | 'renewal_monthly_dues_3day' | 'renewal_annual_dues_14day' | 'renewal_annual_fee_14day' | 'renewal_annual_fee_3day' | 'past_due_formal_notice' | 'card_expiring' | 'class_booking_moved' | 'spa_setup_reminder' | 'spa_hold_alert' | 'membership_documents' | 'membership_invitation' | 'executive_invitation';
   to: string;
   data: Record<string, any>;
 }
@@ -326,6 +329,27 @@ serve(async (req) => {
               <a href="${BASE_URL}" style="color:#DEDACE;">stormwellnessclub.com</a>
             </p>
           </div>
+        </div>`;
+        break;
+      }
+      case 'executive_invitation': {
+        const parsed = z.object({ firstName: z.string().trim().min(1).max(80), inviteToken: z.string().regex(/^[0-9a-f]{64}$/) }).safeParse(data);
+        if (!parsed.success) return new Response(JSON.stringify({ error: 'An invitation needs a first name and a private link.' }), { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+        const firstName = parsed.data.firstName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+        const link = `https://stormwellnessclub.com/assistant-invite#${parsed.data.inviteToken}`;
+        // The saved copy of this email must not hold a working link.
+        data.inviteToken = 'hidden';
+        subject = 'Your invitation to the Executive Office';
+        html = `<div style="${emailStyles.container}">
+          <div style="background:#DEDACE;padding:32px;text-align:center;"><img src="${BASE_URL}/storm-logo-gold.png" alt="Storm Wellness Club" height="80" style="display:block;margin:0 auto;" /></div>
+          <div style="background:#ffffff;padding:36px 30px;">
+            <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">Dear ${firstName},</p>
+            <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">Storm has invited you to open your own office as Executive Assistant at Storm Wellness Club.</p>
+            <p style="font-size:16px;line-height:1.8;color:#1C170F;margin:0 0 18px;">The button below is private to you and works once, for the next 7 days. You will choose your own password.</p>
+            <p style="margin:30px 0;"><a href="${link}" style="${emailStyles.button}border-radius:0;margin:0;">Open Your Office</a></p>
+            <p style="font-size:14px;line-height:1.8;color:#6C5D3E;margin:0;">If you were not expecting this, you can ignore it. Nothing opens until you choose a password.</p>
+          </div>
+          <div style="${emailStyles.footer}"><p style="font-size:17px;color:#DEDACE;margin:0;">Storm Wellness Club</p></div>
         </div>`;
         break;
       }
@@ -2662,7 +2686,7 @@ ${data.plainNote ? '' : `
               </p>
               
               <div style="text-align: center; margin: 30px 0;">
-                <a href="${BASE_URL}/member/dashboard" style="${emailStyles.button}">Visit Member Portal</a>
+                <a href="${BASE_URL}/member" style="${emailStyles.button}">Visit Member Portal</a>
               </div>
               
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
@@ -3708,7 +3732,7 @@ ${data.plainNote ? '' : `
               <h2 style="${emailStyles.heading}">Appointment Cancelled</h2>
               <p>Your <strong>${data.service}</strong> appointment on <strong>${data.date}</strong> at <strong>${data.time}</strong> has been cancelled.${data.refundNote ? ` ${data.refundNote}` : ''}</p>
               <div style="text-align: center; margin: 30px 0;">
-                <a href="${BASE_URL}/member/spa" style="${emailStyles.button}">Book Again</a>
+                <a href="${BASE_URL}/spa" style="${emailStyles.button}">Book Again</a>
               </div>
               <p style="margin: 30px 0 5px 0; color: #1C170F;">— The Storm Wellness Club Team</p>
             </div>
@@ -4020,7 +4044,7 @@ ${data.plainNote ? '' : `
       'activation_payment_failed',
     ]);
 
-    const senderAddress = type === 'membership_documents' || type === 'membership_invitation'
+    const senderAddress = type === 'membership_documents' || type === 'membership_invitation' || type === 'executive_invitation'
       ? 'Storm Wellness Club <no-reply@stormwellnessclub.com>'
       : type === 'application_submitted'
       ? 'Storm Wellness Club <membership@stormwellnessclub.com>'

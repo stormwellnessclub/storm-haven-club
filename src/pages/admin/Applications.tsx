@@ -4,7 +4,7 @@ import { resolvePdfUrl } from "@/lib/pdfAssets";
 import type { ApplicationSigning } from "@/lib/applicationSigning";
 import { applicationAnswer } from "@/lib/applicationAnswer";
 import { isSelfReferral } from "@/lib/selfReferral";
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, useRef } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
@@ -253,6 +253,9 @@ export default function Applications() {
   const [pendingBulkAction, setPendingBulkAction] = useState<string | null>(null);
   const [planFilter, setPlanFilter] = useState<string>("all");
   const [memberLinkStatus, setMemberLinkStatus] = useState<{ hasUser: boolean; hasMember: boolean; memberLinked: boolean } | null>(null);
+
+  // A link to one application (?open=its id) opens it once the list has loaded, and only once.
+  const linkedApplication = useRef(searchParams.get("open"));
 
   // Authoritative waiver record lives on the member's profile (signed in-app),
   // not on the application's acknowledgement checkbox.
@@ -925,6 +928,11 @@ export default function Applications() {
       checkMemberLinkStatus(app.email);
     }
   };
+
+  useEffect(() => {
+    const app = linkedApplication.current && applications.find((a) => a.id === linkedApplication.current);
+    if (app) { linkedApplication.current = null; handleOpenApplication(app); }
+  }, [applications]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const openChargeDialog = async (app: Application) => {
     setChargeTarget(app);

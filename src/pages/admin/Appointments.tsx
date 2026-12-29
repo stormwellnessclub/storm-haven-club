@@ -1,3 +1,4 @@
+import { dayFrom, useSpotlight } from "@/lib/recordLink";
 import { SpaSetupStatus } from "@/components/admin/spa/SpaSetupStatus";
 import { useStaffSpaSetup } from "@/hooks/useStaffSpaSetup";
 import { MothersDayArrivalNote } from "@/components/admin/spa/MothersDayArrivalNote";
@@ -27,7 +28,7 @@ import { AdminSpaBookingModal } from "@/components/admin/spa/AdminSpaBookingModa
 import { SpaCompletionDialog } from "@/components/admin/spa/SpaCompletionDialog";
 import { SpaAppointmentEditModal } from "@/components/admin/spa/SpaAppointmentEditModal";
 import { AdminSpaAppointment } from "@/hooks/useAdminSpaAppointments";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useSpaTherapists } from "@/hooks/useSpaManagement";
@@ -72,7 +73,8 @@ const getStatusColor = (status: string) => {
 };
 
 export default function Appointments() {
-  const [selectedDate, setSelectedDate] = useState(new Date());
+  const [linkParams] = useSearchParams();
+  const [selectedDate, setSelectedDate] = useState(() => dayFrom(linkParams.get("date")) ?? new Date());
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [completionAppointment, setCompletionAppointment] = useState<AdminSpaAppointment | null>(null);
   const [editAppointment, setEditAppointment] = useState<AdminSpaAppointment | null>(null);
@@ -100,6 +102,7 @@ export default function Appointments() {
     appointmentDate: selectedDate 
   });
   const { data: setupStatuses, isError: setupError } = useStaffSpaSetup((appointments || []).map(a => a.id));
+  useSpotlight(linkParams.get("open"), !isLoading && !!appointments?.length);
   const updateStatus = useUpdateSpaAppointmentStatus();
   const deleteAppointment = useDeleteSpaAppointment();
 
@@ -257,6 +260,7 @@ export default function Appointments() {
   const renderAppointmentCard = (appointment: AdminSpaAppointment) => (
     <div
       key={appointment.id}
+      id={`record-${appointment.id}`}
       className={`flex-1 flex items-center justify-between p-2 rounded-md border ${
         isClickable(appointment) ? "cursor-pointer hover:bg-accent/50 transition-colors" : ""
       }`}

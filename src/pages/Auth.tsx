@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { useUserProfile } from "@/hooks/useUserProfile";
+import { useFounderStatus } from "@/hooks/useFounderStatus";
 import { useUserRoles } from "@/hooks/useUserRoles";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,8 @@ export default function Auth() {
   const { user, authReady, signUp, signIn } = useAuth();
   const { profile, isLoading: profileLoading } = useUserProfile();
   const { roles, loading: rolesLoading, error: rolesError, jwtError: rolesJwtError, resolved: rolesResolved, hasAnyStaffRole, refetch: refetchRoles } = useUserRoles();
+  // The assistant has no staff role, so the database is asked where this login belongs.
+  const office = useFounderStatus(rolesResolved && !hasAnyStaffRole());
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -142,6 +145,13 @@ export default function Auth() {
 
     setShowStaffWelcome(false);
 
+    // Straight to their own office, before any member waiver. If the check fails, everyone else signs in as usual.
+    if (office.isLoading) return;
+    if (office.data?.side === "assistant" || office.data?.suspended) {
+      navigate("/executive-assistant", { replace: true });
+      return;
+    }
+
     if (profileLoading) return;
 
     if (profile && !profile.waiver_signed) {
@@ -152,7 +162,7 @@ export default function Auth() {
     if (profile?.waiver_signed) {
       navigate(getRedirectTarget(), { replace: true });
     }
-  }, [authReady, user, profile, profileLoading, rolesLoading, rolesError, rolesResolved, hasAnyStaffRole, roles, navigate, getRedirectTarget, isStaffInvite, isFrontDeskScope, location.pathname, location.state]);
+  }, [authReady, user, profile, profileLoading, rolesLoading, rolesError, rolesResolved, hasAnyStaffRole, roles, navigate, getRedirectTarget, isStaffInvite, isFrontDeskScope, location.pathname, location.state, office.isLoading, office.data]);
 
   useEffect(() => {
     if (!authReady || !user) {

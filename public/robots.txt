@@ -16,6 +16,8 @@ Allow: /
 # Private / authenticated areas — do not waste crawl budget here
 Disallow: /admin
 Disallow: /admin/
+Disallow: /executive-assistant
+Disallow: /assistant-invite
 Disallow: /member
 Disallow: /member/
 Disallow: /portal

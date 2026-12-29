@@ -2185,6 +2185,41 @@
       "when": 1798510416708,
       "tag": "0311_apply_founder_office_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798510417708,
+      "tag": "0312_shared_steps",
+      "breakpoints": true
+    },
+    {
+      "idx": 313,
+      "version": "7",
+      "when": 1798510418708,
+      "tag": "0313_assistant_account",
+      "breakpoints": true
+    },
+    {
+      "idx": 314,
+      "version": "7",
+      "when": 1798510419708,
+      "tag": "0314_my_work",
+      "breakpoints": true
+    },
+    {
+      "idx": 315,
+      "version": "7",
+      "when": 1798560000000,
+      "tag": "0315_founder_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 316,
+      "version": "7",
+      "when": 1798560001000,
+      "tag": "0316_calendar_privacy",
+      "breakpoints": true
     }
   ]
 }

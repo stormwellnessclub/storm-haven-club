@@ -378,7 +378,7 @@ export function SculptBooking() {
                         cardsFetched && cards.length === 0 ? (
                           <div className="space-y-3 border border-foreground/20 p-5">
                             <p className="text-sm">Add a card to your account to purchase.</p>
-                            <Link to={membership ? "/member/billing" : "/portal/billing"} onClick={rememberAndSignIn} className={quiet}>Add a card</Link>
+                            <Link to={membership ? "/member/payment-methods" : "/portal/payment-methods"} onClick={rememberAndSignIn} className={quiet}>Add a card</Link>
                           </div>
                         ) : (
                           <div className="grid gap-2" role="radiogroup" aria-label="Card">

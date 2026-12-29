@@ -1,3 +1,5 @@
+import { dayFrom } from '@/lib/recordLink';
+import { useSearchParams } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
 import { AdminLayout } from '@/components/admin/AdminLayout';
 import { Button } from '@/components/ui/button';
@@ -25,7 +27,8 @@ import type { TeamMember } from '@/components/admin/staff-schedule/types';
 export default function StaffSchedule() {
   const { members, loading: loadingMembers } = useTeamMembers();
   const [view, setView] = useState<'week' | 'day'>('week');
-  const [anchorDate, setAnchorDate] = useState<Date>(new Date());
+  const [linkParams] = useSearchParams();
+  const [anchorDate, setAnchorDate] = useState<Date>(() => dayFrom(linkParams.get('date')) ?? new Date());
   const [templates, setTemplates] = useState<ShiftTemplate[]>([]);
   const [shifts, setShifts] = useState<Shift[]>([]);
   const [loadingData, setLoadingData] = useState(false);

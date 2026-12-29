@@ -8,7 +8,8 @@ import { SOURCES, sourcesFor, type Looked } from "../../supabase/functions/found
 
 /** The team on the Founder dashboard: who they are, what each can see, what it says right now and the work it offers to do. */
 export type AgentKey = "chief" | "events" | "marketing" | "brand" | "members" | "operations" | "programming" | "spa" | "finance" | MarketingKey;
-export type Waiting = { payments: number; spa: number; memberships: number; privateEvents: number; duties: number };
+/** Null means it could not be read, which is never the same as none. */
+export type Waiting = { payments: number | null; spa: number | null; memberships: number | null; privateEvents: number | null; duties: number | null };
 export type DayMark = { id: string; start: number; end: number; title: string; detail: string; booked?: number; spots?: number };
 export type ClubDay = { classes: DayMark[] | null; spa: DayMark[] | null; training: DayMark[] | null; checkedIn: number | null; week: { date: string; booked: number; spots: number; classes: number }[] | null };
 export type AgentView = { side: Side; data: FounderData; numbers: Record<string, EventNumbers>; waiting: Waiting | null; club: ClubDay; campaigns?: CampaignResult[] | null };
@@ -48,7 +49,7 @@ export function withoutNames(s: string, events: ClubEvent[]) {
 }
 const label = (e: ClubEvent) => (e.source === "private" ? "the private event" : e.title);
 const figures = (v: AgentView, e: ClubEvent) => (v.numbers[e.key] ? eventFigures(e, v.numbers[e.key]).map((x) => `${x.n} ${x.label}`) : []);
-const waitingList = (w: Waiting) => ([[w.payments, "failed payment"], [w.memberships, "membership request"], [w.spa, "spa request"], [w.privateEvents, "private event request"]] as [number, string][]).filter(([n]) => n > 0).map(([n, t]) => plural(n, t));
+const waitingList = (w: Waiting) => ([[w.payments, "failed payment"], [w.memberships, "membership request"], [w.spa, "spa request"], [w.privateEvents, "private event request"]] as [number | null, string][]).filter((x): x is [number, string] => !!x[0]).map(([n, t]) => plural(n, t));
 const and = (l: string[]) => (l.length < 2 ? l.join("") : `${l.slice(0, -1).join(", ")} and ${l[l.length - 1]}`);
 /** Events that still have places to fill, soonest first. */
 export const toFill = (v: AgentView) => upcoming(v).filter((e) => e.source === "club").map((e) => { const n = v.numbers[e.key], taken = n?.going ?? n?.sold; return { e, left: e.places && taken != null ? e.places - taken : null }; }).filter((x) => x.left == null || x.left > 0);

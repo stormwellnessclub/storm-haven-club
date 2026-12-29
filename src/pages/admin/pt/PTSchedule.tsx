@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format as fmtDate, addDays, parseISO, startOfWeek } from "date-fns";
@@ -20,6 +20,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Input } from "@/components/ui/input";
 import { PTSlotCard, usePTWaitlistEntries } from "@/components/admin/pt/PTSlotCard";
 import { buildWaitlistSlots } from "@/lib/ptSlots";
+import { dayFrom } from "@/lib/recordLink";
 
 const START_HOUR = 6;
 const END_HOUR = 21;
@@ -32,7 +33,8 @@ export default function PTSchedule() {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const [view, setView] = useState<View>("day");
-  const [date, setDate] = useState(fmtDate(new Date(), "yyyy-MM-dd"));
+  const [linkParams] = useSearchParams();
+  const [date, setDate] = useState(() => fmtDate(dayFrom(linkParams.get("date")) ?? new Date(), "yyyy-MM-dd"));
   const [trainer, setTrainer] = useState("all");
   const [locationFilter, setLocationFilter] = useState("all");
   const [sessionTypeFilter, setSessionTypeFilter] = useState("all");
@@ -54,6 +56,12 @@ export default function PTSchedule() {
     fromIso, toIso, trainerId: trainer, locationId: locationFilter,
     sessionTypeId: sessionTypeFilter, status: statusFilter,
   });
+  // A link to one session opens it once; closing it must not open it again.
+  const toOpen = useRef(linkParams.get("open"));
+  useEffect(() => {
+    const hit = toOpen.current && rows.find((a) => a.id === toOpen.current);
+    if (hit) { toOpen.current = null; setSelected(hit); }
+  }, [rows]);
   const { data: holdRows = [] } = usePTRequestHolds(fromIso, toIso);
   const holds = useMemo(() => holdRows.filter((h) =>
     (trainer === "all" || h.trainer_id === trainer) && (sessionTypeFilter === "all" || h.session_type_id === sessionTypeFilter)

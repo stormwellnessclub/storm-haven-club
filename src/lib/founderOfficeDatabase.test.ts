@@ -14,7 +14,7 @@ const cases = async () => q("select * from founder_cases order by rank desc, key
 
 beforeAll(async () => {
   db = new PGlite();
-  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create schema storage; create publication supabase_realtime;
+  await db.exec(`create role anon; create role authenticated; create role service_role; create schema auth; create schema storage; create table auth.users(id uuid primary key, email text, last_sign_in_at timestamptz); create publication supabase_realtime;
     grant usage on schema auth, storage to anon, authenticated;
     create type app_role as enum('super_admin','admin','manager','front_desk');
     create table test_auth(user_id uuid); insert into test_auth values(null);
@@ -38,10 +38,11 @@ beforeAll(async () => {
     create table revenue_ledger(business_date date, area text, net_cents int);
     create table revenue_ledger_sync_state(last_success_at timestamptz);
     create table check_ins(id uuid default gen_random_uuid(), checked_in_at timestamptz);
-    create table events(id uuid, title text, starts_at timestamptz, capacity int, members_only boolean, status text);
+    create table events(id uuid, title text, starts_at timestamptz, capacity int, members_only boolean, status text, slug text, duration_minutes int, venue text, round_key text);
+    create table private_events(id uuid, title text, event_date date, start_time time, stage text, guest_count int);
     create table marketing_campaigns(id uuid primary key default gen_random_uuid(), name text, event_tag text, send_email boolean, send_sms boolean, status text default 'draft', subject text, blocks jsonb, sms_body text, scheduled_at timestamptz, created_by uuid);
     alter default privileges in schema public grant all on tables to anon, authenticated; alter default privileges in schema public grant execute on functions to anon, authenticated;`);
-  for (const f of ["0295_founder_dashboard", "0300_founder_agents", "0307_founder_ready_work", "0308_marketing_team", "0309_founders_office", "0310_founders_office_records"]) await db.exec(readFileSync(`drizzle/migrations/${f}.sql`, "utf8"));
+  for (const f of ["0295_founder_dashboard", "0300_founder_agents", "0307_founder_ready_work", "0308_marketing_team", "0309_founders_office", "0310_founders_office_records", "0313_shared_steps", "0314_assistant_account", "0315_my_work"]) await db.exec(readFileSync(`drizzle/migrations/${f}.sql`, "utf8"));
 }, 60000);
 
 beforeEach(async () => {
@@ -50,14 +51,14 @@ beforeEach(async () => {
       user_roles, profiles, instructors, class_types, class_schedules, class_sessions, class_bookings, class_waitlist, pt_appointments, spa_appointments, staff_shifts, staff_shift_clocks, cafe_orders, storage.objects;
     alter table founder_log enable trigger user; alter table founder_approvals enable trigger user; alter table campaign_piece_versions enable trigger user;
     update founder_settings set paused = false, jobs_a_day = 40, instructor_id = null;
-    insert into user_roles values('${owner}','super_admin'),('${helper}','front_desk'),('${admin}','admin');
+    insert into user_roles values('${owner}','super_admin'),('${admin}','admin');
     insert into profiles values('${owner}','Own','Er',null),('${helper}','Help','Er',null),('${client}','Clea','Client',null);
     insert into instructors values('${teacher}','${owner}','Own','Er'),('${other}',null,'Other','Teacher');
     insert into class_types values('${type}','Reformer'); insert into class_schedules values('${sched}',true,null);
     insert into class_sessions(id,class_type_id,schedule_id,instructor_id,session_date,start_time,end_time,current_enrollment,room) values('${full}','${type}','${sched}','${teacher}',(now() at time zone 'America/Detroit')::date+3,'09:00','09:50',12,'Studio');`);
   await as(owner);
   await q("select founder_claim_owner()");
-  await q("select founder_set_assistant($1)", [helper]);
+  await root(`insert into founder_access(user_id, side) values('${helper}','assistant')`); await as(owner);
 });
 afterAll(() => db?.close());
 const wait = (n: number) => root(Array.from({ length: n }, (_, i) => `insert into class_waitlist(session_id,user_id,status) values('${full}','${id(60 + i)}','waiting');`).join(""));
@@ -82,11 +83,11 @@ describe("the owner's schedule", () => {
     await as(owner);
     expect((await q("select start_min from founder_my_schedule('2027-03-12','2027-03-16')")).map((x) => x.start_min)).toEqual([480, 480]);
   });
-  it("the assistant sees taken times only, with no names", async () => {
+  it("private times stay hidden from the assistant, even as busy blocks", async () => {
     await as(helper);
     await expect(q("select * from founder_my_schedule(current_date, current_date + 7)")).rejects.toThrow(/Owner access/);
     const busy = await q("select * from founder_owner_busy(current_date - 1, current_date + 10)");
-    expect(busy).toHaveLength(1); expect(Object.keys(busy[0]).sort()).toEqual(["item_date", "minutes", "start_time"]);
+    expect(busy).toEqual([]);
   });
 });
 
@@ -253,4 +254,27 @@ describe("campaigns", () => {
     expect(await q("select * from campaign_piece_versions where piece_id=$1", [d.id])).toEqual([]);
     await as(admin); expect(await q("select * from campaign_plans")).toEqual([]);
   });
+});
+
+describe("steps and follow-ups on shared work", () => {
+  it("lets the assistant keep steps and a follow-up time on their own work, and the owner sees the same row", async () => {
+    await as(owner); const i = (await q("insert into founder_shared_items(title) values('Confirm the lounge') returning id"))[0].id;
+    await as(helper); await q("update founder_shared_items set steps=$2::jsonb, follow_up_at='2026-12-30T15:00:00Z' where id=$1", [i, JSON.stringify([{ text: "Count the chairs", done: true }])]);
+    await as(owner); const r = (await q("select steps, follow_up_at from founder_shared_items where id=$1", [i]))[0];
+    expect(r.steps).toEqual([{ text: "Count the chairs", done: true }]); expect(r.follow_up_at).not.toBeNull();
+  });
+  it("keeps work shared for a reply closed to both, and refuses steps that are not a list", async () => {
+    await as(owner); const i = (await q("insert into founder_shared_items(title, access) values('Read this','reply') returning id"))[0].id, own = (await q("insert into founder_shared_items(title) values('Do this') returning id"))[0].id;
+    await as(helper);
+    await expect(q("update founder_shared_items set steps='[]'::jsonb where id=$1", [i])).rejects.toThrow(/reply only/);
+    await expect(q("update founder_shared_items set follow_up_at=now() where id=$1", [i])).rejects.toThrow(/reply only/);
+    await expect(q("update founder_shared_items set steps='{}'::jsonb where id=$1", [own])).rejects.toThrow();
+  });
+  it("lets the assistant send an idea straight to review, and only the owner sends it back", async () => {
+    await as(helper); const i = (await q("insert into founder_shared_items(title, stage) values('Idea: Sunday','review') returning id"))[0].id;
+    await expect(q("update founder_shared_items set stage='returned' where id=$1", [i])).rejects.toThrow(/Only the owner/);
+    await as(owner); await q("update founder_shared_items set stage='returned' where id=$1", [i]);
+    await as(helper); expect((await q("select stage from founder_shared_items where id=$1", [i]))[0].stage).toBe("returned");
+  });
+  it("shows nothing to someone who is neither", async () => { await as(client); expect(await q("select * from founder_shared_items")).toHaveLength(0); });
 });

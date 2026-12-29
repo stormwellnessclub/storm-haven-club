@@ -1265,7 +1265,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                   variant="outline"
                   onClick={() => {
                     onOpenChange(false);
-                    navigate(membership ? "/member/billing" : "/portal/billing");
+                    navigate(membership ? "/member/payment-methods" : "/portal/payment-methods");
                   }}
                 >
                   Add a card

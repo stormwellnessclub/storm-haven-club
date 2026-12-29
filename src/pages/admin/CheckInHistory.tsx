@@ -1,8 +1,9 @@
+import { dayFrom } from "@/lib/recordLink";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format, subDays, startOfDay, endOfDay } from "date-fns";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { AdminLayout } from "@/components/admin/AdminLayout";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -69,9 +70,10 @@ interface UnifiedCheckIn {
 export default function AdminCheckInHistory() {
   const navigate = useNavigate();
   const [search, setSearch] = useState("");
-  const [visitFilter, setVisitFilter] = useState<"all" | "member" | "guest" | "pt">("all");
-  const [startDate, setStartDate] = useState<Date>(subDays(new Date(), 7));
-  const [endDate, setEndDate] = useState<Date>(new Date());
+  const [linkParams] = useSearchParams();
+  const [visitFilter, setVisitFilter] = useState<"all" | "member" | "guest" | "pt">(() => (["member", "guest", "pt"] as const).find((t) => t === linkParams.get("type")) ?? "all");
+  const [startDate, setStartDate] = useState<Date>(() => dayFrom(linkParams.get("from")) ?? subDays(new Date(), 7));
+  const [endDate, setEndDate] = useState<Date>(() => dayFrom(linkParams.get("to")) ?? new Date());
 
   const { data: checkIns, isLoading } = useQuery({
     queryKey: ["admin-check-in-history", startDate.toISOString(), endDate.toISOString()],

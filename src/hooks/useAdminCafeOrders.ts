@@ -24,6 +24,7 @@ export interface AdminCafeOrder extends CafeOrder {
 
 interface AdminCafeOrdersFilters {
   status?: string;
+  orderId?: string;
   memberId?: string;
   dateFrom?: Date;
   dateTo?: Date;
@@ -69,6 +70,8 @@ export function useAdminCafeOrders(filters?: AdminCafeOrdersFilters) {
             member:members(id, first_name, last_name, email)
           `)
           .order("created_at", { ascending: false });
+
+        if (filters?.orderId) query = query.eq("id", filters.orderId);
 
         if (filters?.status) {
           query = query.eq("status", filters.status);

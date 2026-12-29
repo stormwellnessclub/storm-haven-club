@@ -2,18 +2,15 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { founderDb } from "@/lib/founderClient";
 import { useClubClasses, type Founder } from "@/hooks/useFounder";
 import { useEventNumbers } from "@/hooks/useEventNumbers";
-import { useNewSpaRequestCount } from "@/hooks/useSpaServiceRequests";
-import { useMembershipInterestCount } from "@/components/admin/MembershipInterestTab";
-import { useNewPrivateEventRequestCount } from "@/hooks/usePrivateEvents";
-import { useUnresolvedFailedCount } from "@/hooks/useUnresolvedFailedCount";
 import { operationsRpc } from "@/hooks/useOperations";
 import type { CampaignResult } from "@/lib/founderMarketing";
 import { addDays, detroitParts, toMinutes, type PrivateItem, type SharedItem } from "@/lib/founder";
 import { agentBrief, inMarketing, taskRow, type AgentKey, type AgentRun, type AgentTask, type AgentView, type ClubDay, type Waiting } from "@/lib/founderAgents";
 
-const db = supabase as any;
+const db = founderDb;
 const gone = /cancel|no.?show|declin/i;
 
 /** Today at the club. Spa and training are read for the owner only; anything that fails to load is null, never zero. */
@@ -26,7 +23,7 @@ export function useClubDay(f: Founder): ClubDay & { problem: boolean; retry: () 
     return (data as any[]).filter((x) => !gone.test(x.status)).map((x) => { const start = toMinutes(x.appointment_time)!; return { id: x.id, start, end: start + (x.duration_minutes ?? 60), title: x.service_name, detail: "Spa appointment" }; });
   } });
   const training = useQuery({ ...opts, queryKey: ["founder", "training-day", today], queryFn: async () => {
-    const { data, error } = await db.from("pt_appointments").select("id,starts_at,duration_minutes,status").in("status", ["scheduled", "completed"]).gte("starts_at", `${today}T00:00:00Z`).lte("starts_at", `${addDays(today, 1)}T12:00:00Z`).order("starts_at");
+    const { data, error } = await db.from("pt_appointments").select("id,starts_at,duration_minutes,status").in("status", ["scheduled", "completed"]).eq("is_waitlist", false).gte("starts_at", `${today}T00:00:00Z`).lte("starts_at", `${addDays(today, 1)}T12:00:00Z`).order("starts_at");
     if (error) throw error;
     return (data as any[]).map((x) => ({ x, p: detroitParts(x.starts_at) })).filter(({ p }) => p.date === today).map(({ x, p }) => ({ id: x.id, start: p.minutes, end: p.minutes + (x.duration_minutes ?? 60), title: "Training", detail: x.status === "completed" ? "Training session, finished" : "Training session" }));
   } });
@@ -42,14 +39,21 @@ export function useClubDay(f: Founder): ClubDay & { problem: boolean; retry: () 
     problem: classes.isError || spa.isError || training.isError || checkins.isError, retry: () => { void classes.refetch(); if (owner) { void spa.refetch(); void training.refetch(); void checkins.refetch(); } } };
 }
 
-/** What is waiting for an answer at the club. Mounted for the owner only. */
+/** What is waiting for an answer at the club. Mounted for the owner only. A count that fails to load is null, never zero. */
 export function useWaiting(): Waiting {
-  const duties = useQuery({ queryKey: ["founder", "duties", new Date().toDateString()], refetchInterval: 5 * 60_000, retry: false, queryFn: async () => {
+  const opts = { refetchInterval: 5 * 60_000, refetchOnWindowFocus: true, staleTime: 60_000, retry: 1 };
+  const duties = useQuery({ ...opts, queryKey: ["founder", "duties"], retry: false, queryFn: async () => {
     const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Detroit" });
     const r = await operationsRpc<{ departments: { overdue: number; issues: number }[] }>("operations_report", { p_from: today, p_to: today });
     return r.departments.reduce((n, d) => n + Number(d.overdue), 0);
   } });
-  return { payments: useUnresolvedFailedCount(), spa: useNewSpaRequestCount(), memberships: useMembershipInterestCount(), privateEvents: useNewPrivateEventRequestCount(), duties: duties.data ?? 0 };
+  const counts = useQuery({ ...opts, queryKey: ["founder", "waiting-counts"], queryFn: async () => {
+    const one = async (q: PromiseLike<{ count: number | null; error: unknown }>) => { const { count, error } = await q; return error ? null : count; };
+    const head = (t: string) => db.from(t).select("id", { count: "exact", head: true });
+    const [payments, spa, memberships, privateEvents] = await Promise.all([one(head("payment_attempts").eq("status", "failed").is("resolved_at", null)), one(head("spa_service_requests").eq("status", "new")), one(head("membership_interest").eq("status", "new")), one(head("private_event_requests").eq("status", "new"))]);
+    return { payments, spa, memberships, privateEvents };
+  } });
+  return { payments: null, spa: null, memberships: null, privateEvents: null, ...counts.data, duties: duties.data ?? null };
 }
 
 /** The agents, their finished work, and the one way to ask them for something. Lives in the shell so work carries on while pages change. */
