@@ -629,7 +629,7 @@
 - [x] Add Front Desk department checklists, independent rounds, opening/closing, spa appointment workflow and handoff.
 - [x] Add management templates, timetable, inspections, history and completion trends.
 - [x] Verify rules with 20 isolated tests and desktop/phone workflows using intercepted test records; live database has 165 duties, zero staff completion records and explicit protected grants. Latest build OK.
-- [ ] Authorized management saves actual opening/closing timetables and additional opening/closing-only/service-specific therapist duties. No hours or treatment protocols invented.
+- [ ] Authorized management supplies additional opening/closing-only/service-specific therapist duties. Timetables are optional after the December 29 fix; no hours or treatment protocols invented.
 - [ ] Live staff/management saving and real cross-device synchronization check waits for a staff-enabled preview account; the current requester-matched account shows Access Denied. No roles granted or real staff performance records created.
 
 ## Selected security issues (December 25)
@@ -706,3 +706,9 @@
 - [x] 20 isolated access, invitation, estimate and signing tests pass; phone/desktop welcome/discovery/draft recovery checks pass. Email sender deployed; frontend requires publishing. No production invitations or charges exercised.
 
 - [x] Membership Agreement: removed "previous agreement" wording from member account and staff profile; old agreements stay saved as records (staff-only closed "Records on file"); owner shown member signing screens (Dec 28). Staff profile card checked by automated test, not by screenshot.
+
+## Staff duties without fixed shift hours (December 29)
+- [x] Remove timetable prerequisite; initialize today's checklists safely and preserve separate rounds and staff history.
+- [x] Correct untimed states across task pages, Reception, handoff, appointment duties and reports.
+- [x] Verify 29 focused tests and six isolated browser workflows across staff/admin/Reception at desktop and phone sizes; latest app checks pass. No publication, messages, real staff completions or permission changes.
+- [ ] Live staff-account verification waits for a staff-enabled preview account; requester-matched account has no staff roles and cannot enter the staff pages.

@@ -15,6 +15,7 @@ beforeAll(async()=>{
  await db.exec(readFileSync('drizzle/migrations/0291_daily_operations_accountability.sql','utf8').replace(/ALTER PUBLICATION[^;]+;/g,''));
  await db.exec(readFileSync('drizzle/migrations/0292_operations_handoff_inspection_details.sql','utf8'));
  await db.exec(readFileSync('drizzle/migrations/0293_operations_explicit_access_grants.sql','utf8'));
+ await db.exec(readFileSync('drizzle/migrations/0312_operations_optional_shift_hours.sql','utf8'));
 },30000);
 beforeEach(async()=>{await db.exec(`reset role;truncate operations_inspections,operations_actions,operations_tasks,operations_rounds,operations_shifts,spa_appointments;delete from operations_templates where created_by is not null;update test_auth set user_id='${shared}';update operations_templates set active=true;update operations_timetables set start_time=null,end_time=null,round_times=null;`);});
 afterAll(async()=>{await db?.close();});
@@ -38,3 +39,33 @@ it('returns the full checklist beyond the row cap and management aggregates from
 it('completes a round only when every independent responsibility is completed and reopens on correction',async()=>{const sid=await shift();const a=await tasks(sid);await query(`update operations_tasks set status='completed' where round_id=$1 and id<>$2`,[a[0].round_id,a[0].id]);await record(a[0]);let r=(await query('select * from operations_rounds where id=$1',[a[0].round_id])).rows[0];expect(r.completed_at).toBeTruthy();const originalStart=r.started_at;await query(`select operations_record_task($1,1,'pending','CD',$2,null)`,[a[0].id,bob]);r=(await query('select * from operations_rounds where id=$1',[a[0].round_id])).rows[0];expect(r.completed_at).toBeNull();expect(r.started_at.getTime()).toBe(originalStart.getTime());});
 it('keeps outstanding prior-shift work in handoff with its original round and full count',async()=>{await shift();await query(`select operations_open_shift('2026-12-24','opening')`);const result=(await query(`select operations_day('2026-12-26','opening') d`)).rows[0].d;expect(result.handoff_count).toBe(825);expect(result.handoff).toHaveLength(100);expect(result.handoff.every((t:any)=>t.operation_date==='2026-12-24'&&t.round_kind==='round'&&t.status==='pending')).toBe(true);});
 it('rejects invalid or unordered timetables before creating any shift',async()=>{await expect(query(`select operations_save_timetable('opening','08:00','16:00',array['09:00','09:00','12:00','14:00','16:00']::time[])`)).rejects.toThrow(/five increasing/);expect((await query('select * from operations_shifts')).rows).toEqual([]);});
+
+it('creates all five independent rounds without hours and preserves progress on repeated opening',async()=>{
+ const sid=(await query(`select operations_open_shift('2026-12-26','opening') id`)).rows[0].id;
+ const a=await tasks(sid);expect(a).toHaveLength(165);await record(a[0]);
+ const [one,two]=await Promise.all([query(`select operations_open_shift('2026-12-26','opening') id`),query(`select operations_open_shift('2026-12-26','opening') id`)]);
+ expect(one.rows[0].id).toBe(sid);expect(two.rows[0].id).toBe(sid);
+ const day=(await query(`select operations_day('2026-12-26','opening') d`)).rows[0].d;
+ expect(day.shift.timing_configured).toBe(false);expect(day.rounds).toHaveLength(7);
+ expect(day.rounds.every((r:any)=>r.has_deadline===false)).toBe(true);
+ expect(day.tasks).toHaveLength(825);expect(day.tasks.find((t:any)=>t.id===a[0].id).status).toBe('completed');
+ for(let n=2;n<=5;n++)expect((await tasks(sid,n)).every(t=>t.status==='pending')).toBe(true);
+});
+it('untimed previous-day work stays in handoff but is never reported overdue',async()=>{
+ await query(`select operations_open_shift('2026-12-24','opening')`);
+ const day=(await query(`select operations_day('2026-12-26','opening') d`)).rows[0].d;
+ expect(day.handoff_count).toBe(825);expect(day.handoff).toHaveLength(100);
+ const report=(await query(`select operations_report('2026-12-24','2026-12-24') d`)).rows[0].d;
+ expect(report.rounds.overdue).toBe(0);expect(report.departments.every((d:any)=>d.overdue===0)).toBe(true);expect(report.missed.length).toBeGreaterThan(0);
+});
+it('untimed shifts include full-day spa duties with real deadlines and leave appointments unchanged',async()=>{
+ const sid=(await query(`select operations_open_shift('2026-12-26','opening') id`)).rows[0].id;
+ await query(`select operations_save_template(null,'Spa Aella & Therapists','Treatment room','Prepare room','preparation',true)`);
+ await db.exec(`insert into spa_appointments(service_name,appointment_time,duration_minutes,appointment_date,status) values('Signature Massage','19:00',60,'2026-12-26','confirmed')`);
+ const before=(await query('select * from spa_appointments')).rows;
+ await query('select operations_sync_appointments($1)',[sid]);await query('select operations_sync_appointments($1)',[sid]);
+ const rounds=(await query('select * from operations_rounds where appointment_id is not null')).rows;
+ expect(rounds).toHaveLength(3);expect(rounds.every(r=>r.has_deadline===true)).toBe(true);
+ expect(rounds.find(r=>r.kind==='preparation').due_at.toISOString()).toBe('2026-12-27T00:00:00.000Z');
+ expect((await query('select * from spa_appointments')).rows).toEqual(before);
+});

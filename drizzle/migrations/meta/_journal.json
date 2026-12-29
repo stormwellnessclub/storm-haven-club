@@ -2189,36 +2189,43 @@
     {
       "idx": 312,
       "version": "7",
-      "when": 1798510417708,
-      "tag": "0312_shared_steps",
+      "when": 1798545532360,
+      "tag": "0312_operations_optional_shift_hours",
       "breakpoints": true
     },
     {
       "idx": 313,
       "version": "7",
-      "when": 1798510418708,
-      "tag": "0313_assistant_account",
+      "when": 1798547000313,
+      "tag": "0313_shared_steps",
       "breakpoints": true
     },
     {
       "idx": 314,
       "version": "7",
-      "when": 1798510419708,
-      "tag": "0314_my_work",
+      "when": 1798547000314,
+      "tag": "0314_assistant_account",
       "breakpoints": true
     },
     {
       "idx": 315,
       "version": "7",
-      "when": 1798560000000,
-      "tag": "0315_founder_records",
+      "when": 1798547000315,
+      "tag": "0315_my_work",
       "breakpoints": true
     },
     {
       "idx": 316,
       "version": "7",
-      "when": 1798560001000,
-      "tag": "0316_calendar_privacy",
+      "when": 1798547000316,
+      "tag": "0316_founder_records",
+      "breakpoints": true
+    },
+    {
+      "idx": 317,
+      "version": "7",
+      "when": 1798547000317,
+      "tag": "0317_calendar_privacy",
       "breakpoints": true
     }
   ]
