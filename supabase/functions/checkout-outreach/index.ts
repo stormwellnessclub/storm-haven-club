@@ -5,7 +5,7 @@ import { eventReservationsClosed } from "../_shared/eventReservationDeadline.ts"
 // Wording comes only from checkout_outreach_templates; a category with no wording sends nothing.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
-import { Resend } from "npm:resend@2.0.0";
+import { Resend } from "https://esm.sh/resend@2.0.0";
 import { z } from "npm:zod@3";
 import { isValidInternalToken, presentedInternalToken } from "../_shared/internalTaskToken.ts";
 import { requireStaff } from "../_shared/requireStaff.ts";
