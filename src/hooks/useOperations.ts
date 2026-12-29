@@ -2,13 +2,22 @@ import { useEffect, useState, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
-import type { OperationsDay } from '@/lib/operations';
+import { shouldInitializeOperations, type OperationsDay } from '@/lib/operations';
 export async function operationsRpc<T>(name: string, args: Record<string,unknown>): Promise<T> {
  const {data,error} = await (supabase.rpc as any)(name,args); if(error) throw new Error(error.message); return data as T;
 }
-export function useOperations(date:string,kind:string) {
+export async function loadOperationsDay(date:string,kind:string,initializeToday=false) {
+ const args={p_date:date,p_kind:kind};
+ let day=await operationsRpc<OperationsDay>('operations_day',args);
+ if(shouldInitializeOperations(day,date,initializeToday)) {
+  await operationsRpc('operations_open_shift',args);
+  day=await operationsRpc<OperationsDay>('operations_day',args);
+ }
+ return day;
+}
+export function useOperations(date:string,kind:string,initializeToday=false) {
  const client=useQueryClient();
- const query=useQuery({queryKey:['operations',date,kind],queryFn:()=>operationsRpc<OperationsDay>('operations_day',{p_date:date,p_kind:kind})});
+ const query=useQuery({queryKey:['operations',date,kind],queryFn:()=>loadOperationsDay(date,kind,initializeToday)});
  const mutation=useMutation({mutationFn:({name,args}:{name:string;args:Record<string,unknown>})=>operationsRpc(name,args),onSuccess:()=>client.invalidateQueries({queryKey:['operations']}),onError:(e:Error)=>toast.error(e.message)});
  const sid=query.data?.shift?.id;
  useEffect(()=>{

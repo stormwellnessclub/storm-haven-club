@@ -2185,6 +2185,13 @@
       "when": 1798510416708,
       "tag": "0311_apply_founder_office_pending",
       "breakpoints": true
+    },
+    {
+      "idx": 312,
+      "version": "7",
+      "when": 1798545532360,
+      "tag": "0312_operations_optional_shift_hours",
+      "breakpoints": true
     }
   ]
 }

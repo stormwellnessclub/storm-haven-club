@@ -9760,6 +9760,7 @@ export type Database = {
           appointment_id: string | null
           completed_at: string | null
           due_at: string
+          has_deadline: boolean
           id: string
           kind: string
           label: string
@@ -9772,6 +9773,7 @@ export type Database = {
           appointment_id?: string | null
           completed_at?: string | null
           due_at: string
+          has_deadline?: boolean
           id?: string
           kind: string
           label: string
@@ -9783,6 +9785,7 @@ export type Database = {
           appointment_id?: string | null
           completed_at?: string | null
           due_at?: string
+          has_deadline?: boolean
           id?: string
           kind?: string
           label?: string
@@ -9816,6 +9819,7 @@ export type Database = {
           operation_date: string
           shift_kind: string
           starts_at: string
+          timing_configured: boolean
         }
         ComputedFields: never
         Insert: {
@@ -9826,6 +9830,7 @@ export type Database = {
           operation_date: string
           shift_kind: string
           starts_at: string
+          timing_configured?: boolean
         }
         Update: {
           created_at?: string
@@ -9835,6 +9840,7 @@ export type Database = {
           operation_date?: string
           shift_kind?: string
           starts_at?: string
+          timing_configured?: boolean
         }
         Relationships: []
       }
