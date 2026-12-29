@@ -1,4 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type { Founder } from "@/hooks/useFounder";
 import type { Team } from "@/hooks/useFounderAgents";
 import { useHealth } from "@/hooks/useFounderRecords";
@@ -14,7 +15,7 @@ export function HealthPage({ f, team, records, openAgent }: { f: Founder; team: 
   const State = ({ p }: { p: HealthPart }) => <em data-state={p.state}>{HEALTH_STATE[p.state]}</em>;
   const Part = ({ k }: { k: RecordKey }) => { const p = by.get(k), r = RECORDS[k]; if (!p) return null; const week = r.dated ? "in the last 7 days" : "right now";
     return <li><button onClick={() => records(k, r.dated ? addDays(f.today, -6) : f.today, f.today)}><span><strong>{r.name}</strong><small>{p.state === "error" ? "This couldn’t be read." : [p.n != null && `${p.n.toLocaleString("en-US")} ${week}`, p.last && `latest ${when(p.last)}`].filter(Boolean).join(", ")}{p.state === "look" && k === "money" ? ". Sales have not updated from Stripe in over a day" : p.state === "look" && p.quiet ? `. Usually there is something new within ${plural(p.quiet, "day")}` : ""}</small></span><State p={p} /><i aria-hidden="true">›</i></button></li>; };
-  return <div className="fd-page fd-narrow"><PageHead title="System health" action={<button className="fd-go" disabled={q.isFetching} onClick={() => void q.refetch()}>{q.isFetching ? "Checking" : "Check again"}</button>}>{h ? healthLine(h) : q.isError ? "The check itself didn’t run." : "Checking every part of the club."}</PageHead>
+  return <div className="fd-page fd-narrow"><PageHead title="System health" action={<button className="fd-go" disabled={q.isFetching} onClick={() => void q.refetch().then((r) => { if (r.isSuccess) toast("Checked just now"); })}>{q.isFetching ? "Checking" : "Check again"}</button>}>{h ? healthLine(h) : q.isError ? "The check itself didn’t run." : "Checking every part of the club."}</PageHead>
     {q.isError && <p role="alert">{(q.error as Error).message} <button className="fd-text" onClick={() => void q.refetch()}>Try again</button></p>}
     {(stuck.length > 0 || !!h?.problems.length) && <Section title="Things that did not open"><ul className="fd-plain">{stuck.map((x) => <li key={x.queryHash}><strong>{cap(String(x.queryKey[1]).replace(/-/g, " "))} isn’t loading right now</strong><small>{(x.state.error as Error | null)?.message}</small><button className="fd-text" onClick={() => void x.fetch().catch(() => undefined).then(() => q.refetch())}>Try it again</button></li>)}
       {h?.problems.map((x, i) => <li key={i}><strong>{cap(x.what)}: {x.where}</strong><small>{cap(when(x.at) ?? "")}</small></li>)}</ul></Section>}

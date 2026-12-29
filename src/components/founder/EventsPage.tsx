@@ -9,7 +9,7 @@ import { cap, dueText, PageHead, Tick, Who, who, type Editing } from "./bits";
 function AddStep({ f, e }: { f: Founder; e: ClubEvent }) {
   const [title, setTitle] = useState(""), [assigned, setAssigned] = useState<Side>("assistant"), [date, setDate] = useState(""), [urgent, setUrgent] = useState(false), box = useRef<HTMLInputElement>(null);
   const add = async (ev: React.FormEvent) => { ev.preventDefault(); if (!title.trim()) return; try { await f.act.addShared([{ kind: "event", event_key: e.key, title: title.trim(), assigned, item_date: date || null, urgent }]); setTitle(""); setDate(""); setUrgent(false); box.current?.focus(); } catch { /* the words stay in the box */ } };
-  return <form className="fd-step-add" onSubmit={add}><input ref={box} value={title} onChange={(x) => setTitle(x.target.value)} aria-label={`Add something to finish for ${e.title}`} placeholder="Add something to finish" maxLength={300} />
+  return <form className="fd-step-add" onSubmit={add}><input ref={box} required value={title} onChange={(x) => setTitle(x.target.value)} aria-label={`Add something to finish for ${e.title}`} placeholder="Add something to finish" maxLength={300} />
     <select aria-label="Who has it" value={assigned} onChange={(x) => setAssigned(x.target.value as Side)}><option value="assistant">{Who(f, "assistant")}</option><option value="owner">{Who(f, "owner")}</option></select>
     <input type="date" aria-label="Finish by" value={date} onChange={(x) => setDate(x.target.value)} /><label className="fd-check"><input type="checkbox" checked={urgent} onChange={(x) => setUrgent(x.target.checked)} />Urgent</label><button className="fd-go">Add</button></form>;
 }
