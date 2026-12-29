@@ -1578,6 +1578,161 @@ export type Database = {
           },
         ]
       }
+      campaign_piece_versions: {
+        Row: {
+          picture: string
+          piece_id: string
+          saved_at: string
+          title: string
+          version: number
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          picture: string
+          piece_id: string
+          saved_at?: string
+          title: string
+          version: number
+          words: string
+        }
+        Update: {
+          picture?: string
+          piece_id?: string
+          saved_at?: string
+          title?: string
+          version?: number
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_piece_versions_piece_id_fkey"
+            columns: ["piece_id"]
+            isOneToOne: false
+            referencedRelation: "campaign_pieces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_pieces: {
+        Row: {
+          approved_at: string | null
+          approved_version: number | null
+          channel: string
+          created_at: string
+          day: string | null
+          done_at: string | null
+          id: string
+          picture: string
+          plan_id: string
+          removed_at: string | null
+          result: string | null
+          studio_id: string | null
+          title: string
+          updated_at: string
+          version: number
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          approved_at?: string | null
+          approved_version?: number | null
+          channel: string
+          created_at?: string
+          day?: string | null
+          done_at?: string | null
+          id?: string
+          picture?: string
+          plan_id: string
+          removed_at?: string | null
+          result?: string | null
+          studio_id?: string | null
+          title?: string
+          updated_at?: string
+          version?: number
+          words?: string
+        }
+        Update: {
+          approved_at?: string | null
+          approved_version?: number | null
+          channel?: string
+          created_at?: string
+          day?: string | null
+          done_at?: string | null
+          id?: string
+          picture?: string
+          plan_id?: string
+          removed_at?: string | null
+          result?: string | null
+          studio_id?: string | null
+          title?: string
+          updated_at?: string
+          version?: number
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "campaign_pieces_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "campaign_plans"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaign_pieces_studio_id_fkey"
+            columns: ["studio_id"]
+            isOneToOne: false
+            referencedRelation: "marketing_campaigns"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      campaign_plans: {
+        Row: {
+          archived_at: string | null
+          audience: string
+          brand: string
+          brief: string
+          created_at: string
+          ends_on: string | null
+          goal: string
+          id: string
+          name: string
+          paused: boolean
+          starts_on: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          archived_at?: string | null
+          audience?: string
+          brand?: string
+          brief?: string
+          created_at?: string
+          ends_on?: string | null
+          goal?: string
+          id?: string
+          name: string
+          paused?: boolean
+          starts_on?: string | null
+          updated_at?: string
+        }
+        Update: {
+          archived_at?: string | null
+          audience?: string
+          brand?: string
+          brief?: string
+          created_at?: string
+          ends_on?: string | null
+          goal?: string
+          id?: string
+          name?: string
+          paused?: boolean
+          starts_on?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       campaign_sms_links: {
         Row: {
           campaign_id: string
@@ -4675,6 +4830,7 @@ export type Database = {
         Row: {
           agent: string
           ask: string
+          case_id: string | null
           created_at: string
           finished_at: string | null
           id: string
@@ -4690,6 +4846,7 @@ export type Database = {
         Insert: {
           agent: string
           ask: string
+          case_id?: string | null
           created_at?: string
           finished_at?: string | null
           id?: string
@@ -4704,6 +4861,7 @@ export type Database = {
         Update: {
           agent?: string
           ask?: string
+          case_id?: string | null
           created_at?: string
           finished_at?: string | null
           id?: string
@@ -4715,6 +4873,237 @@ export type Database = {
           status?: string
           taken?: number[]
         }
+        Relationships: [
+          {
+            foreignKeyName: "founder_agent_runs_agent_fkey"
+            columns: ["agent"]
+            isOneToOne: false
+            referencedRelation: "founder_agents"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "founder_agent_runs_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "founder_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_agents: {
+        Row: {
+          active: boolean
+          department: string
+          key: string
+          name: string
+          owner_only: boolean
+          sort_order: number
+          sources: string[]
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          department: string
+          key: string
+          name: string
+          owner_only?: boolean
+          sort_order?: number
+          sources?: string[]
+        }
+        Update: {
+          active?: boolean
+          department?: string
+          key?: string
+          name?: string
+          owner_only?: boolean
+          sort_order?: number
+          sources?: string[]
+        }
+        Relationships: []
+      }
+      founder_approvals: {
+        Row: {
+          case_id: string
+          changed: boolean
+          decided_at: string
+          decision: string
+          id: string
+          made_item: string | null
+          reason: string | null
+          version: number
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          case_id: string
+          changed?: boolean
+          decided_at?: string
+          decision: string
+          id?: string
+          made_item?: string | null
+          reason?: string | null
+          version: number
+          words: string
+        }
+        Update: {
+          case_id?: string
+          changed?: boolean
+          decided_at?: string
+          decision?: string
+          id?: string
+          made_item?: string | null
+          reason?: string | null
+          version?: number
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_approvals_case_id_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "founder_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_cases: {
+        Row: {
+          agent: string
+          checked_at: string
+          created_at: string
+          evidence: NonNullable<Json>
+          finder: string
+          id: string
+          if_silent: string | null
+          key: string
+          later_until: string | null
+          measure: Json | null
+          on_yes: NonNullable<Json>
+          options: NonNullable<Json>
+          proposal: string
+          rank: number
+          result: string | null
+          state: string
+          summary: string
+          title: string
+          unknowns: string[]
+          updated_at: string
+          version: number
+        }
+        ComputedFields: never
+        Insert: {
+          agent: string
+          checked_at?: string
+          created_at?: string
+          evidence?: NonNullable<Json>
+          finder: string
+          id?: string
+          if_silent?: string | null
+          key: string
+          later_until?: string | null
+          measure?: Json | null
+          on_yes?: NonNullable<Json>
+          options?: NonNullable<Json>
+          proposal?: string
+          rank?: number
+          result?: string | null
+          state?: string
+          summary: string
+          title: string
+          unknowns?: string[]
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          agent?: string
+          checked_at?: string
+          created_at?: string
+          evidence?: NonNullable<Json>
+          finder?: string
+          id?: string
+          if_silent?: string | null
+          key?: string
+          later_until?: string | null
+          measure?: Json | null
+          on_yes?: NonNullable<Json>
+          options?: NonNullable<Json>
+          proposal?: string
+          rank?: number
+          result?: string | null
+          state?: string
+          summary?: string
+          title?: string
+          unknowns?: string[]
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_cases_agent_fkey"
+            columns: ["agent"]
+            isOneToOne: false
+            referencedRelation: "founder_agents"
+            referencedColumns: ["key"]
+          },
+        ]
+      }
+      founder_log: {
+        Row: {
+          about: string
+          about_id: string
+          at: string
+          detail: NonNullable<Json>
+          id: number
+          side: string | null
+          what: string
+        }
+        ComputedFields: never
+        Insert: {
+          about: string
+          about_id: string
+          at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          side?: string | null
+          what: string
+        }
+        Update: {
+          about?: string
+          about_id?: string
+          at?: string
+          detail?: NonNullable<Json>
+          id?: never
+          side?: string | null
+          what?: string
+        }
+        Relationships: []
+      }
+      founder_memory: {
+        Row: {
+          active: boolean
+          came_from: string | null
+          created_at: string
+          id: string
+          rule: string
+          scope: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          came_from?: string | null
+          created_at?: string
+          id?: string
+          rule: string
+          scope?: string
+        }
+        Update: {
+          active?: boolean
+          came_from?: string | null
+          created_at?: string
+          id?: string
+          rule?: string
+          scope?: string
+        }
         Relationships: []
       }
       founder_private_items: {
@@ -4725,6 +5114,7 @@ export type Database = {
           id: string
           item_date: string | null
           kind: string
+          life: string
           minutes: number | null
           note: string | null
           progress: number
@@ -4745,6 +5135,7 @@ export type Database = {
           id?: string
           item_date?: string | null
           kind?: string
+          life?: string
           minutes?: number | null
           note?: string | null
           progress?: number
@@ -4764,6 +5155,7 @@ export type Database = {
           id?: string
           item_date?: string | null
           kind?: string
+          life?: string
           minutes?: number | null
           note?: string | null
           progress?: number
@@ -4781,28 +5173,105 @@ export type Database = {
       founder_settings: {
         Row: {
           brand_start: string | null
+          buffer_minutes: number
+          daily_writing: boolean
+          day_end: string
+          day_start: string
+          decisions_a_day: number
+          instructor_id: string | null
+          jobs_a_day: number
+          max_run_minutes: number
+          max_work_minutes: number
+          metrics: string[]
+          paused: boolean
           payday_offset_days: number | null
           singleton: boolean
+          thought_draft: string | null
           updated_at: string
         }
         ComputedFields: never
         Insert: {
           brand_start?: string | null
+          buffer_minutes?: number
+          daily_writing?: boolean
+          day_end?: string
+          day_start?: string
+          decisions_a_day?: number
+          instructor_id?: string | null
+          jobs_a_day?: number
+          max_run_minutes?: number
+          max_work_minutes?: number
+          metrics?: string[]
+          paused?: boolean
           payday_offset_days?: number | null
           singleton?: boolean
+          thought_draft?: string | null
           updated_at?: string
         }
         Update: {
           brand_start?: string | null
+          buffer_minutes?: number
+          daily_writing?: boolean
+          day_end?: string
+          day_start?: string
+          decisions_a_day?: number
+          instructor_id?: string | null
+          jobs_a_day?: number
+          max_run_minutes?: number
+          max_work_minutes?: number
+          metrics?: string[]
+          paused?: boolean
           payday_offset_days?: number | null
           singleton?: boolean
+          thought_draft?: string | null
           updated_at?: string
         }
         Relationships: []
       }
+      founder_shared_files: {
+        Row: {
+          bytes: number
+          created_at: string
+          id: string
+          item_id: string
+          name: string
+          path: string
+          side: string
+        }
+        ComputedFields: never
+        Insert: {
+          bytes: number
+          created_at?: string
+          id?: string
+          item_id: string
+          name: string
+          path: string
+          side?: string
+        }
+        Update: {
+          bytes?: number
+          created_at?: string
+          id?: string
+          item_id?: string
+          name?: string
+          path?: string
+          side?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_shared_files_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "founder_shared_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       founder_shared_items: {
         Row: {
+          access: string
           assigned: string
+          case_id: string | null
           created_at: string
           created_by: string | null
           done_at: string | null
@@ -4812,8 +5281,11 @@ export type Database = {
           item_date: string | null
           kind: string
           minutes: number | null
+          needs_review: boolean
           note: string | null
           removed_at: string | null
+          revoked_at: string | null
+          stage: string
           start_time: string | null
           template_key: string | null
           title: string
@@ -4822,7 +5294,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          access?: string
           assigned?: string
+          case_id?: string | null
           created_at?: string
           created_by?: string | null
           done_at?: string | null
@@ -4832,8 +5306,11 @@ export type Database = {
           item_date?: string | null
           kind?: string
           minutes?: number | null
+          needs_review?: boolean
           note?: string | null
           removed_at?: string | null
+          revoked_at?: string | null
+          stage?: string
           start_time?: string | null
           template_key?: string | null
           title: string
@@ -4841,7 +5318,9 @@ export type Database = {
           urgent?: boolean
         }
         Update: {
+          access?: string
           assigned?: string
+          case_id?: string | null
           created_at?: string
           created_by?: string | null
           done_at?: string | null
@@ -4851,13 +5330,183 @@ export type Database = {
           item_date?: string | null
           kind?: string
           minutes?: number | null
+          needs_review?: boolean
           note?: string | null
           removed_at?: string | null
+          revoked_at?: string | null
+          stage?: string
           start_time?: string | null
           template_key?: string | null
           title?: string
           updated_at?: string
           urgent?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_shared_items_case_fkey"
+            columns: ["case_id"]
+            isOneToOne: false
+            referencedRelation: "founder_cases"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_shared_messages: {
+        Row: {
+          created_at: string
+          id: string
+          item_id: string
+          seen_at: string | null
+          side: string
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          item_id: string
+          seen_at?: string | null
+          side?: string
+          words: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          item_id?: string
+          seen_at?: string | null
+          side?: string
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_shared_messages_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "founder_shared_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_thought_parts: {
+        Row: {
+          agent: string | null
+          created_at: string
+          day_words: string | null
+          earlier: NonNullable<Json>
+          goes_to: string
+          hold: boolean
+          id: string
+          item_date: string | null
+          pile: string
+          routed_id: string | null
+          routed_table: string | null
+          sort_order: number
+          state: string
+          thought_id: string
+          updated_at: string
+          why: string | null
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          agent?: string | null
+          created_at?: string
+          day_words?: string | null
+          earlier?: NonNullable<Json>
+          goes_to?: string
+          hold?: boolean
+          id?: string
+          item_date?: string | null
+          pile?: string
+          routed_id?: string | null
+          routed_table?: string | null
+          sort_order?: number
+          state?: string
+          thought_id: string
+          updated_at?: string
+          why?: string | null
+          words: string
+        }
+        Update: {
+          agent?: string | null
+          created_at?: string
+          day_words?: string | null
+          earlier?: NonNullable<Json>
+          goes_to?: string
+          hold?: boolean
+          id?: string
+          item_date?: string | null
+          pile?: string
+          routed_id?: string | null
+          routed_table?: string | null
+          sort_order?: number
+          state?: string
+          thought_id?: string
+          updated_at?: string
+          why?: string | null
+          words?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_thought_parts_agent_fkey"
+            columns: ["agent"]
+            isOneToOne: false
+            referencedRelation: "founder_agents"
+            referencedColumns: ["key"]
+          },
+          {
+            foreignKeyName: "founder_thought_parts_thought_id_fkey"
+            columns: ["thought_id"]
+            isOneToOne: false
+            referencedRelation: "founder_thoughts"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_thoughts: {
+        Row: {
+          created_at: string
+          id: string
+          spoken: boolean
+          words: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          spoken?: boolean
+          words: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          spoken?: boolean
+          words?: string
+        }
+        Relationships: []
+      }
+      founder_work_done: {
+        Row: {
+          decided_at: string
+          decision: string
+          key: string
+          kind: string
+          words: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          decided_at?: string
+          decision: string
+          key: string
+          kind: string
+          words?: string | null
+        }
+        Update: {
+          decided_at?: string
+          decision?: string
+          key?: string
+          kind?: string
+          words?: string | null
         }
         Relationships: []
       }
@@ -20139,6 +20788,38 @@ export type Database = {
         Returns: undefined
       }
       _clock_department: { Args: { _uid: string }; Returns: string }
+      _founder_case: {
+        Args: {
+          p_agent: string
+          p_evidence: Json
+          p_finder: string
+          p_key: string
+          p_measure: Json
+          p_on_yes: Json
+          p_options: Json
+          p_proposal: string
+          p_rank: number
+          p_silent: string
+          p_summary: string
+          p_title: string
+          p_unknowns: string[]
+        }
+        Returns: undefined
+      }
+      _founder_days: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          booked: number
+          cafe: number
+          day: string
+          money_cents: number
+          places: number
+          spa: number
+          training: number
+          visits: number
+        }[]
+      }
+      _founder_teacher: { Args: Record<PropertyKey, never>; Returns: string[] }
       _generate_referral_code_impl: {
         Args: { _member_id: string }
         Returns: string
@@ -20819,7 +21500,12 @@ export type Database = {
       }
       calculate_health_score: { Args: { _member_id: string }; Returns: number }
       calculate_member_ltv: { Args: { p_member_id: string }; Returns: number }
+      campaign_can_open: { Args: { p_plan: string }; Returns: boolean }
       campaign_email_results: { Args: { p_campaign_id: string }; Returns: Json }
+      campaign_to_studio: {
+        Args: { p_piece: string; p_version: number }
+        Returns: string
+      }
       can_manage_staff_schedule: {
         Args: { _user_id: string }
         Returns: boolean
@@ -21123,10 +21809,24 @@ export type Database = {
         Args: { p_agent: string; p_ask: string }
         Returns: string
       }
+      founder_answer: {
+        Args: {
+          p_case: string
+          p_decision: string
+          p_reason?: string
+          p_until?: string
+          p_version: number
+          p_words: string
+        }
+        Returns: string
+      }
+      founder_can_open: { Args: { p_item: string }; Returns: boolean }
       founder_claim_owner: {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      founder_figures: { Args: { p_days?: number }; Returns: Json }
+      founder_file_item: { Args: { p_path: string }; Returns: string }
       founder_hand_off: {
         Args: {
           p_date: string
@@ -21137,6 +21837,27 @@ export type Database = {
         }
         Returns: string
       }
+      founder_look: {
+        Args: { p_agent: string; p_source: string }
+        Returns: Json
+      }
+      founder_my_schedule: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          booked: number
+          day: string
+          end_min: number
+          finished: boolean
+          id: string
+          link: string
+          place: string
+          source: string
+          spots: number
+          start_min: number
+          title: string
+          who: string
+        }[]
+      }
       founder_owner_busy: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -21145,6 +21866,16 @@ export type Database = {
           start_time: string
         }[]
       }
+      founder_patterns: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          finder: string
+          last_at: string
+          times: number
+          unchanged: number
+        }[]
+      }
+      founder_run_checks: { Args: Record<PropertyKey, never>; Returns: Json }
       founder_set_assistant: { Args: { p_user: string }; Returns: undefined }
       founder_side: { Args: Record<PropertyKey, never>; Returns: string }
       founder_staff_options: {
@@ -21156,6 +21887,14 @@ export type Database = {
         }[]
       }
       founder_status: { Args: Record<PropertyKey, never>; Returns: Json }
+      founder_teacher_options: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          linked: boolean
+          name: string
+        }[]
+      }
       frontdesk_auto_close_stale_shifts: {
         Args: Record<PropertyKey, never>
         Returns: number
