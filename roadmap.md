@@ -711,4 +711,4 @@
 - [x] Remove timetable prerequisite; initialize today's checklists safely and preserve separate rounds and staff history.
 - [x] Correct untimed states across task pages, Reception, handoff, appointment duties and reports.
 - [x] Verify 29 focused tests and six isolated browser workflows across staff/admin/Reception at desktop and phone sizes; latest app checks pass. No publication, messages, real staff completions or permission changes.
-- [ ] Live staff-account verification waits for a staff-enabled preview account; requester-matched account has no staff roles and cannot enter the staff pages.
+- [x] Verified with the owner's selected real Front Desk account: opening and closing duties appear automatically, all six departments and five rounds are visible, missing initials are refused, and a separate practice duty saves completion/initials/time and survives reload at desktop/phone sizes. Confirmed the saved action belongs to Front Desk; removed only temporary practice records. Actual staff completions and history unchanged; no publication or messages.
