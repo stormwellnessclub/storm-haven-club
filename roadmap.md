@@ -727,4 +727,4 @@
 ## Non-member single class price (December 30)
 - [x] Confirm saved active single pass is already $35; preserve Stripe prices and past purchases.
 - [x] Correct stale fallback displays, staff drop-in charge amounts, manual single items and single-price estimates to $35; member and pack prices unchanged.
-- [ ] Verify focused price tests and the real Front Desk price screen without saving a booking or charging.
+- [x] Six focused tests passed; real Front Desk screen shows $35 non-member and $25 member without saving a booking or charging. Build OK. Existing low-contrast inactive tabs remain unchanged; frontend requires publishing.
