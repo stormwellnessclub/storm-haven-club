@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
 import { requireWaitlistSave } from "@/lib/classWaitlist";
-import { classHasEnded, unmarkedAttendees, type AttendanceMark } from "@/lib/classAttendance";
+import { classHasEnded, unmarkedAttendees, occupiedClassSeats, type AttendanceMark } from "@/lib/classAttendance";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
@@ -231,7 +231,7 @@ export default function ClassRoster() {
       const attendees = await resolveRosterIdentities(sessionId!);
 
       // Auto-heal enrollment counter (exclude no-show rows so the seat is freed)
-      const confirmedCount = attendees.filter(a => !a.isNoShow && !a.isCancelled).length;
+      const confirmedCount = occupiedClassSeats(attendees);
       if (session && confirmedCount !== session.current_enrollment) {
         await supabase
           .from("class_sessions")
@@ -289,7 +289,7 @@ export default function ClassRoster() {
   const updateCapacityMutation = useMutation({
     mutationFn: async (newCapacity: number) => {
       const oldCapacity = session?.max_capacity ?? 0;
-      const currentEnrollment = session?.current_enrollment ?? bookings.length;
+      const currentEnrollment = session?.current_enrollment ?? occupiedClassSeats(bookings);
       const { error } = await supabase
         .from("class_sessions")
         .update({ max_capacity: newCapacity })
@@ -325,7 +325,7 @@ export default function ClassRoster() {
   });
 
   // Active bookings (exclude cancelled and no-show — those seats are free)
-  const activeBookingsCount = bookings.filter((a: any) => !a.isCancelled && !a.isNoShow).length;
+  const activeBookingsCount = occupiedClassSeats(bookings);
 
   // Hold slots mutation — insert N placeholder bookings
   const holdSlotsMutation = useMutation({
@@ -1079,7 +1079,7 @@ export default function ClassRoster() {
           <div className="text-right">
             {editingCapacity ? (
               <div className="flex items-center gap-1">
-                <span className="text-2xl font-bold">{bookings.length}/</span>
+                <span className="text-2xl font-bold">{activeBookingsCount}/</span>
                 <Input
                   type="number"
                   min={1}
@@ -1101,7 +1101,7 @@ export default function ClassRoster() {
               </div>
             ) : (
               <div className="flex items-center gap-1">
-                <p className="text-2xl font-bold">{bookings.length}/{session.max_capacity}</p>
+                <p className="text-2xl font-bold">{activeBookingsCount}/{session.max_capacity}</p>
                 <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => { setCapacityValue(session.max_capacity); setEditingCapacity(true); }}>
                   <Pencil className="h-3 w-3 text-muted-foreground" />
                 </Button>
@@ -1266,7 +1266,7 @@ export default function ClassRoster() {
       <Tabs value={rosterTab} onValueChange={(v) => setRosterTab(v as "roster" | "waitlist")}>
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <TabsList>
-            <TabsTrigger value="roster">Roster ({bookings.length})</TabsTrigger>
+            <TabsTrigger value="roster">Roster ({activeBookingsCount})</TabsTrigger>
             <TabsTrigger value="waitlist">Waitlist ({waitlist.length})</TabsTrigger>
           </TabsList>
           {rosterTab === "roster" && (() => {
@@ -1752,12 +1752,12 @@ export default function ClassRoster() {
               <Input
                 type="number"
                 min={1}
-                max={Math.max(1, session ? session.max_capacity - bookings.length : 1)}
+                max={Math.max(1, session ? session.max_capacity - activeBookingsCount : 1)}
                 value={holdCount}
                 onChange={(e) => setHoldCount(Math.max(1, Number(e.target.value) || 1))}
               />
               <p className="text-xs text-muted-foreground mt-1">
-                {session ? `${session.max_capacity - bookings.length} seat${session.max_capacity - bookings.length === 1 ? "" : "s"} remaining` : ""}
+                {session ? `${session.max_capacity - activeBookingsCount} seat${session.max_capacity - activeBookingsCount === 1 ? "" : "s"} remaining` : ""}
               </p>
             </div>
             <div>

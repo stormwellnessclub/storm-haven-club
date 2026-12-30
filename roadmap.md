@@ -718,3 +718,8 @@
 - [x] Add staff-checked atomic promotion/removal and update the shared Admin/Front Desk class roster; return actual save failures and show the roster after success.
 - [x] Verify 19 focused tests for hold transfer, rollback, duplicate prevention and staff access; real Front Desk practice promotion saves the booked name, removes it from the waitlist, survives reload and appears on phone. Simulated refusal preserves the dialog and sends no confirmation. Removed all practice records; no real charges, messages or client promotions. Frontend needs publishing.
 - Migration 0318 also applied already-pending 0313–0317 (Founder shared steps, assistant account, my work, records, calendar privacy); disclosed to owner. Previously skipped 0204 remains skipped, not reapplied.
+
+
+## Class roster counts (December 30)
+- [x] Keep cancelled names and history visible while using occupied seats for roster/header and remaining-seat controls across the shared Admin, Front Desk and kiosk page.
+- [x] Six focused tests pass; real Front Desk and Admin both show nine occupied seats with the cancelled tenth name retained, including reload and phone checks. No bookings, credits, messages or publication changed.

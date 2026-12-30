@@ -26,3 +26,8 @@ type Markable = { isCancelled?: boolean; isAdminHold?: boolean; isCheckedIn?: bo
 export function unmarkedAttendees<T extends Markable>(attendees: T[]): T[] {
   return attendees.filter((a) => !a.isCancelled && !a.isAdminHold && !a.isCheckedIn && !a.isNoShow);
 }
+
+/** Occupied seats exclude cancellations and no-shows; active admin holds still reserve a seat. */
+export function occupiedClassSeats(attendees: Markable[]): number {
+  return attendees.filter((a) => !a.isCancelled && !a.isNoShow).length;
+}
