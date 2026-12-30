@@ -723,3 +723,8 @@
 ## Class roster counts (December 30)
 - [x] Keep cancelled names and history visible while using occupied seats for roster/header and remaining-seat controls across the shared Admin, Front Desk and kiosk page.
 - [x] Six focused tests pass; real Front Desk and Admin both show nine occupied seats with the cancelled tenth name retained, including reload and phone checks. No bookings, credits, messages or publication changed.
+
+## Non-member single class price (December 30)
+- [x] Confirm saved active single pass is already $35; preserve Stripe prices and past purchases.
+- [x] Correct stale fallback displays, staff drop-in charge amounts, manual single items and single-price estimates to $35; member and pack prices unchanged.
+- [ ] Verify focused price tests and the real Front Desk price screen without saving a booking or charging.

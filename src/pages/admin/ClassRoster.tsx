@@ -1,3 +1,4 @@
+import { singleClassChargeCents } from "@/lib/classPassPricing";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -688,7 +689,7 @@ export default function ClassRoster() {
       if (method === "dropin") {
         const amountCents = isFundraiserSession
           ? fundraiserAmountCents
-          : (dropInRate === "member" ? 2500 : 3000);
+          : singleClassChargeCents(dropInRate);
         const chargeDescription = isFundraiserSession
           ? `Donation: ${className} on ${session?.session_date}${fundraiserBeneficiary ? ` — ${fundraiserBeneficiary}` : ""} (waitlist promotion)`
           : `Drop-in: ${className} on ${session?.session_date} (waitlist promotion)`;
@@ -767,7 +768,7 @@ export default function ClassRoster() {
         source: "waitlist_promote",
       });
 
-      return { method, amountCents: method === "dropin" ? (isFundraiserSession ? fundraiserAmountCents : (dropInRate === "member" ? 2500 : 3000)) : 0 };
+      return { method, amountCents: method === "dropin" ? (isFundraiserSession ? fundraiserAmountCents : singleClassChargeCents(dropInRate)) : 0 };
     },
     onSuccess: (result) => {
       invalidateAll();
@@ -888,7 +889,7 @@ export default function ClassRoster() {
       } else if (paymentMethod === "dropin") {
         const amountCents = isFundraiserSession
           ? fundraiserAmountCents
-          : (dropInRate === "member" ? 2500 : 3000);
+          : singleClassChargeCents(dropInRate);
         const chargeDescription = isFundraiserSession
           ? `Donation: ${className} on ${session?.session_date}${fundraiserBeneficiary ? ` — ${fundraiserBeneficiary}` : ""}`
           : `Drop-in: ${className} on ${session?.session_date}`;

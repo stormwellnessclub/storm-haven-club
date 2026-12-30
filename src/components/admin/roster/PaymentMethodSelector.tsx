@@ -1,3 +1,4 @@
+import { NON_MEMBER_SINGLE_CLASS_DOLLARS } from "@/lib/classPassPricing";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -242,7 +243,7 @@ export function PaymentMethodSelector({
                     dropInRate === "nonmember" ? "border-primary bg-primary/10 font-medium" : "hover:bg-muted"
                   }`}
                 >
-                  Non-Member — $30
+                  {`Non-Member — $${NON_MEMBER_SINGLE_CLASS_DOLLARS}`}
                 </button>
               </div>
             )}

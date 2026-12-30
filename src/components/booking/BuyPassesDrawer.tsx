@@ -1,3 +1,4 @@
+import { NON_MEMBER_SINGLE_CLASS_CENTS } from "@/lib/classPassPricing";
 import { useState, useEffect, useRef } from "react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ interface BuyPassesDrawerProps {
 
 /** Fallback tiers used only if the pricing table can't be read. */
 const FALLBACK_TIERS = [
-  { pass_type: "single", label: "Single Class", classes_included: 1, member: 2500, non_member: 3000 },
+  { pass_type: "single", label: "Single Class", classes_included: 1, member: 2500, non_member: NON_MEMBER_SINGLE_CLASS_CENTS },
   { pass_type: "10_pack", label: "10 Class Pack", classes_included: 10, member: 17000, non_member: 28500 },
 ];
 

@@ -1,3 +1,4 @@
+import { NON_MEMBER_SINGLE_CLASS_DOLLARS } from "@/lib/classPassPricing";
 import { useState, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -21,11 +22,11 @@ import {
 // Class pricing constants (from stripeProducts.ts)
 const CLASS_PRICING = {
   pilatesCycling: {
-    single: { member: 25, nonMember: 40 },
+    single: { member: 25, nonMember: NON_MEMBER_SINGLE_CLASS_DOLLARS },
     tenPack: { member: 17, nonMember: 30 }, // Per-class cost
   },
   otherClasses: {
-    single: { member: 15, nonMember: 30 },
+    single: { member: 15, nonMember: NON_MEMBER_SINGLE_CLASS_DOLLARS },
     tenPack: { member: 15, nonMember: 20 }, // Per-class cost
   },
 };

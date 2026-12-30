@@ -1,3 +1,4 @@
+import { NON_MEMBER_SINGLE_CLASS_DOLLARS } from "@/lib/classPassPricing";
 import { useState } from "react";
 import { usePaymentFailure } from "@/hooks/usePaymentFailure";
 import { PaymentFailureNotice } from "./PaymentFailureNotice";
@@ -98,8 +99,8 @@ function buildChargeItems(
     { id: "cryo", label: "ZeroBody Cryo ($45)", amount: 45, description: "ZeroBody Cryo Session", chargeType: "guest_pass", group: "Guest Services" },
     { id: "single_member_pilates", label: "Single Pass - Pilates/Cycling (Member $25)", amount: 25, description: "Single class pass - Pilates/Cycling", chargeType: "class_pass", group: "Class Passes" },
     { id: "single_member_other", label: "Single Pass - Other (Member $15)", amount: 15, description: "Single class pass", chargeType: "class_pass", group: "Class Passes" },
-    { id: "single_nonmember_pilates", label: "Single Pass - Pilates/Cycling (Non-Member $40)", amount: 40, description: "Single class pass (non-member) - Pilates/Cycling", chargeType: "class_pass", group: "Class Passes" },
-    { id: "single_nonmember_other", label: "Single Pass - Other (Non-Member $30)", amount: 30, description: "Single class pass (non-member)", chargeType: "class_pass", group: "Class Passes" },
+    { id: "single_nonmember_pilates", label: "Single Pass - Pilates/Cycling (Non-Member $35)", amount: NON_MEMBER_SINGLE_CLASS_DOLLARS, description: "Single class pass (non-member) - Pilates/Cycling", chargeType: "class_pass", group: "Class Passes" },
+    { id: "single_nonmember_other", label: "Single Pass - Other (Non-Member $35)", amount: NON_MEMBER_SINGLE_CLASS_DOLLARS, description: "Single class pass (non-member)", chargeType: "class_pass", group: "Class Passes" },
     { id: "10pack_member_pilates", label: "10-Pack - Pilates/Cycling (Member $170)", amount: 170, description: "10-pack class pass - Pilates/Cycling", chargeType: "class_pass", group: "Class Passes" },
     { id: "10pack_member_other", label: "10-Pack - Other (Member $150)", amount: 150, description: "10-pack class pass", chargeType: "class_pass", group: "Class Passes" },
     { id: "10pack_nonmember_pilates", label: "10-Pack - Pilates/Cycling (Non-Member $300)", amount: 300, description: "10-pack class pass (non-member) - Pilates/Cycling", chargeType: "class_pass", group: "Class Passes" },

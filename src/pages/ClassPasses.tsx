@@ -1,3 +1,4 @@
+import { NON_MEMBER_SINGLE_CLASS_DOLLARS } from "@/lib/classPassPricing";
 import { StormCreditNotice } from "@/components/account-credit/StormCreditCard";
 import { Fragment } from "react";
 import { useClassPassCheckoutReturn } from "@/hooks/useClassPassCheckoutReturn";
@@ -38,7 +39,7 @@ interface PricingTier {
 
 // Default fallback used only if the pricing table hasn't loaded yet.
 const FALLBACK_CLASS_PASS_PRICING: PricingTier[] = [
-  { type: "Single Class", passType: 'single', memberPrice: 25, nonMemberPrice: 30 },
+  { type: "Single Class", passType: 'single', memberPrice: 25, nonMemberPrice: NON_MEMBER_SINGLE_CLASS_DOLLARS },
   { type: "10 Class Pack", passType: 'tenPack', memberPrice: 170, nonMemberPrice: 285 },
 ];
 

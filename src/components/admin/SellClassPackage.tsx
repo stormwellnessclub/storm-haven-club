@@ -1,3 +1,4 @@
+import { NON_MEMBER_SINGLE_CLASS_DOLLARS } from "@/lib/classPassPricing";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -49,9 +50,9 @@ export function SellClassPackage({
   // Pricing info
   const getPriceEstimate = () => {
     const prices: Record<string, Record<string, Record<string, number>>> = {
-      reformer: { single: { member: 25, nonMember: 30 }, tenPack: { member: 170, nonMember: 285 } },
-      cycling: { single: { member: 25, nonMember: 30 }, tenPack: { member: 170, nonMember: 285 } },
-      aerobics: { single: { member: 20, nonMember: 30 }, tenPack: { member: 150, nonMember: 180 } },
+      reformer: { single: { member: 25, nonMember: NON_MEMBER_SINGLE_CLASS_DOLLARS }, tenPack: { member: 170, nonMember: 285 } },
+      cycling: { single: { member: 25, nonMember: NON_MEMBER_SINGLE_CLASS_DOLLARS }, tenPack: { member: 170, nonMember: 285 } },
+      aerobics: { single: { member: 20, nonMember: NON_MEMBER_SINGLE_CLASS_DOLLARS }, tenPack: { member: 150, nonMember: 180 } },
     };
     const memberStatus = actualIsMember ? 'member' : 'nonMember';
     return prices[category]?.[passType]?.[memberStatus] || 0;
