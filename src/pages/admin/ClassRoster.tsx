@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { format } from "date-fns";
+import { requireWaitlistSave } from "@/lib/classWaitlist";
 import { classHasEnded, unmarkedAttendees, type AttendanceMark } from "@/lib/classAttendance";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -683,81 +684,8 @@ export default function ClassRoster() {
     }) => {
       const { waitlistId, userId, memberId, method, passId, creditId, dropInRate } = args;
 
-      // Refund any waitlist hold first so the regular decrement below doesn't double-charge.
-      try {
-        await supabase.rpc("refund_waitlist_hold", { p_waitlist_id: waitlistId });
-      } catch (e) {
-        console.error("refund_waitlist_hold failed (continuing):", e);
-      }
-
-      // Block double-bookings
-      const { data: existing } = await supabase
-        .from("class_bookings")
-        .select("id")
-        .eq("session_id", sessionId!)
-        .eq("user_id", userId)
-        .eq("status", "confirmed")
-        .maybeSingle();
-      if (existing) throw new Error("This person is already booked");
-
-      if (method === "pass") {
-        if (!passId) throw new Error("Select a class pass");
-        const { data: pass, error: passErr } = await supabase
-          .from("class_passes")
-          .select("classes_remaining")
-          .eq("id", passId)
-          .single();
-        if (passErr || !pass || pass.classes_remaining <= 0) throw new Error("Pass has no remaining classes");
-
-        await supabase
-          .from("class_passes")
-          .update({
-            classes_remaining: pass.classes_remaining - 1,
-            status: pass.classes_remaining - 1 <= 0 ? ("exhausted" as any) : ("active" as any),
-          })
-          .eq("id", passId);
-
-        await supabase.from("class_bookings").insert({
-          session_id: sessionId!, user_id: userId, member_id: memberId,
-          status: "confirmed", payment_method: "pass", pass_id: passId,
-          booked_at: new Date().toISOString(),
-        });
-      } else if (method === "credits") {
-        let targetCreditId = creditId;
-        if (!targetCreditId && memberId) {
-          const { data: creds } = await supabase
-            .from("member_credits")
-            .select("id, credits_remaining")
-            .eq("member_id", memberId)
-            .eq("credit_type", "class")
-            .gt("credits_remaining", 0)
-            .gt("expires_at", new Date().toISOString())
-            .order("expires_at", { ascending: true })
-            .limit(1);
-          if (!creds?.length) throw new Error("No class credits available");
-          targetCreditId = creds[0].id;
-        }
-        if (!targetCreditId) throw new Error("No credits available");
-
-        const { data: credit, error: credErr } = await supabase
-          .from("member_credits")
-          .select("credits_remaining")
-          .eq("id", targetCreditId)
-          .single();
-        if (credErr || !credit || credit.credits_remaining <= 0) throw new Error("No credits remaining");
-
-        await supabase
-          .from("member_credits")
-          .update({ credits_remaining: credit.credits_remaining - 1 })
-          .eq("id", targetCreditId);
-
-        await supabase.from("class_bookings").insert({
-          session_id: sessionId!, user_id: userId, member_id: memberId,
-          status: "confirmed", payment_method: "credits",
-          member_credit_id: targetCreditId, credits_used: 1,
-          booked_at: new Date().toISOString(),
-        });
-      } else if (method === "dropin") {
+      let paymentIntentId: string | null = null;
+      if (method === "dropin") {
         const amountCents = isFundraiserSession
           ? fundraiserAmountCents
           : (dropInRate === "member" ? 2500 : 3000);
@@ -781,6 +709,7 @@ export default function ClassRoster() {
               amount: amountCents,
               description: chargeDescription,
               grossUpFee: true,
+              idempotencyKey: `class-waitlist-${waitlistId}`,
               metadata: {
                 source: "waitlist_promotion",
                 session_id: sessionId,
@@ -802,39 +731,19 @@ export default function ClassRoster() {
           throw new Error(`Card declined — $${(amountCents / 100).toFixed(2)} NOT collected: ${reason}.${hint}`);
         }
 
-        await supabase.from("class_bookings").insert({
-          session_id: sessionId!, user_id: userId, member_id: memberId,
-          status: "confirmed",
-          payment_method: isFundraiserSession ? "fundraiser" : "walk_in",
-          amount_paid: amountCents,
-          booked_at: new Date().toISOString(),
-        });
-      } else if (method === "comp") {
-        await supabase.from("class_bookings").insert({
-          session_id: sessionId!, user_id: userId, member_id: memberId,
-          status: "confirmed", payment_method: "comp",
-          booked_at: new Date().toISOString(),
-        });
-      } else {
-        throw new Error("Unsupported payment method for promotion");
+        paymentIntentId = chargeData.paymentIntentId;
       }
 
-      // Mark waitlist entry claimed only after the booking succeeds.
-      await supabase
-        .from("class_waitlist")
-        .update({ status: "claimed" as any, claimed_at: new Date().toISOString() })
-        .eq("id", waitlistId);
-
-      // Look up the booking we just created so we can send a confirmation.
-      const { data: bookingRow } = await supabase
-        .from("class_bookings")
-        .select("id")
-        .eq("session_id", sessionId!)
-        .eq("user_id", userId)
-        .eq("status", "confirmed")
-        .order("booked_at", { ascending: false })
-        .limit(1)
-        .maybeSingle();
+      // The server locks the class and saves payment, booking and waitlist together.
+      // Never notify or report success unless a confirmed booking ID was returned.
+      const saved = requireWaitlistSave(await supabase.rpc("staff_promote_class_waitlist", {
+        p_waitlist_id: waitlistId,
+        p_method: method,
+        p_pass_id: passId,
+        p_credit_id: creditId,
+        p_payment_intent_id: paymentIntentId,
+      }));
+      if (saved.already_existed) return { method, amountCents: 0 };
 
       // Best-effort confirmation email + SMS — never blocks the promotion.
       const dateLabel = session?.session_date
@@ -854,7 +763,7 @@ export default function ClassRoster() {
         className: className || "your class",
         dateLabel,
         timeLabel,
-        bookingId: bookingRow?.id || waitlistId,
+        bookingId: saved.booking_id,
         source: "waitlist_promote",
       });
 
@@ -864,6 +773,7 @@ export default function ClassRoster() {
       invalidateAll();
       queryClient.invalidateQueries({ queryKey: ["roster-passes"] });
       queryClient.invalidateQueries({ queryKey: ["roster-credits"] });
+      setRosterTab("roster");
       setPromoteEntry(null);
       setPromoteMethod(null);
       setPromotePassId(null);
@@ -874,24 +784,24 @@ export default function ClassRoster() {
         toast.success("Promoted from waitlist");
       }
     },
-    onError: (err: Error) => toast.error(err.message || "Failed to promote"),
+    onError: (err: Error) => {
+      invalidateAll();
+      toast.error(err.message || "Failed to promote");
+    },
   });
 
   // Remove from waitlist (refund the held credit/pass)
   const removeWaitlistMutation = useMutation({
     mutationFn: async (waitlistId: string) => {
-      try {
-        await supabase.rpc("refund_waitlist_hold", { p_waitlist_id: waitlistId });
-      } catch (e) {
-        console.error("refund_waitlist_hold failed (continuing):", e);
-      }
-      await supabase
-        .from("class_waitlist")
-        .update({ status: "expired" as any })
-        .eq("id", waitlistId);
+      const { data, error } = await supabase.rpc("staff_remove_class_waitlist", { p_waitlist_id: waitlistId });
+      if (error) throw new Error(error.message);
+      if (!(data as any)?.success) throw new Error((data as any)?.error || "Could not remove this waitlist entry");
     },
     onSuccess: () => { invalidateAll(); toast.success("Removed from waitlist — credit/pass refunded"); },
-    onError: () => toast.error("Failed to remove from waitlist"),
+    onError: (err: Error) => {
+      invalidateAll();
+      toast.error(err.message || "Failed to remove from waitlist");
+    },
   });
 
   // Add to class mutation

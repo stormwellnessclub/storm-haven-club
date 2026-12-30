@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Papa from "papaparse";
 import { supabase } from "@/integrations/supabase/client";
+import type { Json } from "@/integrations/supabase/types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -203,8 +204,8 @@ export function ContactsTab() {
           .filter((r) => r.email);
         setParsedRows(rows);
         const { data, error } = await supabase.rpc("preview_marketing_contacts", {
-          rows: rows as unknown as Parameters<typeof supabase.rpc>[1] extends infer P ? P : never,
-        } as never);
+          rows: rows as unknown as Json,
+        });
         if (error) {
           toast.error(`Preview failed: ${error.message}`);
           return;

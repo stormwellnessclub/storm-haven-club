@@ -4810,18 +4810,33 @@ export type Database = {
       founder_access: {
         Row: {
           created_at: string
+          email: string | null
+          joined_at: string | null
+          last_seen_at: string | null
+          name: string | null
           side: string
+          status: string
           user_id: string
         }
         ComputedFields: never
         Insert: {
           created_at?: string
+          email?: string | null
+          joined_at?: string | null
+          last_seen_at?: string | null
+          name?: string | null
           side: string
+          status?: string
           user_id: string
         }
         Update: {
           created_at?: string
+          email?: string | null
+          joined_at?: string | null
+          last_seen_at?: string | null
+          name?: string | null
           side?: string
+          status?: string
           user_id?: string
         }
         Relationships: []
@@ -4966,6 +4981,44 @@ export type Database = {
           },
         ]
       }
+      founder_calendar_rules: {
+        Row: {
+          hidden: boolean
+          level: string
+          life: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          hidden?: boolean
+          level?: string
+          life: string
+          updated_at?: string
+        }
+        Update: {
+          hidden?: boolean
+          level?: string
+          life?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      founder_calendar_tick: {
+        Row: {
+          at: string
+          singleton: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          singleton?: boolean
+        }
+        Update: {
+          at?: string
+          singleton?: boolean
+        }
+        Relationships: []
+      }
       founder_cases: {
         Row: {
           agent: string
@@ -5047,6 +5100,49 @@ export type Database = {
           },
         ]
       }
+      founder_invites: {
+        Row: {
+          accepted_at: string | null
+          accepted_by: string | null
+          created_at: string
+          delivery: string
+          email: string
+          expires_at: string
+          id: string
+          name: string
+          opened_at: string | null
+          revoked_at: string | null
+          token_hash: string
+        }
+        ComputedFields: never
+        Insert: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          delivery?: string
+          email: string
+          expires_at?: string
+          id?: string
+          name: string
+          opened_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+        }
+        Update: {
+          accepted_at?: string | null
+          accepted_by?: string | null
+          created_at?: string
+          delivery?: string
+          email?: string
+          expires_at?: string
+          id?: string
+          name?: string
+          opened_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+        }
+        Relationships: []
+      }
       founder_log: {
         Row: {
           about: string
@@ -5106,6 +5202,53 @@ export type Database = {
         }
         Relationships: []
       }
+      founder_open_times: {
+        Row: {
+          created_at: string
+          day: string
+          end_time: string
+          id: string
+          note: string | null
+          start_time: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          day: string
+          end_time: string
+          id?: string
+          note?: string | null
+          start_time: string
+        }
+        Update: {
+          created_at?: string
+          day?: string
+          end_time?: string
+          id?: string
+          note?: string | null
+          start_time?: string
+        }
+        Relationships: []
+      }
+      founder_permissions: {
+        Row: {
+          level: string
+          module: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          level: string
+          module: string
+          updated_at?: string
+        }
+        Update: {
+          level?: string
+          module?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       founder_private_items: {
         Row: {
           created_at: string
@@ -5119,12 +5262,16 @@ export type Database = {
           note: string | null
           progress: number
           removed_at: string | null
+          series_id: string | null
+          share_show: string[]
+          share_words: string | null
           sort_order: number
           stage: string
           start_time: string | null
           title: string
           topic: string | null
           updated_at: string
+          visibility: string | null
           weekday: number | null
         }
         ComputedFields: never
@@ -5140,12 +5287,16 @@ export type Database = {
           note?: string | null
           progress?: number
           removed_at?: string | null
+          series_id?: string | null
+          share_show?: string[]
+          share_words?: string | null
           sort_order?: number
           stage?: string
           start_time?: string | null
           title: string
           topic?: string | null
           updated_at?: string
+          visibility?: string | null
           weekday?: number | null
         }
         Update: {
@@ -5160,13 +5311,120 @@ export type Database = {
           note?: string | null
           progress?: number
           removed_at?: string | null
+          series_id?: string | null
+          share_show?: string[]
+          share_words?: string | null
           sort_order?: number
           stage?: string
           start_time?: string | null
           title?: string
           topic?: string | null
           updated_at?: string
+          visibility?: string | null
           weekday?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_private_items_series_id_fkey"
+            columns: ["series_id"]
+            isOneToOne: false
+            referencedRelation: "founder_series"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_proposals: {
+        Row: {
+          answer: string | null
+          created_at: string
+          day: string
+          decided_at: string | null
+          id: string
+          item_id: string | null
+          minutes: number
+          note: string | null
+          start_time: string
+          status: string
+          title: string
+        }
+        ComputedFields: never
+        Insert: {
+          answer?: string | null
+          created_at?: string
+          day: string
+          decided_at?: string | null
+          id?: string
+          item_id?: string | null
+          minutes: number
+          note?: string | null
+          start_time: string
+          status?: string
+          title: string
+        }
+        Update: {
+          answer?: string | null
+          created_at?: string
+          day?: string
+          decided_at?: string | null
+          id?: string
+          item_id?: string | null
+          minutes?: number
+          note?: string | null
+          start_time?: string
+          status?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "founder_proposals_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "founder_private_items"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      founder_schedule_tries: {
+        Row: {
+          at: string
+          day: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          at?: string
+          day: string
+          id?: never
+        }
+        Update: {
+          at?: string
+          day?: string
+          id?: never
+        }
+        Relationships: []
+      }
+      founder_series: {
+        Row: {
+          created_at: string
+          id: string
+          share_show: string[]
+          share_words: string | null
+          visibility: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          share_show?: string[]
+          share_words?: string | null
+          visibility?: string | null
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          share_show?: string[]
+          share_words?: string | null
+          visibility?: string | null
         }
         Relationships: []
       }
@@ -5277,20 +5535,32 @@ export type Database = {
           done_at: string | null
           done_by: string | null
           event_key: string | null
+          follow_up_at: string | null
           id: string
           item_date: string | null
           kind: string
           minutes: number | null
           needs_review: boolean
           note: string | null
+          offer: string | null
+          offer_at: string | null
+          offer_reply: string | null
+          offer_words: string | null
           removed_at: string | null
+          repeat: string | null
+          repeat_by: string | null
+          repeat_day: number | null
+          repeat_from: string | null
+          repeat_of: string | null
           revoked_at: string | null
           stage: string
           start_time: string | null
+          steps: Json | null
           template_key: string | null
           title: string
           updated_at: string
           urgent: boolean
+          waiting_on: string | null
         }
         ComputedFields: never
         Insert: {
@@ -5302,20 +5572,32 @@ export type Database = {
           done_at?: string | null
           done_by?: string | null
           event_key?: string | null
+          follow_up_at?: string | null
           id?: string
           item_date?: string | null
           kind?: string
           minutes?: number | null
           needs_review?: boolean
           note?: string | null
+          offer?: string | null
+          offer_at?: string | null
+          offer_reply?: string | null
+          offer_words?: string | null
           removed_at?: string | null
+          repeat?: string | null
+          repeat_by?: string | null
+          repeat_day?: number | null
+          repeat_from?: string | null
+          repeat_of?: string | null
           revoked_at?: string | null
           stage?: string
           start_time?: string | null
+          steps?: Json | null
           template_key?: string | null
           title: string
           updated_at?: string
           urgent?: boolean
+          waiting_on?: string | null
         }
         Update: {
           access?: string
@@ -5326,20 +5608,32 @@ export type Database = {
           done_at?: string | null
           done_by?: string | null
           event_key?: string | null
+          follow_up_at?: string | null
           id?: string
           item_date?: string | null
           kind?: string
           minutes?: number | null
           needs_review?: boolean
           note?: string | null
+          offer?: string | null
+          offer_at?: string | null
+          offer_reply?: string | null
+          offer_words?: string | null
           removed_at?: string | null
+          repeat?: string | null
+          repeat_by?: string | null
+          repeat_day?: number | null
+          repeat_from?: string | null
+          repeat_of?: string | null
           revoked_at?: string | null
           stage?: string
           start_time?: string | null
+          steps?: Json | null
           template_key?: string | null
           title?: string
           updated_at?: string
           urgent?: boolean
+          waiting_on?: string | null
         }
         Relationships: [
           {
@@ -5347,6 +5641,13 @@ export type Database = {
             columns: ["case_id"]
             isOneToOne: false
             referencedRelation: "founder_cases"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "founder_shared_items_repeat_of_fkey"
+            columns: ["repeat_of"]
+            isOneToOne: true
+            referencedRelation: "founder_shared_items"
             referencedColumns: ["id"]
           },
         ]
@@ -20794,6 +21095,10 @@ export type Database = {
         Returns: undefined
       }
       _clock_department: { Args: { _uid: string }; Returns: string }
+      _founder_assistant_works: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       _founder_case: {
         Args: {
           p_agent: string
@@ -20825,7 +21130,74 @@ export type Database = {
           visits: number
         }[]
       }
+      _founder_item_level: {
+        Args: { p_life: string; p_series: string; p_visibility: string }
+        Returns: string
+      }
+      _founder_look_impl: {
+        Args: { p_agent: string; p_source: string }
+        Returns: Json
+      }
+      _founder_owner_only: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      _founder_person: {
+        Args: { p_member: string; p_other: string; p_user: string }
+        Returns: string
+      }
+      _founder_rows: {
+        Args: { p_from: string; p_to: string; p_what: string }
+        Returns: {
+          cents: number
+          day: string
+          detail: string
+          id: string
+          link: string
+          n: number
+          places: number
+          start: number
+          state: string
+          title: string
+          who: string
+        }[]
+      }
+      _founder_taken: {
+        Args: {
+          p_day: string
+          p_end: number
+          p_except: string
+          p_start: number
+        }
+        Returns: boolean
+      }
       _founder_teacher: { Args: Record<PropertyKey, never>; Returns: string[] }
+      _founder_team_log: { Args: { p_what: string }; Returns: undefined }
+      _founder_time: {
+        Args: { p_from: string; p_to: string }
+        Returns: {
+          blocks: boolean
+          day: string
+          end_min: number
+          item: string
+          level: string
+          life: string
+          note: string
+          show: string[]
+          start_min: number
+          title: string
+          words: string
+        }[]
+      }
+      _founder_try: {
+        Args: {
+          p_day: string
+          p_except: string
+          p_minutes: number
+          p_start: string
+        }
+        Returns: string
+      }
       _generate_referral_code_impl: {
         Args: { _member_id: string }
         Returns: string
@@ -21826,10 +22198,33 @@ export type Database = {
         }
         Returns: string
       }
+      founder_calendar: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      founder_calendar_change: {
+        Args: {
+          p_day: string
+          p_item: string
+          p_minutes: number
+          p_note: string
+          p_start: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      founder_can: {
+        Args: { p_level: string; p_module: string }
+        Returns: boolean
+      }
       founder_can_open: { Args: { p_item: string }; Returns: boolean }
       founder_claim_owner: {
         Args: Record<PropertyKey, never>
         Returns: undefined
+      }
+      founder_club_days: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
       }
       founder_figures: { Args: { p_days?: number }; Returns: Json }
       founder_file_item: { Args: { p_path: string }; Returns: string }
@@ -21843,9 +22238,27 @@ export type Database = {
         }
         Returns: string
       }
+      founder_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      founder_invite_accept: {
+        Args: { p_hash: string; p_user: string }
+        Returns: undefined
+      }
+      founder_invite_create: {
+        Args: { p_email: string; p_hash: string; p_name: string }
+        Returns: string
+      }
+      founder_invite_open: { Args: { p_hash: string }; Returns: Json }
+      founder_invite_revoke: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       founder_look: {
         Args: { p_agent: string; p_source: string }
         Returns: Json
+      }
+      founder_module: {
+        Args: { p_assigned: string; p_kind: string }
+        Returns: string
       }
       founder_my_schedule: {
         Args: { p_from: string; p_to: string }
@@ -21864,6 +22277,19 @@ export type Database = {
           who: string
         }[]
       }
+      founder_next_day: {
+        Args: {
+          p_after: string
+          p_day: number
+          p_from: string
+          p_repeat: string
+        }
+        Returns: string
+      }
+      founder_note_problem: {
+        Args: { p_what: string; p_where: string }
+        Returns: undefined
+      }
       founder_owner_busy: {
         Args: { p_from: string; p_to: string }
         Returns: {
@@ -21881,8 +22307,44 @@ export type Database = {
           unchanged: number
         }[]
       }
+      founder_proposal_answer: {
+        Args: {
+          p_anyway?: boolean
+          p_id: string
+          p_life?: string
+          p_visibility?: string
+          p_words?: string
+          p_yes: boolean
+        }
+        Returns: Json
+      }
+      founder_proposal_withdraw: { Args: { p_id: string }; Returns: undefined }
+      founder_propose: {
+        Args: {
+          p_day: string
+          p_item?: string
+          p_minutes: number
+          p_note: string
+          p_start: string
+          p_title: string
+        }
+        Returns: Json
+      }
+      founder_records: {
+        Args: { p_from?: string; p_to?: string; p_what: string }
+        Returns: Json
+      }
       founder_run_checks: { Args: Record<PropertyKey, never>; Returns: Json }
+      founder_seen: { Args: Record<PropertyKey, never>; Returns: undefined }
       founder_set_assistant: { Args: { p_user: string }; Returns: undefined }
+      founder_set_assistant_status: {
+        Args: { p_status: string }
+        Returns: undefined
+      }
+      founder_set_permission: {
+        Args: { p_level: string; p_module: string }
+        Returns: undefined
+      }
       founder_side: { Args: Record<PropertyKey, never>; Returns: string }
       founder_staff_options: {
         Args: Record<PropertyKey, never>
@@ -21901,6 +22363,8 @@ export type Database = {
           name: string
         }[]
       }
+      founder_team: { Args: Record<PropertyKey, never>; Returns: Json }
+      founder_viewing: { Args: Record<PropertyKey, never>; Returns: boolean }
       frontdesk_auto_close_stale_shifts: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -25030,9 +25494,23 @@ export type Database = {
         Args: { p_appointment_id: string; p_user_id: string }
         Returns: undefined
       }
+      staff_promote_class_waitlist: {
+        Args: {
+          p_credit_id?: string
+          p_method: string
+          p_pass_id?: string
+          p_payment_intent_id?: string
+          p_waitlist_id: string
+        }
+        Returns: Json
+      }
       staff_record_spa_sms_consent: {
         Args: { _phone: string }
         Returns: boolean
+      }
+      staff_remove_class_waitlist: {
+        Args: { p_waitlist_id: string }
+        Returns: Json
       }
       staff_set_cafe_ready_time: {
         Args: {

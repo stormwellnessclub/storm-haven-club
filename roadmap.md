@@ -712,3 +712,9 @@
 - [x] Correct untimed states across task pages, Reception, handoff, appointment duties and reports.
 - [x] Verify 29 focused tests and six isolated browser workflows across staff/admin/Reception at desktop and phone sizes; latest app checks pass. No publication, messages, real staff completions or permission changes.
 - [x] Verified with the owner's selected real Front Desk account: opening and closing duties appear automatically, all six departments and five rounds are visible, missing initials are refused, and a separate practice duty saves completion/initials/time and survives reload at desktop/phone sizes. Confirmed the saved action belongs to Front Desk; removed only temporary practice records. Actual staff completions and history unchanged; no publication or messages.
+
+## Class waitlist promotion (December 29)
+- [x] Confirm Front Desk table saves are refused while the old screen reports success; Katherine Davenport remains waiting for December 31 with no booking and a refunded hold.
+- [x] Add staff-checked atomic promotion/removal and update the shared Admin/Front Desk class roster; return actual save failures and show the roster after success.
+- [x] Verify 19 focused tests for hold transfer, rollback, duplicate prevention and staff access; real Front Desk practice promotion saves the booked name, removes it from the waitlist, survives reload and appears on phone. Simulated refusal preserves the dialog and sends no confirmation. Removed all practice records; no real charges, messages or client promotions. Frontend needs publishing.
+- Migration 0318 also applied already-pending 0313–0317 (Founder shared steps, assistant account, my work, records, calendar privacy); disclosed to owner. Previously skipped 0204 remains skipped, not reapplied.
