@@ -13188,6 +13188,22 @@ export type Database = {
         }
         Relationships: []
       }
+      pt_move_preferences: {
+        Row: {
+          remember_availability_override: boolean
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          remember_availability_override?: boolean
+          user_id: string
+        }
+        Update: {
+          remember_availability_override?: boolean
+          user_id?: string
+        }
+        Relationships: []
+      }
       pt_notes: {
         Row: {
           body: string
@@ -24200,6 +24216,21 @@ export type Database = {
         Args: { p_idempotency_key: string; p_subscription_id?: string }
         Returns: Json
       }
+      pt_move_appointment: {
+        Args: {
+          p_appointment_id: string
+          p_clear_instructor?: boolean
+          p_duration_minutes?: number
+          p_force?: boolean
+          p_instructor_id?: string
+          p_location_id?: string
+          p_override_reason?: string
+          p_reason?: string
+          p_starts_at?: string
+        }
+        Returns: Json
+      }
+      pt_move_preference: { Args: { p_remember?: boolean }; Returns: Json }
       pt_my_client_booking: { Args: Record<PropertyKey, never>; Returns: Json }
       pt_my_financial_history: {
         Args: Record<PropertyKey, never>

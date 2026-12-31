@@ -358,7 +358,7 @@ export function usePTAppointmentActions() {
       clearInstructor?: boolean;
       overrideReason?: string | null;
     }) => {
-      const { data, error } = await (supabase as any).rpc("pt_reschedule_appointment", {
+      const { data, error } = await (supabase as any).rpc("pt_move_appointment", {
         p_appointment_id: input.id,
         p_starts_at: input.startsAt ?? null,
         p_duration_minutes: input.durationMinutes ?? null,

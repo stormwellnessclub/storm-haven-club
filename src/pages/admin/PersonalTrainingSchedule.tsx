@@ -187,6 +187,7 @@ export default function PersonalTrainingSchedule() {
           </div>
           <div className="flex gap-2 flex-wrap">
             <Button variant="outline" asChild><Link to="/admin/personal-training/trainers">Edit trainer hours</Link></Button>
+            <Button variant="outline" asChild><Link to="/admin/pt/schedule">Drag-to-move calendar</Link></Button>
             <Button variant="outline" asChild><Link to="/admin/personal-training/passes">Customers & Packs</Link></Button>
             <Button onClick={() => { setBookPreset({}); setBookOpen(true); }}>
               <Plus className="h-4 w-4 mr-2" /> Book Session

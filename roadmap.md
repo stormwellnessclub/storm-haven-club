@@ -758,4 +758,6 @@
 
 ## Other pending appointment requests (December 31)
 - [ ] Linda Hakim’s January 2, 10 AM wrap: 90-minute/$290 upgrade; awaiting separate plan approval.
-- [ ] Drag-to-move PT appointments and remembered overrides: awaiting blocked-appointment details and override scope.
+- [x] Add drag-to-move PT calendar appointments and owner-only saved availability override choice; retain real booking-clash checks. Applied 0322/0323; existing reschedule checks still decide every move.
+- [x] Eight isolated calendar-time/owner-permission tests passed. Actual calendar drag, saved choice/reload, hard clash rejection and phone details passed with simulated staff/data and all writes/sends intercepted; no real appointments moved. Screen needs publishing. Specific earlier refusal remains unconfirmed without appointment details; preview account has no staff roles.
+- Unrelated historical migration 0204 remains skipped as reported by the migration tool; not reapplied or changed.

@@ -2255,6 +2255,20 @@
       "when": 1798740927733,
       "tag": "0321_class_waitlist_card_safe_retries",
       "breakpoints": true
+    },
+    {
+      "idx": 322,
+      "version": "7",
+      "when": 1798742537030,
+      "tag": "0322_pt_owner_remembered_moves",
+      "breakpoints": true
+    },
+    {
+      "idx": 323,
+      "version": "7",
+      "when": 1798742577186,
+      "tag": "0323_pt_move_preference_policy_plan",
+      "breakpoints": true
     }
   ]
 }

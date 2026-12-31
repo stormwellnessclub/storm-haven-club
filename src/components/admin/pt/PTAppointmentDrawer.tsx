@@ -45,6 +45,7 @@ import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { PTSessionCheckoutDialog } from "@/components/admin/pt/PTSessionCheckoutDialog";
+import { PTMovePreferenceControl } from "@/components/admin/pt/PTMovePreferenceControl";
 
 export function PTAppointmentDrawer({
   appointment, open, onOpenChange,
@@ -555,6 +556,7 @@ export function PTAppointmentDrawer({
           placeholder="Reason for override (required)"
           className="bg-white border-pt-line"
         />
+        <PTMovePreferenceControl />
       </PTConfirmDialog>
 
       <PTConfirmDialog

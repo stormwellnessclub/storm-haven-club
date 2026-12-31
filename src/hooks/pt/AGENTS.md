@@ -1,2 +1,4 @@
 - PT trainer lists come from `pt_trainer_services` via `get_pt_eligible_trainers` (never the class instructor roster); a trigger blocks new PT appointments with ineligible trainers, and PT ignores room occupancy (gym floor). Why: one person can teach classes and train, and class-only instructors must not appear in PT.
 - Client PT roles never get trainer calendar data (hours, blocks, time off, waitlist, other clients, conflict reasons); scheduling functions are staff-only and client requests stay locked until the owner approves activation, after which clients receive only derived safe slot times. Why: trainer schedule privacy.
+
+- PT calendar/drawer moves use `pt_move_appointment`, wrapping existing `pt_reschedule_appointment` checks; only linked founder owner identity may persist or use `pt_move_preferences` to skip soft-availability prompts, with a recorded reason. Why: simpler owner moves must not bypass real clashes or grant other staff automatic overrides.

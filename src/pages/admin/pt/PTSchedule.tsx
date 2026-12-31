@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { format as fmtDate, addDays, parseISO, startOfWeek } from "date-fns";
+import { fromZonedTime, formatInTimeZone } from "date-fns-tz";
 import { ChevronLeft, ChevronRight, MapPin, Plus, Search } from "lucide-react";
 import { PT_FORMAT_LABEL, formatCents } from "@/lib/ptFormat";
 import { PTShell, PTPageHeader, PTCard, PTEmpty, PTBadge, ptButtonClass } from "@/components/admin/pt/PTUI";
@@ -21,6 +22,13 @@ import { Input } from "@/components/ui/input";
 import { PTSlotCard, usePTWaitlistEntries } from "@/components/admin/pt/PTSlotCard";
 import { buildWaitlistSlots } from "@/lib/ptSlots";
 import { dayFrom } from "@/lib/recordLink";
+import { usePTAppointmentActions } from "@/hooks/pt/usePTSchedule";
+import { calendarDay, calendarMoveTime, calendarOffset } from "@/lib/ptCalendarMove";
+import { isHardConflict, slotProblems } from "@/lib/ptAvailability";
+import { PTConfirmDialog } from "@/components/admin/pt/PTUI";
+import { PTMovePreferenceControl } from "@/components/admin/pt/PTMovePreferenceControl";
+import { Textarea } from "@/components/ui/textarea";
+import { toast } from "sonner";
 
 const START_HOUR = 6;
 const END_HOUR = 21;
@@ -44,13 +52,25 @@ export default function PTSchedule() {
   const [presetDate, setPresetDate] = useState<string | undefined>();
   const [selected, setSelected] = useState<PTScheduleAppointment | null>(null);
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
+  const actions = usePTAppointmentActions();
+  const [dragging, setDragging] = useState<string | null>(null);
+  const [moveConflict, setMoveConflict] = useState<{ payload: any; hard: boolean; summary: string } | null>(null);
+  const [moveReason, setMoveReason] = useState("");
+  async function moveAppointment(payload: any) {
+    try {
+      const result = await actions.reschedule.mutateAsync(payload);
+      if (!result?.success) setMoveConflict({ payload, hard: !!(result as any)?.hard || isHardConflict(result?.conflict),
+        summary: slotProblems(result?.conflict).join(" ") || "That time is not available." });
+      else setMoveConflict(null);
+    } catch { /* The mutation displays the exact server refusal; don't move the card. */ }
+  }
 
   const anchor = parseISO(date);
   const weekMode = view === "week";
   const rangeStart = weekMode ? startOfWeek(anchor, { weekStartsOn: 1 }) : anchor;
   const days = weekMode ? Array.from({ length: 7 }, (_, i) => addDays(rangeStart, i)) : [rangeStart];
-  const fromIso = new Date(`${fmtDate(days[0], "yyyy-MM-dd")}T00:00:00`).toISOString();
-  const toIso = new Date(`${fmtDate(days[days.length - 1], "yyyy-MM-dd")}T23:59:59`).toISOString();
+  const fromIso = fromZonedTime(`${fmtDate(days[0], "yyyy-MM-dd")}T00:00:00`, "America/Detroit").toISOString();
+  const toIso = fromZonedTime(`${fmtDate(days[days.length - 1], "yyyy-MM-dd")}T23:59:59`, "America/Detroit").toISOString();
 
   const { data: rows = [], isLoading } = usePTScheduleAppointments({
     fromIso, toIso, trainerId: trainer, locationId: locationFilter,
@@ -131,15 +151,14 @@ export default function PTSchedule() {
         key,
         title: fmtDate(d, "EEE"),
         subtitle: fmtDate(d, "MMM d"),
-        match: (a: PTScheduleAppointment) => a.starts_at.slice(0, 10) === key,
-        matchReq: (r: PTRequestHold) => fmtDate(parseISO(r.starts_at), "yyyy-MM-dd") === key,
+        match: (a: PTScheduleAppointment) => calendarDay(a.starts_at) === key,
+        matchReq: (r: PTRequestHold) => calendarDay(r.starts_at) === key,
       };
     });
   }, [view, days, trainers, trainerMap, trainer, locations, locationFilter]);
 
   function offsetFor(iso: string) {
-    const d = parseISO(iso);
-    return (d.getHours() * 60 + d.getMinutes() - START_HOUR * 60) * PX_PER_MIN;
+    return calendarOffset(iso);
   }
 
   /**
@@ -185,7 +204,7 @@ export default function PTSchedule() {
       <PTPageHeader
         eyebrow="Personal Training"
         title="Schedule"
-        subtitle="Day, week, trainer and location views. Click any slot to book, any card to manage."
+        subtitle="Drag a scheduled appointment to move it. Use Trainer view to move between trainers; click a card for details."
         actions={<>
           <button className={ptButtonClass("outline")} onClick={() => navigate("/admin/personal-training/trainers")}>Edit trainer hours</button>
           <button className={`${ptButtonClass("outline")} md:hidden`} onClick={() => navigate("/admin/pt/m/requests")}>Phone view</button>
@@ -261,6 +280,7 @@ export default function PTSchedule() {
       </div>
 
       <div className="mb-4"><PTNeedsCheckout onOpen={setSelected} /></div>
+      <div className="mb-4"><PTMovePreferenceControl /></div>
 
       {(holds.length > 0 || wlSlots.some((s) => s.waiting.length > 0)) && (
         <div className="pt-card mb-4 p-3" data-testid="pt-waiting-on-you">
@@ -320,7 +340,24 @@ export default function PTSchedule() {
                     </span>
                   </div>
 
-                  <div className="relative" style={{ height: (END_HOUR - START_HOUR + 1) * 60 * PX_PER_MIN }}>
+                  <div className="relative" data-testid={`pt-move-column-${col.key}`}
+                    onDragOver={(e) => { if (dragging && !actions.reschedule.isPending) e.preventDefault(); }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      const id = e.dataTransfer.getData("text/pt-appointment") || dragging;
+                      const appointment = appts.find((a) => a.id === id);
+                      setDragging(null);
+                      if (!appointment || appointment.status !== "scheduled" || actions.reschedule.isPending) return;
+                      const startsAt = calendarMoveTime(bookDate, e.clientY - e.currentTarget.getBoundingClientRect().top);
+                      const payload: any = { id: appointment.id, startsAt };
+                      if (view === "trainer") {
+                        if (col.key === "unassigned") payload.clearInstructor = true;
+                        else payload.instructorId = col.key;
+                      }
+                      if (view === "location" && col.key !== "nolocation") payload.locationId = col.key;
+                      void moveAppointment(payload);
+                    }}
+                    style={{ height: (END_HOUR - START_HOUR + 1) * 60 * PX_PER_MIN }}>
                     {HOURS.map((h) => (
                       <button
                         key={h}
@@ -343,7 +380,11 @@ export default function PTSchedule() {
                       return (
                         <button
                           key={a.id}
-                          onClick={() => setSelected(a)}
+                          data-testid={`pt-move-card-${a.id}`}
+                          draggable={a.status === "scheduled" && !a.is_waitlist && !actions.reschedule.isPending}
+                          onDragStart={(e) => { e.dataTransfer.setData("text/pt-appointment", a.id); e.dataTransfer.effectAllowed = "move"; setDragging(a.id); }}
+                          onDragEnd={() => setDragging(null)}
+                          onClick={() => { if (!dragging) setSelected(a); }}
                           className={`absolute rounded-lg pl-2.5 pr-2 py-1.5 text-left overflow-hidden border shadow-sm transition hover:shadow-md hover:z-10 ${style.card}`}
                           style={{
                             top: offsetFor(a.starts_at),
@@ -357,7 +398,7 @@ export default function PTSchedule() {
                           <div className="flex items-start justify-between gap-1">
                             <span className="text-[12px] font-medium truncate">{p?.name ?? "Client"}</span>
                             <span className="text-[10px] text-pt-muted shrink-0">
-                              {fmtDate(parseISO(a.starts_at), "h:mm")}
+                              {formatInTimeZone(a.starts_at, "America/Detroit", "h:mm")}
                             </span>
                           </div>
                           <div className="text-[10px] text-pt-muted truncate">
@@ -435,6 +476,17 @@ export default function PTSchedule() {
         open={!!selected}
         onOpenChange={(v) => !v && setSelected(null)}
       />
+      <PTConfirmDialog open={!!moveConflict} onOpenChange={(open) => { if (!open) { setMoveConflict(null); setMoveReason(""); } }}
+        title={moveConflict?.hard ? "Booking clash" : "Outside trainer availability"}
+        description={`${moveConflict?.summary ?? ""} ${moveConflict?.hard ? "Choose another time or trainer. This cannot be overridden." : "An admin or manager can approve this move with a reason."}`}
+        confirmLabel={moveConflict?.hard ? "OK" : "Override and move"}
+        onConfirm={async () => {
+          if (!moveConflict || moveConflict.hard) { setMoveConflict(null); return; }
+          if (!moveReason.trim()) { toast.error("Add a reason for the override"); return; }
+          await moveAppointment({ ...moveConflict.payload, force: true, overrideReason: moveReason.trim() });
+        }}>
+        {!moveConflict?.hard && <><Textarea aria-label="Move override reason" value={moveReason} onChange={(e) => setMoveReason(e.target.value)} placeholder="Reason for override (required)" /><PTMovePreferenceControl /></>}
+      </PTConfirmDialog>
 
       <BookPTSessionDialog
         open={bookOpen}

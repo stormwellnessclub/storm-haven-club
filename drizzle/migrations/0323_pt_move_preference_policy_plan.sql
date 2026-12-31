@@ -1,0 +1,1 @@
+ALTER POLICY owner_reads_move_preference ON public.pt_move_preferences USING (user_id = (select auth.uid()) AND (select public.founder_side()) = 'owner');
