@@ -3065,6 +3065,90 @@ export type Database = {
           },
         ]
       }
+      class_waitlist_card_attempts: {
+        Row: {
+          amount_cents: number
+          booking_id: string | null
+          created_at: string
+          error: string | null
+          id: string
+          lease_token: string | null
+          lease_until: string | null
+          payment_intent_id: string | null
+          refund_id: string | null
+          session_id: string
+          staff_id: string
+          state: string
+          updated_at: string
+          user_id: string
+          waitlist_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          amount_cents: number
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          payment_intent_id?: string | null
+          refund_id?: string | null
+          session_id: string
+          staff_id: string
+          state?: string
+          updated_at?: string
+          user_id: string
+          waitlist_id: string
+        }
+        Update: {
+          amount_cents?: number
+          booking_id?: string | null
+          created_at?: string
+          error?: string | null
+          id?: string
+          lease_token?: string | null
+          lease_until?: string | null
+          payment_intent_id?: string | null
+          refund_id?: string | null
+          session_id?: string
+          staff_id?: string
+          state?: string
+          updated_at?: string
+          user_id?: string
+          waitlist_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_waitlist_card_attempts_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "booking_check_in_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_waitlist_card_attempts_booking_id_fkey"
+            columns: ["booking_id"]
+            isOneToOne: false
+            referencedRelation: "class_bookings"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_waitlist_card_attempts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "class_sessions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "class_waitlist_card_attempts_waitlist_id_fkey"
+            columns: ["waitlist_id"]
+            isOneToOne: true
+            referencedRelation: "class_waitlist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       credit_adjustments: {
         Row: {
           adjusted_by: string | null
@@ -21691,6 +21775,10 @@ export type Database = {
         Args: { _at: string; _id: string }
         Returns: undefined
       }
+      arm_class_waitlist_card_recovery: {
+        Args: { p_at: string; p_id: string }
+        Returns: undefined
+      }
       arm_event_checkout_reminder: {
         Args: { _at: string; _id: string }
         Returns: undefined
@@ -22063,6 +22151,10 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      claim_class_waitlist_card: {
+        Args: { p_id: string; p_recover?: boolean }
+        Returns: Json
+      }
       claim_google_review_message: {
         Args: Record<PropertyKey, never>
         Returns: Json
@@ -22157,6 +22249,7 @@ export type Database = {
         Returns: Json
       }
       expire_cafe_credits: { Args: { _member_id: string }; Returns: undefined }
+      expire_class_waitlist_card: { Args: { p_id: string }; Returns: undefined }
       find_or_create_temp_class_session: {
         Args: {
           _class_name: string
@@ -22166,6 +22259,14 @@ export type Database = {
           _start_time: string
         }
         Returns: string
+      }
+      finish_class_waitlist_card: {
+        Args: {
+          p_id: string
+          p_lease_token: string
+          p_payment_intent_id: string
+        }
+        Returns: Json
       }
       finish_freeze_billing_resume: {
         Args: { p_freeze_id: string; p_next_billing_date: string }
@@ -25235,6 +25336,10 @@ export type Database = {
       }
       reserve_account_credit: {
         Args: { p_description: string; p_max_cents: number; p_user_id: string }
+        Returns: Json
+      }
+      reserve_class_waitlist_card: {
+        Args: { p_rate: string; p_waitlist_id: string }
         Returns: Json
       }
       reserve_event_seat: {

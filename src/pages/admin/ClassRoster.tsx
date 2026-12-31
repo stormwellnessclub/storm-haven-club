@@ -272,8 +272,14 @@ export default function ClassRoster() {
         .select("user_id, first_name, last_name, email")
         .in("user_id", userIds);
 
+      const { data: attempts, error: attemptError } = await supabase
+        .from("class_waitlist_card_attempts")
+        .select("waitlist_id, state, error")
+        .in("waitlist_id", data.map(w => w.id));
+      if (attemptError) throw attemptError;
+      const attemptMap = new Map(attempts?.map(a => [a.waitlist_id, a]) || []);
       const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
-      return data.map(w => ({ ...w, profile: profileMap.get(w.user_id) || null }));
+      return data.map(w => ({ ...w, profile: profileMap.get(w.user_id) || null, cardAttempt: attemptMap.get(w.id) || null }));
     },
     enabled: !!sessionId,
   });
@@ -685,65 +691,20 @@ export default function ClassRoster() {
     }) => {
       const { waitlistId, userId, memberId, method, passId, creditId, dropInRate } = args;
 
-      let paymentIntentId: string | null = null;
-      if (method === "dropin") {
-        const amountCents = isFundraiserSession
-          ? fundraiserAmountCents
-          : singleClassChargeCents(dropInRate);
-        const chargeDescription = isFundraiserSession
-          ? `Donation: ${className} on ${session?.session_date}${fundraiserBeneficiary ? ` — ${fundraiserBeneficiary}` : ""} (waitlist promotion)`
-          : `Drop-in: ${className} on ${session?.session_date} (waitlist promotion)`;
-
-        // Charge the saved card BEFORE creating the booking. Uses admin_charge_user_saved_card
-        // which looks across members, non_member_profiles, profiles, and Stripe by email —
-        // matching exactly what the Non-Member Account page treats as "card on file".
-        if (!userId) {
-          throw new Error("No account linked to this waitlist entry — cannot charge a saved card.");
-        }
-        let chargeData: any = null;
-        let chargeErr: any = null;
-        try {
-          const res = await supabase.functions.invoke("stripe-payment", {
-            body: {
-              action: "admin_charge_user_saved_card",
-              userId,
-              amount: amountCents,
-              description: chargeDescription,
-              grossUpFee: true,
-              idempotencyKey: `class-waitlist-${waitlistId}`,
-              metadata: {
-                source: "waitlist_promotion",
-                session_id: sessionId,
-                waitlist_id: waitlistId,
-                class_name: className,
-              },
-            },
+      // Card payment and booking are coordinated on the server with a reserved seat.
+      // Pass/credit/comp promotions retain their existing atomic booking path.
+      const result = method === "dropin"
+        ? await supabase.functions.invoke("class-waitlist-promote", {
+            body: { action: "promote", waitlistId, rate: dropInRate },
+          })
+        : await supabase.rpc("staff_promote_class_waitlist", {
+            p_waitlist_id: waitlistId,
+            p_method: method,
+            p_pass_id: passId,
+            p_credit_id: creditId,
+            p_payment_intent_id: null,
           });
-          chargeData = res.data;
-          chargeErr = res.error;
-        } catch (e: any) {
-          chargeErr = e;
-        }
-        if (chargeErr || !chargeData?.success) {
-          const reason = chargeData?.error || chargeErr?.message || "Card declined";
-          const hint = /no payment method/i.test(reason)
-            ? " Tip: the Non-Member page may show old card metadata even if the card was removed from the payment provider. Re-add the card to charge."
-            : "";
-          throw new Error(`Card declined — $${(amountCents / 100).toFixed(2)} NOT collected: ${reason}.${hint}`);
-        }
-
-        paymentIntentId = chargeData.paymentIntentId;
-      }
-
-      // The server locks the class and saves payment, booking and waitlist together.
-      // Never notify or report success unless a confirmed booking ID was returned.
-      const saved = requireWaitlistSave(await supabase.rpc("staff_promote_class_waitlist", {
-        p_waitlist_id: waitlistId,
-        p_method: method,
-        p_pass_id: passId,
-        p_credit_id: creditId,
-        p_payment_intent_id: paymentIntentId,
-      }));
+      const saved = requireWaitlistSave(result);
       if (saved.already_existed) return { method, amountCents: 0 };
 
       // Best-effort confirmation email + SMS — never blocks the promotion.
@@ -768,7 +729,7 @@ export default function ClassRoster() {
         source: "waitlist_promote",
       });
 
-      return { method, amountCents: method === "dropin" ? (isFundraiserSession ? fundraiserAmountCents : singleClassChargeCents(dropInRate)) : 0 };
+      return { method, amountCents: method === "dropin" ? Number((result.data as any)?.amount_cents || 0) : 0 };
     },
     onSuccess: (result) => {
       invalidateAll();
@@ -1627,6 +1588,11 @@ export default function ClassRoster() {
                                   ? <Badge variant="destructive" className="text-xs">Claim expired — refund pending</Badge>
                                   : <Badge variant="outline" className="text-xs"><Clock className="h-3 w-3 mr-1" />Notified</Badge>)
                               : <Badge variant="secondary" className="text-xs">Waiting</Badge>}
+                            {entry.cardAttempt && entry.cardAttempt.state !== "completed" && (
+                              <p className="text-xs mt-2 max-w-xs whitespace-normal">
+                                {entry.cardAttempt.error || "Card promotion in progress — do not charge again."}
+                              </p>
+                            )}
                           </TableCell>
                           <TableCell className="text-right space-x-2">
                             {entry.payment_method && !entry.hold_refunded && (
@@ -1645,6 +1611,7 @@ export default function ClassRoster() {
                               const heldMethod = !entry.hold_refunded ? entry.payment_method : null;
                               const heldPassId = heldMethod === "pass" ? entry.pass_id : null;
                               const heldCreditId = heldMethod === "credits" ? entry.member_credit_id : null;
+                              promoteMutation.reset();
                               setPromoteEntry({ id: entry.id, user_id: entry.user_id, memberId: member?.id || null, name, heldPassId, heldCreditId });
                               // Default to whatever was held on the waitlist row
                               setPromoteMethod((heldMethod as PaymentOption) || null);
@@ -1709,6 +1676,11 @@ export default function ClassRoster() {
               heldPassId={promoteEntry.heldPassId}
               heldCreditId={promoteEntry.heldCreditId}
             />
+          )}
+          {promoteMutation.error && (
+            <p role="alert" className="text-sm text-destructive border border-destructive/30 rounded-md p-3">
+              {promoteMutation.error.message}
+            </p>
           )}
           <DialogFooter>
             <Button variant="outline" onClick={() => setPromoteEntry(null)}>Cancel</Button>

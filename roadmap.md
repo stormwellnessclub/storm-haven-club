@@ -728,3 +728,8 @@
 - [x] Confirm saved active single pass is already $35; preserve Stripe prices and past purchases.
 - [x] Correct stale fallback displays, staff drop-in charge amounts, manual single items and single-price estimates to $35; member and pack prices unchanged.
 - [x] Six focused tests passed; real Front Desk screen shows $35 non-member and $25 member without saving a booking or charging. Build OK. Existing low-contrast inactive tabs remain unchanged; frontend requires publishing.
+
+## Safe waitlist card promotion
+- [ ] Reserve a seat and validate the server price before card payment; retain existing pass/credit behavior.
+- [ ] Coordinate payment, confirmed booking, refund and interrupted-attempt recovery on the server.
+- [ ] Verify focused tests and real Front Desk screen with simulated card outcomes; deploy without publishing or sending messages.

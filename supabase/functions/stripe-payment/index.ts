@@ -9069,6 +9069,10 @@ serve(async (req) => {
       }
 
       case 'admin_charge_user_saved_card': {
+        // Old installed staff pages must not charge before a waitlist booking check.
+        if (body.metadata?.source === 'waitlist_promotion' || body.metadata?.waitlist_id) {
+          throw new Error("Refresh the staff page to use safe waitlist card promotion. No card was charged.");
+        }
         const {
           userId,
           paymentMethodId,

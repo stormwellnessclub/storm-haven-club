@@ -2234,6 +2234,20 @@
       "when": 1798602673477,
       "tag": "0318_staff_class_waitlist_atomic_promotion",
       "breakpoints": true
+    },
+    {
+      "idx": 319,
+      "version": "7",
+      "when": 1798680951321,
+      "tag": "0319_safe_class_waitlist_card_promotion",
+      "breakpoints": true
+    },
+    {
+      "idx": 320,
+      "version": "7",
+      "when": 1798680973280,
+      "tag": "0320_class_waitlist_card_expiry_timer",
+      "breakpoints": true
     }
   ]
 }
