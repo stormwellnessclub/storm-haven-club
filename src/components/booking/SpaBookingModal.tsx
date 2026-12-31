@@ -1,3 +1,5 @@
+import { SPA_CANCELLATION_NOTICE, SPA_HOLD_NOTICE, SPA_FULL_PAYMENT_NOTICE, spaCancellationExempt } from '@/lib/spaChangeRequests';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { spaSeasonalClosure } from "@/lib/spaMenu";
 import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { memberPriceLabel } from "@/lib/spaPackages";
@@ -111,6 +113,8 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   const [memberNotes, setMemberNotes] = useState("");
   const [showWaiverInline, setShowWaiverInline] = useState(false);
   const [waiverAcknowledged, setWaiverAcknowledged] = useState(false);
+  const [paymentChoice,setPaymentChoice]=useState<'deposit'|'full'>('deposit');
+  const policyApplies=!!service&&!spaCancellationExempt(service.name);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>("card");
   const [selectedPaymentMethodId, setSelectedPaymentMethodId] = useState<string | null>(null);
   const [savedPaymentMethods, setSavedPaymentMethods] = useState<any[]>([]);
@@ -120,7 +124,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   const [guestSms, setGuestSms] = useState(false);
   const [guestCode, setGuestCode] = useState("");
   const [guestCodeError, setGuestCodeError] = useState("");
-  const [guestPayment, setGuestPayment] = useState<{access: GuestCheckoutAccess; clientSecret: string; amountCents: number; mode: 'payment' | 'setup'; coveredCents: number; couponKind: string | null} | null>(null);
+  const [guestPayment, setGuestPayment] = useState<{access: GuestCheckoutAccess; clientSecret: string; amountCents: number; mode: 'payment' | 'setup'; coveredCents: number; couponKind: string | null;depositCents?:number;policyApplies?:boolean;remainingCents?:number} | null>(null);
   const [guestFollowUp, setGuestFollowUp] = useState<GuestCheckoutAccess | null>(null);
 
   // Hourly-rental services (e.g. Private Outdoor Sauna) — member picks how many hours
@@ -372,13 +376,13 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
     processingRef.current = true; setIsProcessing(true); setGuestCodeError('');
     try {
       const access = newGuestCheckoutAccess(); rememberGuestCheckout(access);
-      const {data,error} = await supabase.functions.invoke('spa-guest-checkout',{body:{action:'create',bookingSourceCaptureId:await bookingSourceCaptureId(),...access,...contact.data,serviceId:service.id,date:format(selectedDate,'yyyy-MM-dd'),time:selectedTime,hours,notes:memberNotes,couponCode:details.code.trim()}});
+      const {data,error} = await supabase.functions.invoke('spa-guest-checkout',{body:{action:'create',paymentChoice:policyApplies?paymentChoice:'full',bookingSourceCaptureId:await bookingSourceCaptureId(),...access,...contact.data,serviceId:service.id,date:format(selectedDate,'yyyy-MM-dd'),time:selectedTime,hours,notes:memberNotes,couponCode:details.code.trim()}});
       // Refusals arrive as non-2xx responses; read the club's actual reason instead of a generic message.
       let reply = data as { error?: string; field?: string; clientSecret?: string; amountCents?: number; mode?: string; coveredCents?: number; couponKind?: string | null } | null;
       if (error && !reply) reply = await readFunctionError(error);
       if (reply?.field === 'coupon') { setGuestCodeError(reply.error ?? ''); toast.error(reply.error); return; }
       if (!reply?.clientSecret) throw new Error(reply?.error || 'We could not reach the booking system. Check your connection and try again, or call the club.');
-      setGuestPayment({access,clientSecret:reply.clientSecret,amountCents:reply.amountCents ?? 0,mode:reply.mode === 'setup' ? 'setup' : 'payment',coveredCents:reply.coveredCents ?? 0,couponKind:reply.couponKind ?? null});
+      setGuestPayment({access,clientSecret:reply.clientSecret,amountCents:reply.amountCents ?? 0,mode:reply.mode === 'setup' ? 'setup' : 'payment',coveredCents:reply.coveredCents ?? 0,couponKind:reply.couponKind ?? null,...{depositCents:(reply as any).depositCents,policyApplies:(reply as any).policyApplies,remainingCents:(reply as any).remainingCents}});
     } catch(e) {toast.error(e instanceof Error ? e.message : 'Unable to start payment.', { duration: 10000 });}
     finally {processingRef.current=false;setIsProcessing(false);}
   };
@@ -427,6 +431,11 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   const handleBook = async (
     intakeValues?: Omit<Parameters<typeof submitIntake.mutateAsync>[0], "appointment_id" | "member_id">,
   ) => {
+    if(user&&policyApplies&&!usingVoucher&&paymentMethod==='card'){
+      const p=profile ?? nonMemberProfile;
+      await startGuestCheckout({name:`${p?.first_name ?? ''} ${p?.last_name ?? ''}`.trim(),email:user.email ?? p?.email ?? '',phone:p?.phone ?? '',code:''});
+      return;
+    }
     // Block repeat taps for the whole charge + booking, not just the booking step.
     if (processingRef.current) return;
     processingRef.current = true;
@@ -713,7 +722,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
   return (
     <>
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-2rem)] max-w-[calc(100vw-2rem)] sm:max-w-2xl max-h-[90vh] overflow-y-auto">
         {guestFollowUp ? (
           <><DialogHeader><DialogTitle>Your spa booking</DialogTitle><DialogDescription>Confirmation and pre-visit forms</DialogDescription></DialogHeader><GuestSpaFollowUp access={guestFollowUp} onDone={()=>onOpenChange(false)} /></>
         ) : guestPayment ? (
@@ -1119,7 +1128,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                     Credit/Debit Card
                   </div>
                 </SelectItem>
-                {membership && (
+                {membership && !policyApplies && (
                   <SelectItem value="member_account">
                     <div className="flex items-center gap-2">
                       <User className="w-4 h-4" />
@@ -1175,6 +1184,13 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
             />
           </div>
 
+          {policyApplies&&<section className="space-y-2 border-t pt-4">
+            {!usingVoucher&&paymentMethod==='card'&&<RadioGroup aria-label="Booking payment" value={paymentChoice} onValueChange={v=>setPaymentChoice(v as 'deposit'|'full')}>
+              <label className="flex items-start gap-3 py-2"><RadioGroupItem value="deposit"/><span>{SPA_HOLD_NOTICE}</span></label>
+              <label className="flex items-start gap-3 py-2"><RadioGroupItem value="full"/><span>{SPA_FULL_PAYMENT_NOTICE}</span></label>
+            </RadioGroup>}
+            <p className="text-sm text-muted-foreground">{SPA_CANCELLATION_NOTICE}</p>
+          </section>}
           {/* Total */}
           <div className="border-t pt-4 space-y-1">
             {usingVoucher ? (
@@ -1196,14 +1212,14 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                 {paymentMethod === "card" && (
                   <div className="flex justify-between text-sm text-muted-foreground">
                     <span>Processing Fee</span>
-                    <span>+${calculateProcessingFeeFromDollars(finalPrice).toFixed(2)}</span>
+                    <span>+${(policyApplies&&paymentChoice==="deposit"?0:calculateProcessingFeeFromDollars(finalPrice)).toFixed(2)}</span>
                   </div>
                 )}
                 <div className="flex justify-between items-center text-lg font-semibold">
                   <span>Total</span>
                   <span className="text-accent">
                     ${paymentMethod === "card"
-                      ? (finalPrice + calculateProcessingFeeFromDollars(finalPrice)).toFixed(2)
+                      ? (policyApplies&&paymentChoice==="deposit"?Math.min(finalPrice,50):finalPrice + calculateProcessingFeeFromDollars(finalPrice)).toFixed(2)
                       : finalPrice.toFixed(2)}
                   </span>
                 </div>
@@ -1254,7 +1270,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
           )}
 
           {/* Card to hold the appointment (no-show policy) */}
-          {needsCardHold && selectedTime && (
+          {!policyApplies && needsCardHold && selectedTime && (
             <Alert>
               <CreditCard className="h-4 w-4" />
               <AlertTitle>Add a card to hold this time</AlertTitle>
@@ -1288,6 +1304,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
           <Button
             onClick={() => {
               if (!user) { void startGuestCheckout(); return; }
+              if(policyApplies&&!usingVoucher&&paymentMethod==='card'){void handleBook();return;}
               if (needsIntake) {
                 // Validate prerequisites before advancing to intake step
                 if (!selectedDate || !selectedTime) {
@@ -1313,10 +1330,10 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
               !selectedTime ||
               bookAppointment.isPending ||
               isProcessing ||
-              (!usingVoucher && paymentMethod === "card" && !selectedPaymentMethodId && savedPaymentMethods.length > 0) ||
+              (!policyApplies && !usingVoucher && paymentMethod === "card" && !selectedPaymentMethodId && savedPaymentMethods.length > 0) ||
               (!!user && !hasPhone) ||
               (!!user && !hasLiabilityWaiver) ||
-              needsCardHold
+              (!policyApplies && needsCardHold)
             }
 
           >
@@ -1325,7 +1342,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                 {paymentMethod === "card" && !usingVoucher ? "Processing payment…" : "Booking..."}
               </>
-            ) : !user ? (
+            ) : !user || (policyApplies&&!usingVoucher&&paymentMethod==="card") ? (
               <>Continue to Payment <ArrowRight className="w-4 h-4 ml-2" /></>
             ) : needsIntake ? (
               <>Continue to Intake <ArrowRight className="w-4 h-4 ml-2" /></>
@@ -1334,7 +1351,7 @@ export function SpaBookingModal({ service, open, onOpenChange, initialVoucherCod
             ) : paymentMethod === "credit" ? (
               "Book with Credit"
             ) : (
-              `Book for $${finalPrice.toFixed(2)}`
+              policyApplies&&paymentChoice==='deposit' ? 'Hold my appointment for $50' : `Book for $${finalPrice.toFixed(2)}`
             )}
           </Button>
         </div>

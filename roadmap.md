@@ -1,5 +1,13 @@
 # Booking conversion roadmap
 
+## Spa $50 cancellation policy (December 31)
+- [x] Enforce 24/8/2-hour windows and $50 cancellation/no-show fee, excluding Red Light and ice bed; preserve free early choices and staff review.
+- [x] Offer $50 appointment hold or full payment; subtract collected hold once at checkout; preserve vouchers and series.
+- [x] Add approved booking/confirmation notices and shared staff decision controls.
+- [x] Exercise boundaries, money, coverage and client/staff screens without real charges or messages.
+
+- Verified 43 rule/database/capture tests, 35 existing checkout/series tests and 40 edge tests; simulated client/staff and guest/signed-in booking screens passed. No real payments/messages. Single Sculpt payment/zone/visit choices also verified in a blocked-payment browser check. Frontend needs publishing; Cloud rules/functions are deployed. Interrupted settlement resume remains a separate known limitation; historical skipped 0204 warning unchanged.
+
 ## Front Desk register items and pictures (December 31)
 - [x] Add Menu & Items within the Front Desk shell using the existing menu editor; keep Admin and Storm Shop permissions unchanged.
 - [x] Seven price-access tests pass. Real Front Desk item and image save/reload and phone form verified; practice item removed. Fixed the item/add-on price guard in 0324; no real items, orders, payments or messages changed. New screen needs publishing. Historical 0204 skip warning unchanged, not reapplied.

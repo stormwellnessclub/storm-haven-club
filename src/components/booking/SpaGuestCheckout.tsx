@@ -1,3 +1,4 @@
+import { SPA_CANCELLATION_NOTICE, SPA_HOLD_NOTICE } from '@/lib/spaChangeRequests';
 import { useRef, useState } from 'react';
 import { PaymentElement, useElements, useStripe } from '@stripe/react-stripe-js';
 import { StripeProvider } from '@/components/StripeProvider';
@@ -8,6 +9,7 @@ import { guestCheckoutReturnUrl, type GuestCheckoutAccess, type GuestContact } f
 
 type Props = {
   access: GuestCheckoutAccess; clientSecret: string; amountCents: number; contact: GuestContact;
+  depositCents?: number; policyApplies?:boolean; remainingCents?:number;
   mode?: 'payment' | 'setup'; coveredCents?: number; couponKind?: string | null;
   onBack: () => void; onComplete: (access: GuestCheckoutAccess) => void;
 };
@@ -18,7 +20,7 @@ export function SpaGuestCheckout({ clientSecret, ...rest }: Props) {
   </StripeProvider>;
 }
 
-function GuestPaymentForm({access,amountCents,contact,mode='payment',coveredCents=0,couponKind=null,onBack,onComplete}: Omit<Props,'clientSecret'>) {
+function GuestPaymentForm({access,amountCents,contact,mode='payment',depositCents=0,policyApplies=false,remainingCents,coveredCents=0,couponKind=null,onBack,onComplete}: Omit<Props,'clientSecret'>) {
   const stripe = useStripe(); const elements = useElements();
   const [ready,setReady]=useState(false); const [busy,setBusy]=useState(false);
   const [error,setError]=useState(''); const lock=useRef(false); const authorized=useRef(false);
@@ -57,6 +59,8 @@ function GuestPaymentForm({access,amountCents,contact,mode='payment',coveredCent
       <Gift className="h-4 w-4 shrink-0 mt-0.5 text-accent" />
       <p>{codeName} applied: ${(coveredCents/100).toFixed(2)} of your treatment is covered. {saveOnly ? 'Nothing will be charged today.' : `Only the remaining $${(amountCents/100).toFixed(2)} goes on your card.`}</p>
     </div>}
+    {depositCents>0&&<p className="text-sm">{SPA_HOLD_NOTICE}{remainingCents!==undefined&&` Remaining treatment balance: $${(remainingCents/100).toFixed(2)}.`}</p>}
+    {policyApplies&&<p className="text-sm text-muted-foreground">{SPA_CANCELLATION_NOTICE}</p>}
     <PaymentElement options={{layout:'tabs',wallets:{applePay:'auto',googlePay:'auto'}}} onReady={()=>setReady(true)} onLoadError={()=>setError('The payment form could not load. Go back and try again.')} />
     <p className="text-xs text-muted-foreground flex gap-2"><ShieldCheck className="h-4 w-4 shrink-0" />{saveOnly ? 'Your card is saved securely and only used for late-cancellation or no-show charges.' : 'Your card is saved securely for this appointment and applicable late-cancellation or no-show charges.'}</p>
     {error && <p role="alert" className="text-sm text-destructive">{error}</p>}

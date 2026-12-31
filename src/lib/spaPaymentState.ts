@@ -30,6 +30,10 @@ export function getSpaPaymentState(appt: any): SpaPaymentState {
     return { kind: "unpaid", paid: 0, label: "Not paid" };
   }
   const amt = `$${paid.toFixed(2)}`;
+  if(appt?.deposit_payment_intent_id && Number(appt?.deposit_cents)>0 && appt?.status!=='completed') {
+    const deposit=Number(appt.deposit_cents)/100;
+    return {kind:'prepaid_online',paid,label:`$${deposit.toFixed(2)} hold paid · $${spaBalanceDue(Number(appt.member_price ?? appt.service_price)||0,paid).toFixed(2)} remaining`};
+  }
   if (appt?.payment_intent_id && !deskTender) {
     if (appt?.status !== "completed") {
       return { kind: "prepaid_online", paid, label: `Prepaid · ${amt}` };

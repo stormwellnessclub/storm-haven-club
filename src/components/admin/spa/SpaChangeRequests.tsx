@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { spaChangeLabels, type SpaChangeChoice } from '@/lib/spaChangeRequests';
 import { formatTime12h } from '@/lib/timeFormat';
+import { SpaPolicyChargesList } from './SpaPolicyChargesList';
 import { SpaCancelSettlementPanel } from './SpaCancelSettlementPanel';
 import { SpaAppointmentEditModal } from './SpaAppointmentEditModal';
 import { getSpaPaymentState } from '@/lib/spaPaymentState';
@@ -41,6 +42,7 @@ export function SpaChangeRequests() {
   </div>)}
   {complete.error&&<p role="alert" className="text-destructive">{complete.error.message}</p>}
   {!!data&&data.count>25&&<div className="flex gap-2"><Button variant="outline" disabled={!page} onClick={()=>setPage(p=>p-1)}>Previous requests</Button><Button variant="outline" disabled={(page+1)*25>=data.count} onClick={()=>setPage(p=>p+1)}>Next requests</Button></div>}
+  {data?.rows.some(a=>a.client_change_choice==='cancel_with_fee')&&<SpaPolicyChargesList/>}
   <SpaAppointmentEditModal appointment={edit} open={!!edit} onOpenChange={o=>{if(!o)setEdit(null);}}/>
  </CardContent></Card>;
 }

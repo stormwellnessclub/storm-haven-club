@@ -46,7 +46,6 @@ Deno.serve(async (req) => {
     const { data: charge } = await q.maybeSingle();
     if (!charge) return reply({ success: true, charged: false, none: true });
     if (!canCharge(charge, caller.id, isStaff)) return reply({ success: false, error: "Not allowed." }, 403);
-    if (!charge.user_id) return reply({ success: false, error: "This appointment has no client account to charge. Please collect at the desk." });
 
     // Lock the row so repeat taps or two staff can never charge twice.
     const { data: locked } = await admin.from("spa_policy_charges").update({ status: "charging", updated_at: new Date().toISOString() })
@@ -59,19 +58,29 @@ Deno.serve(async (req) => {
     };
 
     const [{ data: appt }, { data: member }, { data: nm }] = await Promise.all([
-      admin.from("spa_appointments").select("service_name, appointment_date, appointment_time").eq("id", charge.appointment_id).single(),
+      admin.from("spa_appointments").select("service_name, appointment_date, appointment_time, payment_intent_id, payment_method, amount_paid, covered_checkout, deposit_cents").eq("id", charge.appointment_id).single(),
       admin.from("members").select("id, stripe_customer_id").eq("user_id", charge.user_id).not("stripe_customer_id", "is", null).limit(1).maybeSingle(),
       admin.from("non_member_profiles").select("stripe_customer_id").eq("user_id", charge.user_id).maybeSingle(),
     ]);
-    const customerId: string | null = member?.stripe_customer_id ?? nm?.stripe_customer_id ?? null;
-    if (!customerId) return await fail("No card on file.");
-
+    let customerId: string | null = member?.stripe_customer_id ?? nm?.stripe_customer_id ?? null;
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-08-27.basil" });
+    const paidCents = appt?.payment_method==='spa_package'||['credit','gift_card','mothers_day_voucher'].includes(appt?.payment_method ?? '') ? Math.round(Number(appt?.covered_checkout?.amount_paid ?? 0)*100) : appt?.payment_intent_id || ['cash','check','other'].includes(appt?.payment_method ?? '') ? Math.round(Number(appt?.amount_paid ?? 0)*100) : 0;
+    const amount = Math.min(charge.amount_cents as number,Math.max(5000-paidCents,0));
+    if(amount<=0){
+      await admin.from('spa_policy_charges').update({status:'voided',last_error:null,updated_at:new Date().toISOString()}).eq('id',charge.id);
+      return reply({success:true,charged:false,none:true});
+    }
+    // Guests' saved cards are scoped by the appointment's private checkout, never by typed email.
+    const {data:guest}=await admin.from('spa_guest_checkouts').select('payment_intent_id,setup_intent_id').eq('appointment_id',charge.appointment_id).maybeSingle();
+    if(guest){
+      const intent=guest.payment_intent_id ? await stripe.paymentIntents.retrieve(guest.payment_intent_id) : guest.setup_intent_id ? await stripe.setupIntents.retrieve(guest.setup_intent_id) : null;
+      if(intent?.customer) customerId=typeof intent.customer==='string'?intent.customer:intent.customer.id;
+    }
+    if(!customerId)return await fail('No card on file.');
     let pm: Stripe.PaymentMethod | null = null;
     try { pm = await selectChargePaymentMethod(stripe, customerId, null); } catch { pm = null; }
     if (!pm) return await fail("No card on file.");
 
-    const amount = charge.amount_cents as number;
     const fee = processingFeeCents(amount);
     const description = chargeLabel(charge.kind, appt?.service_name ?? "Spa", whenLabel(String(appt?.appointment_date ?? ""), String(appt?.appointment_time ?? "00:00")));
     const brand = pm.card?.brand ? pm.card.brand[0].toUpperCase() + pm.card.brand.slice(1) : "Card";

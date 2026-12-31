@@ -1,3 +1,4 @@
+import { spaCancellationExempt, SPA_CANCELLATION_NOTICE } from '../_shared/spaCancellationPolicy.ts';
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { spaArrivalNote } from "../_shared/spaArrival.ts";
 import { intakeCopy, preparationHtml } from "../_shared/spaPreparationEmail.ts";
@@ -3601,8 +3602,10 @@ ${data.plainNote ? '' : `
               </div>
               <div style="background: #FEF8E7; border-left: 3px solid #D4A84B; border-radius: 6px; padding: 14px 16px; margin: 20px 0;">
                 <p style="margin: 0 0 4px 0; font-weight: 600; color: #1C170F; font-size: 14px;">Arrival</p>
-                <p style="margin: 0; color: #4B4537; font-size: 13px; line-height: 1.5;">${spaArrivalNote(data.intakeKind)} Cancellations within 24 hours may incur a fee.</p>
+                <p style="margin: 0; color: #4B4537; font-size: 13px; line-height: 1.5;">${spaArrivalNote(data.intakeKind)}</p>
               </div>
+              ${!spaCancellationExempt(data.service) ? `<p style="font-size:13px;line-height:1.6;">${SPA_CANCELLATION_NOTICE}</p>` : ''}
+              ${data.depositCents > 0 ? `<p>Your $${(data.depositCents/100).toFixed(2)} appointment hold is applied to your treatment total when you visit.</p>` : ''}
               ${data.setupUrlPath ? `
               <div style="background: #FEF8E7; border-left: 3px solid #B8A068; border-radius: 6px; padding: 14px 16px; margin: 20px 0;">
                 <p style="margin: 0 0 6px 0; font-weight: 600; color: #1C170F; font-size: 14px;">Before your visit — a few quick steps</p>

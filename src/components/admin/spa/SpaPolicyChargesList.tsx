@@ -79,7 +79,7 @@ export function SpaPolicyChargesList() {
     <div className="mt-8">
       <h4 className="font-semibold">Late cancellations &amp; missed appointments</h4>
       <p className="mb-2 text-xs text-muted-foreground">
-        Added automatically when a client cancels within 24 hours or is marked a no-show. Late cancellations are charged to the client's card right away; if that fails, or for missed appointments, charge it here. Missed series treatments are simply used and don't appear here. Cards are charged the standard processing fee.
+        The $50 cancellation/no-show fee is reduced by money already paid. Collect or waive outstanding fees here; prepaid balances and coverage are handled in Spa change requests. Missed series treatments return to the series. Cards are charged the standard processing fee.
       </p>
       {isLoading ? <p className="text-sm text-muted-foreground">Loading…</p> : error ? <p className="text-sm text-destructive">Could not load charges.</p> : data.length === 0 ? (
         <p className="text-sm text-muted-foreground">Nothing yet.</p>

@@ -7,6 +7,8 @@ export const contactSchema = z.object({
   smsOptIn: z.boolean(),
 });
 export const createSchema = contactSchema.extend({
+  zoneId:z.string().uuid().optional(), visitType:z.enum(['first','returning']).optional(),
+  paymentChoice: z.enum(['deposit','full']).default('full'),
   bookingSourceCaptureId: z.string().uuid().nullable().optional(),
   action: z.literal('create'), id: z.string().uuid(), token: z.string().min(40).max(100),
   serviceId: z.string().uuid(), date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),

@@ -1,3 +1,5 @@
+import { spaFeeRefund, spaCancellationExempt } from '../_shared/spaCancellationPolicy.ts';
+import { syncPaymentIntentRefund } from '../_shared/refundSync.ts';
 // Staff-only: settle a cancelled spa appointment. Under 24 hours: credit, or refund only with a staff override + reason.
 // action "preview" shows the money; "refund" refunds the card minus processing fees;
 // "credit" keeps the money on file as a client-only spa credit. Any gift card used is put back either way.
@@ -13,7 +15,7 @@ const reply = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 const Body = z.object({
   appointmentId: z.string().uuid(),
-  action: z.enum(["preview", "refund", "credit"]),
+  action: z.enum(["preview", "refund", "credit", "fee_refund"]),
   override: z.boolean().optional().default(false),
   overrideReason: z.string().trim().max(300).optional(),
   notifyClient: z.boolean().optional().default(true),
@@ -45,7 +47,7 @@ Deno.serve(async (req) => {
     const { appointmentId, action, override, overrideReason, notifyClient } = parsed.data;
 
     const { data: a } = await admin.from("spa_appointments")
-      .select("id, status, appointment_date, appointment_time, cancelled_at, updated_at, amount_paid, payment_method, payment_intent_id, covered_checkout, client_package_id, user_id, service_name, guest_email, guest_phone")
+      .select("id, status, appointment_date, appointment_time, cancelled_at, updated_at, amount_paid, payment_method, payment_intent_id, covered_checkout, client_package_id, user_id, service_name, guest_email, guest_phone, client_change_choice, deposit_cents")
       .eq("id", appointmentId).maybeSingle();
     if (!a) return reply({ success: false, error: "Appointment not found." }, 404);
 
@@ -57,7 +59,7 @@ Deno.serve(async (req) => {
 
     const cc = (a.covered_checkout ?? {}) as Record<string, unknown>;
     const giftCents = cc.gift_card_code ? Math.round(Number(cc.gift_card_amount ?? 0) * 100) : 0;
-    const paidCents = Math.round(Number(a.amount_paid ?? 0) * 100);
+    const paidCents = Math.round(Number(['credit','gift_card','mothers_day_voucher','spa_package'].includes(a.payment_method ?? '') ? cc.amount_paid ?? 0 : a.amount_paid ?? 0)*100);
 
     // Card money still on the Stripe charge (amount received minus anything already refunded).
     let chargedCents = 0;
@@ -65,7 +67,7 @@ Deno.serve(async (req) => {
     let stripeLookupFailed = false;
   let cardLast4: string | null = null;
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") ?? "", { apiVersion: "2025-08-27.basil" });
-    if (a.payment_intent_id) {
+    if (a.payment_intent_id && paidCents>0 && a.payment_method!=='spa_package') {
       try {
         const pi = await stripe.paymentIntents.retrieve(a.payment_intent_id, { expand: ["latest_charge"] });
         const ch = pi.latest_charge as Stripe.Charge | null;
@@ -74,7 +76,11 @@ Deno.serve(async (req) => {
         chargedCents = Math.max((pi.amount_received ?? 0) - refundedCents, 0);
       } catch (_e) { chargedCents = 0; stripeLookupFailed = true; }
     }
+    const feePolicy = !spaCancellationExempt(a.service_name) && !fullNotice;
+    const feeRefund = spaFeeRefund(chargedCents, chargedCents+refundedCents);
     const preview = {
+      feePolicy, feeRefundCents: feeRefund.refundCents, cancellationFeeCents: feeRefund.cancellationFeeCents,
+      feeProcessingCents: feeRefund.processingFeeCents,
       fullNotice,
       status: a.status,
       settled: existing ?? null,
@@ -94,32 +100,43 @@ Deno.serve(async (req) => {
     };
     if (action === "preview") return reply({ success: true, ...preview });
 
-    if (a.status !== "cancelled") return reply({ success: false, error: "Cancel the appointment first." });
-    const block = settlementBlock(action, fullNotice, override, overrideReason);
+    if (!["cancelled","no_show"].includes(a.status)) return reply({ success: false, error: "Cancel the appointment first." });
+    if(action==='fee_refund' && !feePolicy) return reply({success:false,error:'The $50 fee applies only to non-exempt late cancellations or no-shows.'});
+    const block = action==='fee_refund' ? null : settlementBlock(action, fullNotice, override, overrideReason);
     if (block) return reply({ success: false, error: block });
     if (existing) return reply({ success: false, error: "This cancellation was already settled." });
     if (preview.stripeLookupFailed) return reply({ success: false, error: "Couldn't check this payment with the card processor. Try again in a minute." });
     if (action === "refund" && !preview.canRefund) return reply({ success: false, error: "There's no online card payment on this booking to refund. Keep it as credit instead." });
     if (action === "credit" && !preview.canCredit) return reply({ success: false, error: "Nothing was paid on this booking." });
 
+    const refundAction = action==='refund'||action==='fee_refund';
+    const refundAmount = action==='fee_refund' ? preview.feeRefundCents : preview.refundCents;
+    const totalKept = action==='fee_refund' ? feeRefund.cancellationFeeCents+feeRefund.processingFeeCents : preview.feeKeptCents;
+    // A saved-card fee still owed on a covered/unpaid booking must be paid or waived by staff first.
+    if(action==='fee_refund' && chargedCents<5000){
+      const {data:owed,error:feeError}=await admin.from('spa_policy_charges').select('id,status').eq('appointment_id',a.id).in('status',['owed','failed','charging']);
+      if(feeError) return reply({success:false,error:'Could not check the cancellation fee.'});
+      if(owed?.length) return reply({success:false,error:'Collect or waive the outstanding cancellation fee before finishing the coverage decision.'});
+    }
     // Claim the one settlement slot; a second tap or second staff member gets a conflict here.
     const { data: row, error: claimErr } = await admin.from("spa_cancellation_settlements").insert({
       appointment_id: a.id, choice: action, decided_by: caller.id, card_charged_cents: chargedCents,
-      refund_cents: action === "refund" ? preview.refundCents : 0,
-      fee_kept_cents: action === "refund" ? preview.feeKeptCents : 0,
+      refund_cents: refundAction ? refundAmount : 0,
+      fee_kept_cents: refundAction ? totalKept : 0, cancellation_fee_cents: action==='fee_refund'?feeRefund.cancellationFeeCents:0,
       is_late_cancel: !fullNotice,
       override_reason: !fullNotice && action === "refund" ? overrideReason ?? null : (overrideReason || null),
     }).select("id").single();
     if (claimErr || !row) return reply({ success: false, error: "This cancellation was already settled." });
 
     let refundId: string | null = null;
-    if (action === "refund" && preview.refundCents > 0) {
+    if (refundAction && refundAmount > 0) {
       try {
         const refund = await stripe.refunds.create({
-          payment_intent: a.payment_intent_id!, amount: preview.refundCents, reason: "requested_by_customer",
-          metadata: { reason: fullNotice ? "spa_cancellation_24h_notice" : "spa_late_cancel_override", appointment_id: a.id, fee_kept_cents: String(preview.feeKeptCents) },
+          payment_intent: a.payment_intent_id!, amount: refundAmount, reason: "requested_by_customer",
+          metadata: { reason: action==='fee_refund'?'spa_50_cancellation_fee':fullNotice ? "spa_cancellation_24h_notice" : "spa_late_cancel_override", appointment_id: a.id, fee_kept_cents: String(totalKept) },
         }, { idempotencyKey: `spa-cancel-refund-${a.id}` });
         refundId = refund.id;
+        await syncPaymentIntentRefund(admin,stripe,a.payment_intent_id!).catch(e=>console.error('refund sync failed',e instanceof Error?e.message:e));
       } catch (e) {
         await admin.from("spa_cancellation_settlements").delete().eq("id", row.id).eq("status", "processing");
         return reply({ success: false, error: `The card refund didn't go through: ${(e as Error).message}` });
@@ -130,10 +147,10 @@ Deno.serve(async (req) => {
       p_settlement_id: row.id, p_credit_cents: action === "credit" ? preview.creditCents : 0, p_stripe_refund_id: refundId,
     });
     if (finErr) return reply({ success: false, error: `Saved the decision but couldn't finish it: ${finErr.message}` });
-    const result = { success: true, action, refundCents: action === "refund" ? preview.refundCents : 0, ...(done as object) } as Record<string, unknown>;
+    const result = { success: true, action, refundCents: refundAction ? refundAmount : 0, cancellationFeeCents:action==='fee_refund'?feeRefund.cancellationFeeCents:0, ...(done as object) } as Record<string, unknown>;
     if (notifyClient) {
       result.clientNotified = await notifyClientOfSettlement(admin, a, row.id, action, {
-        refundCents: preview.refundCents, creditCents: Number((done as any)?.credit_cents ?? preview.creditCents),
+        refundCents: refundAmount, creditCents: Number((done as any)?.credit_cents ?? preview.creditCents),
         creditCode: (done as any)?.credit_code ?? null, giftCents: giftCents, last4: cardLast4,
       });
     }
@@ -145,7 +162,7 @@ Deno.serve(async (req) => {
 
 // One email (existing spa cancellation template) and one consent-checked text telling the client what happened.
 async function notifyClientOfSettlement(
-  admin: ReturnType<typeof createClient>, a: Record<string, any>, settlementId: string, action: "refund" | "credit",
+  admin: ReturnType<typeof createClient>, a: Record<string, any>, settlementId: string, action: "refund" | "credit" | "fee_refund",
   m: { refundCents: number; creditCents: number; creditCode: string | null; giftCents: number; last4: string | null },
 ): Promise<boolean> {
   const usd = (c: number) => `$${(c / 100).toFixed(2)}`;
@@ -153,9 +170,10 @@ async function notifyClientOfSettlement(
   const date = when.toLocaleDateString("en-US", { timeZone: "UTC", weekday: "short", month: "short", day: "numeric" });
   const [h, mi] = String(a.appointment_time).split(":").map(Number);
   const time = `${((h + 11) % 12) + 1}:${String(mi).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-  let outcome = action === "refund"
+  let outcome = action === "refund" || action==='fee_refund'
     ? `${usd(m.refundCents)} has been refunded to your card${m.last4 ? ` ending ${m.last4}` : ""}. Please allow 5–10 business days.`
     : `${usd(m.creditCents)} in spa credit is on your account for your next visit${m.creditCode ? ` (code ${m.creditCode})` : ""}.`;
+  if(action==='fee_refund') outcome+=' A $50 cancellation fee applies; any card processing fees are excluded from the refund.';
   if (m.giftCents > 0) outcome += ` The ${usd(m.giftCents)} from your gift card was put back on it.`;
 
   let email: string | null = a.guest_email ?? null;

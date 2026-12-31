@@ -1,3 +1,7 @@
+import { SpaGuestCheckout } from '@/components/booking/SpaGuestCheckout';
+import { newGuestCheckoutAccess, rememberGuestCheckout, type GuestCheckoutAccess } from '@/lib/spaGuestCheckout';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { SPA_CANCELLATION_NOTICE, SPA_HOLD_NOTICE, SPA_FULL_PAYMENT_NOTICE } from '@/lib/spaChangeRequests';
 import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { SPA_PATHS } from "@/lib/spaRoutes";
@@ -39,10 +43,7 @@ const SAVED = "aella-sculpt-booking";
 const RETURN_PATH = SPA_PATHS.sculptBook;
 const LOCATION = "Spa Aella at Storm Wellness Club, 18340 Middlebelt Rd, Livonia, MI 48152";
 /** The late-cancel amount comes from the service record; null falls back to the general spa wording. */
-const cancelPolicy = (lateFeeCents: number | null | undefined) =>
-  lateFeeCents
-    ? `Please give at least 24 hours' notice to cancel or reschedule. Cancelling within 24 hours carries a late cancellation charge of ${formatDollars(lateFeeCents)}. A missed appointment is charged in full; with a series, the treatment is used.`
-    : "Please give at least 24 hours' notice to cancel or reschedule. Later cancellations and missed appointments are charged in full.";
+const cancelPolicy = (_lateFeeCents: number | null | undefined) => SPA_CANCELLATION_NOTICE;
 
 const Step = ({ n, title, children, locked = false }: { n: number; title: string; children: React.ReactNode; locked?: boolean }) => (
   <div className={`border-t border-foreground/15 py-10 transition-opacity ${locked ? "pointer-events-none opacity-35" : ""}`} aria-disabled={locked || undefined}>
@@ -107,6 +108,8 @@ export function SculptBooking() {
   const [cardId, setCardId] = useState<string | null>(null);
   const [waiverOk, setWaiverOk] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [paymentChoice,setPaymentChoice]=useState<'deposit'|'full'>('deposit');
+  const [payment,setPayment]=useState<any>(null);
   const [done, setDone] = useState<Done | null>(null);
   const attempt = useRef<string>(crypto.randomUUID());
 
@@ -171,7 +174,7 @@ export function SculptBooking() {
 
   const locked = !canPickTimes(zoneId);
   const ready = !!(sculpt && zone && !requestOnly && visit && option && date && time);
-  const needsCard = option?.kind === "buy";
+  const needsCard = option?.kind === "buy" && chosenBuy?.session_count!==1;
   const canConfirm = ready && !!user && hasWaiver && hasPhone && (!needsCard || !!cardId) && !busy;
 
   const rememberAndSignIn = () => {
@@ -182,6 +185,14 @@ export function SculptBooking() {
     if (!canConfirm || !sculpt || !zone) return;
     setBusy(true);
     try {
+      if(chosenBuy?.session_count===1){
+        const p=profile ?? nmProfile;
+        const contact={name:`${p?.first_name ?? ''} ${p?.last_name ?? ''}`.trim(),email:user?.email ?? '',phone:p?.phone ?? '',smsOptIn:false};
+        const access=newGuestCheckoutAccess();rememberGuestCheckout(access);
+        const {data,error}=await supabase.functions.invoke('spa-guest-checkout',{body:{action:'create',...access,...contact,serviceId:sculpt.id,date,time,zoneId,visitType:visit,paymentChoice,notes:notes.trim(),bookingSourceCaptureId:await bookingSourceCaptureId()}});
+        if(error||!data?.clientSecret)throw new Error(data?.error || 'Could not start payment.');
+        setPayment({...data,access,contact});return;
+      }
       const { data, error } = await supabase.functions.invoke("aella-sculpt-checkout", {
         body: {
           bookingSourceCaptureId: await bookingSourceCaptureId(),
@@ -222,6 +233,13 @@ export function SculptBooking() {
     }
   };
 
+  if(payment)return <section id="book" className="px-6 py-20"><div className="mx-auto max-w-3xl"><SpaGuestCheckout {...payment} onBack={()=>setPayment(null)} onComplete={async(access:GuestCheckoutAccess)=>{
+    const {data,error}=await supabase.functions.invoke('spa-guest-checkout',{body:{action:'read',...access}});
+    if(error||!data?.appointment?.id){toast.error('Payment confirmed. Open your bookings to view the appointment.');return;}
+    const {data:a,error:loadError}=await supabase.from('spa_appointments').select('*').eq('id',data.appointment.id).single();
+    if(loadError||!a){toast.error('Payment confirmed. Open your bookings to view the appointment.');return;}
+    qc.invalidateQueries({queryKey:['spa-appointments']});qc.invalidateQueries({queryKey:['spa-booked-slots']});setPayment(null);setDone({appointment:a as SpaAppointment,purchase:null,remaining:null});
+  }}/></div></section>;
   if (done) return <Confirmation done={done} lateFeeCents={lateFeeCents} preparation={preparation} providerNames={therapists} onAnother={() => { setDone(null); setTime(null); setOption(null); }} />;
 
   return (
@@ -390,10 +408,14 @@ export function SculptBooking() {
                           </div>
                         )
                       )}
+                      {chosenBuy?.session_count===1&&<RadioGroup aria-label="Booking payment" value={paymentChoice} onValueChange={v=>setPaymentChoice(v as 'deposit'|'full')}>
+                        <label className="flex gap-3"><RadioGroupItem value="deposit"/>{SPA_HOLD_NOTICE}</label>
+                        <label className="flex gap-3"><RadioGroupItem value="full"/>{SPA_FULL_PAYMENT_NOTICE}</label>
+                      </RadioGroup>}
                       <p className="text-xs leading-relaxed text-muted-foreground">{cancelPolicy(lateFeeCents)}</p>
                       <button type="button" disabled={!canConfirm} onClick={confirm} className={primary}>
                         {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-                        {busy ? "Booking…" : chosenBuy ? `Pay ${formatDollars(baseCents + feeCents)} & book` : "Book treatment"}
+                        {busy ? "Booking…" : chosenBuy ? (chosenBuy.session_count===1 ? 'Continue to Payment' : `Pay ${formatDollars(baseCents + feeCents)} & book`) : "Book treatment"}
                       </button>
                     </>
                   )}
@@ -522,6 +544,7 @@ function Confirmation({ done, lateFeeCents, preparation, providerNames, onAnothe
           <dt className="text-muted-foreground">Date</dt><dd>{longDate(a.appointment_date)}</dd>
           <dt className="text-muted-foreground">Time</dt><dd>{formatTime12h(a.appointment_time.slice(0, 5))}</dd>
           <dt className="text-muted-foreground">Location</dt><dd>{LOCATION}</dd>
+          {(a as any).deposit_cents>0&&<><dt className="text-muted-foreground">Paid</dt><dd>{formatDollars((a as any).deposit_cents)} appointment hold · applied to your treatment total</dd></>}
           {done.purchase && (<>
             <dt className="text-muted-foreground">Paid</dt>
             <dd>{formatDollars(done.purchase.chargedCents)} · {done.purchase.brand}{done.purchase.last4 ? ` •••• ${done.purchase.last4}` : ""} · {done.purchase.packageName}</dd>

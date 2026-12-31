@@ -1,4 +1,7 @@
+import { spaCancellationExempt, SPA_CANCELLATION_SMS } from './spaCancellationPolicy.ts';
+// @ts-ignore Deno resolves URL type imports at deployment.
 import type Stripe from 'https://esm.sh/stripe@18.5.0';
+// @ts-ignore Deno resolves npm specifiers at deployment.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 
 export function guestAccountSetupUrl(email: string) {
@@ -10,10 +13,12 @@ export function guestAccountSetupUrl(email: string) {
 export async function completeSpaGuestCheckout(admin: SupabaseClient, pi: Stripe.PaymentIntent, token?: string) {
   const { data: c, error } = await admin.from('spa_guest_checkouts').select('*').eq('payment_intent_id', pi.id).single();
   if (error || !c || !c.appointment_id || pi.status !== 'succeeded' || pi.currency !== 'usd' || pi.amount !== c.amount_cents || pi.amount_received !== c.amount_cents) throw new Error('Payment has not been confirmed');
+  if(c.status==='booked') return finishGuestCheckout(admin,c,typeof pi.customer==='string'?pi.customer:pi.customer?.id ?? null,token);
   // Card money collected for the service: the full price, or only the part a gift card did not cover.
   const base = Number(c.member_price ?? c.service_price);
-  const cardPart = Math.max(0, Math.round((base * 100 - (c.covered_cents ?? 0))) / 100);
-  const { error: appointmentError } = await admin.from('spa_appointments').update({ amount_paid: cardPart }).eq('id', c.appointment_id).eq('payment_intent_id', pi.id);
+  const cardPart = c.deposit_cents>0 ? c.deposit_cents/100 : Math.max(0, Math.round((base * 100 - (c.covered_cents ?? 0))) / 100);
+  const {data:existing}=await admin.from('spa_appointments').select('covered_checkout').eq('id',c.appointment_id).single();
+  const { error: appointmentError } = await admin.from('spa_appointments').update({ amount_paid: cardPart,deposit_cents:c.deposit_cents ?? 0,deposit_payment_intent_id:c.deposit_cents>0?pi.id:null,payment_choice:c.payment_choice ?? 'full',...(c.coupon_kind?{covered_checkout:{...(existing?.covered_checkout ?? {}),service_amount:(c.covered_cents ?? 0)/100,amount_paid:cardPart,payment_method:'card',...(c.coupon_kind==='gift_card'?{}:{voucher_code:c.coupon_code})}}:{}) }).eq('id', c.appointment_id).eq('payment_intent_id', pi.id);
   if (appointmentError) throw appointmentError;
   return finishGuestCheckout(admin, c, typeof pi.customer === 'string' ? pi.customer : pi.customer?.id ?? null, token);
 }
@@ -52,7 +57,8 @@ async function finishGuestCheckout(admin: SupabaseClient, c: any, customerId: st
     const [hh,mm] = c.appointment_time.split(':'); const h = Number(hh);
     const time = `${h % 12 || 12}:${mm} ${h >= 12 ? 'PM' : 'AM'}`;
     const wrap = /wrap/i.test(`${appointment?.service_category} ${appointment?.service_name}`);
-    const needsIntake = wrap || /massage|body/i.test(`${appointment?.service_category} ${appointment?.service_name}`);
+    const sculpt=appointment?.service_category==='Aella Body Lab';
+    const needsIntake = sculpt || wrap || /massage|body/i.test(`${appointment?.service_category} ${appointment?.service_name}`);
     // Mint a separate hashed capability for the email; never store the plaintext token.
     const emailToken = Array.from(crypto.getRandomValues(new Uint8Array(32))).map(v=>v.toString(16).padStart(2,'0')).join('');
     const emailHash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(emailToken)))).map(v=>v.toString(16).padStart(2,'0')).join('');
@@ -62,8 +68,9 @@ async function finishGuestCheckout(admin: SupabaseClient, c: any, customerId: st
     // Guests without an account get one clear link: email pre-filled, they only choose a password.
     const accountSetupUrl = c.user_id ? null : guestAccountSetupUrl(c.guest_email);
     const results = await Promise.allSettled([
-      admin.functions.invoke('send-email',{ body: { type:'spa_appointment_confirmation',to:c.guest_email,data:{ service:appointment?.service_name,date,time,duration:appointment?.duration_minutes,needsIntake,intakeKind:wrap?'body_wrap':'massage',intakeUrlPath,bookingsPath:'/portal/bookings',needsCard:false,guestCheckout:true,accountSetupUrl } } }),
+      admin.functions.invoke('send-email',{ body: { type:'spa_appointment_confirmation',to:c.guest_email,data:{ service:appointment?.service_name,date,time,duration:appointment?.duration_minutes,needsIntake,intakeKind:sculpt?'sculpt':wrap?'body_wrap':'massage',intakeUrlPath,bookingsPath:'/portal/bookings',needsCard:false,guestCheckout:true,accountSetupUrl,depositCents:c.deposit_cents ?? 0 } } }),
       c.sms_opt_in ? admin.functions.invoke('send-sms',{ body:{ to:{phone:c.guest_phone,userId:c.user_id || undefined},templateKey:'appointment-confirmation',variables:{ service:appointment?.service_name,date,time,provider:'Storm Wellness Club' },idempotencyKey:`spa-confirmation-${c.appointment_id}`,metadata:{source:'spa_guest_checkout',appointmentId:c.appointment_id} } }) : Promise.resolve(),
+      c.sms_opt_in && !spaCancellationExempt(appointment?.service_name ?? '') ? admin.functions.invoke('send-sms',{body:{to:{phone:c.guest_phone,userId:c.user_id || undefined},templateKey:'admin-custom',variables:{customBody:`Storm Wellness Club: ${SPA_CANCELLATION_SMS} Reply STOP to opt out.`},idempotencyKey:`spa-policy-note-${c.appointment_id}`,metadata:{source:'spa_guest_checkout',appointmentId:c.appointment_id}}}) : Promise.resolve(),
       c.sms_opt_in && accountSetupUrl ? admin.functions.invoke('send-sms',{ body:{ to:{phone:c.guest_phone},templateKey:'admin-custom',variables:{ customBody:`Storm Wellness Club: Your spa visit is booked. Set up your account with ${c.guest_email} to manage it: ${accountSetupUrl} Reply STOP to opt out.` },idempotencyKey:`spa-account-setup-${c.appointment_id}`,metadata:{source:'spa_guest_checkout',appointmentId:c.appointment_id} } }) : Promise.resolve(),
     ]);
     if (results[0].status === 'rejected' || (results[0].status === 'fulfilled' && results[0].value?.error)) await admin.from('spa_guest_checkouts').update({notified_at:null}).eq('id',c.id);

@@ -12,6 +12,7 @@ import { toast } from "sonner";
 const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 
 type Preview = {
+  feePolicy?:boolean; feeRefundCents?:number; cancellationFeeCents?:number; feeProcessingCents?:number;
   success: boolean; error?: string; fullNotice: boolean; status: string; settled: any; packageSession: boolean;
   giftCardCents: number; paidCents: number; cardChargedCents: number; refundCents: number; feeKeptCents: number;
   creditCents: number; refundedCents?: number; cardLast4?: string | null; stripeLookupFailed?: boolean; canRefund: boolean; canCredit: boolean;
@@ -43,7 +44,7 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
   });
 
   const settle = useMutation({
-    mutationFn: async (action: "refund" | "credit" | "cancel_only") => {
+    mutationFn: async (action: "refund" | "credit" | "fee_refund" | "cancel_only") => {
       if (onCancel) await onCancel();
       if (action === "cancel_only") return { success: true, action };
       const { data, error } = await supabase.functions.invoke("spa-cancel-settlement", {
@@ -54,7 +55,7 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
       return data;
     },
     onSuccess: (r: any) => {
-      if (r.action === "refund") toast.success(`Cancelled. Refunded ${money(r.refundCents)} to the card.`);
+      if (r.action === "refund"||r.action==='fee_refund') toast.success(`Cancelled. Refunded ${money(r.refundCents)} to the card.`);
       else if (r.action === "credit") toast.success(`Cancelled. Spa credit on file${r.credit_code ? ` (code ${r.credit_code})` : ""}.`);
       else toast.success("Appointment cancelled.");
       if (r.clientNotified) toast.success("Client was sent an email and text about it.");
@@ -78,8 +79,8 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
   if (s) {
     return (
       <div className="mt-2 rounded-md border bg-muted/40 p-2 text-xs">
-        {s.choice === "refund"
-          ? <>Refunded {money(s.refund_cents)} to card ({money(s.fee_kept_cents)} processing fee kept).</>
+        {s.choice === "refund"||s.choice==='fee_refund'
+          ? <>Refunded {money(s.refund_cents)} to card ({money(s.fee_kept_cents)} fees kept; cancellation fee {money(s.cancellation_fee_cents ?? 0)}).</>
           : <>Kept as spa credit: {money(s.credit_cents)} on file.</>}
         {s.gift_card_restored_cents > 0 && <> Gift card balance put back: {money(s.gift_card_restored_cents)}.</>}
         {s.is_late_cancel && <> Late cancel{s.override_reason ? ` — override: "${s.override_reason}"` : ""}.</>}
@@ -100,8 +101,8 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
           ? (onCancel ? "Late cancel (less than 24 hours' notice)" : "Cancelled with less than 24 hours' notice")
           : (onCancel ? "Cancel with 24+ hours' notice" : "Needs a decision: cancelled with 24+ hours' notice")}
       </p>
-      {late && hasMoney && <p className="text-muted-foreground">Policy is a full charge. You can still give spa credit, reschedule, or refund with an override.</p>}
-      {late && !hasMoney && !data.stripeLookupFailed && <p className="text-muted-foreground">Policy is a full charge.</p>}
+      {late && hasMoney && <p className="text-muted-foreground">The $50 cancellation fee applies. Refund the remaining payment minus processing fees, or waive the policy with an override.</p>}
+      {late && !hasMoney && !data.stripeLookupFailed && <p className="text-muted-foreground">The $50 cancellation fee applies.</p>}
       {!hasMoney && !data.stripeLookupFailed && !data.packageSession && <p className="text-muted-foreground">Nothing was paid on this booking, so there's nothing to refund or credit.</p>}
       <div className="text-muted-foreground space-y-0.5">
         {data.cardChargedCents > 0 && <p>Card paid {money(data.cardChargedCents)} · Refund {money(data.refundCents)} (keeps {money(data.feeKeptCents)} processing fee)</p>}
@@ -138,6 +139,7 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
         </span>
       </label>
       <div className="flex flex-wrap gap-2">
+        {late&&data.feePolicy&&<Button size="sm" disabled={busy||data.stripeLookupFailed} onClick={()=>settle.mutate('fee_refund')}>Keep $50 fee · Refund {money(data.feeRefundCents ?? 0)}</Button>}
         {data.canRefund && (
           <Button size="sm" disabled={busy || !refundAllowed} onClick={() => settle.mutate("refund")}>
             {busy ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : <RotateCcw className="h-3 w-3 mr-1" />}

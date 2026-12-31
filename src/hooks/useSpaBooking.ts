@@ -1,3 +1,4 @@
+import { SPA_CANCELLATION_SMS, spaCancellationExempt } from '../../supabase/functions/_shared/spaCancellationPolicy';
 import { fromZonedTime } from "date-fns-tz";
 import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { trackSpaBooked } from "@/lib/classAdEvents";
@@ -280,6 +281,7 @@ export async function sendSpaNotifications(args: {
               time: timeStr,
               provider,
               duration: a.duration_minutes,
+              depositCents: (a as any).deposit_cents,
               bookingsPath,
               needsIntake,
               intakeKind: isSculpt ? "sculpt" : /facial/i.test(a.service_category || "") ? "facial" : /wrap/i.test(`${a.service_category || ""} ${a.service_name || ""}`) ? "body_wrap" : "massage",
@@ -304,6 +306,9 @@ export async function sendSpaNotifications(args: {
             metadata: { source: "spa_booking", appointmentId: a.id },
           },
         })
+      : Promise.resolve(),
+    phone && smsOptIn && args.kind==='confirmation' && !spaCancellationExempt(a.service_name)
+      ? supabase.functions.invoke('send-sms',{body:{to:{phone,userId:a.user_id || undefined},templateKey:'admin-custom',variables:{customBody:`Storm Wellness Club: ${SPA_CANCELLATION_SMS} Reply STOP to opt out.`},idempotencyKey:`spa-policy-note-${a.id}`,metadata:{source:'spa_booking',appointmentId:a.id}}})
       : Promise.resolve(),
     phone && smsOptIn && setupText
       ? supabase.functions.invoke("send-sms", {

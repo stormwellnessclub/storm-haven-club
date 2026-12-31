@@ -1,3 +1,4 @@
+import { spaBookingCollection, spaCancellationExempt } from '../_shared/spaCancellationPolicy.ts';
 import Stripe from 'https://esm.sh/stripe@18.5.0';
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
@@ -72,13 +73,14 @@ Deno.serve(async req => {
       const {data: existing} = await admin.from('spa_guest_checkouts').select('*').eq('id',p.id).maybeSingle();
       if (existing) {
         if (existing.access_hash !== accessHash || existing.user_id !== userId) return reply({error:'Invalid checkout'},403);
+        const {data:existingService}=await admin.from('spa_services').select('name').eq('id',existing.service_id).maybeSingle();
         if (existing.payment_intent_id) {
           const pi = await stripe.paymentIntents.retrieve(existing.payment_intent_id);
-          return reply({clientSecret:pi.client_secret,amountCents:existing.amount_cents,mode:'payment',coveredCents:existing.covered_cents,couponKind:existing.coupon_kind});
+          return reply({clientSecret:pi.client_secret,amountCents:existing.amount_cents,mode:'payment',coveredCents:existing.covered_cents,couponKind:existing.coupon_kind,depositCents:existing.deposit_cents,policyApplies:!spaCancellationExempt(existingService?.name ?? "")});
         }
         if (existing.setup_intent_id) {
           const si = await stripe.setupIntents.retrieve(existing.setup_intent_id);
-          return reply({clientSecret:si.client_secret,amountCents:0,mode:'setup',coveredCents:existing.covered_cents,couponKind:existing.coupon_kind});
+          return reply({clientSecret:si.client_secret,amountCents:0,mode:'setup',coveredCents:existing.covered_cents,couponKind:existing.coupon_kind,depositCents:existing.deposit_cents,policyApplies:!spaCancellationExempt(existingService?.name ?? "")});
         }
       }
       const email = userEmail?.toLowerCase() ?? p.email;
@@ -95,7 +97,12 @@ Deno.serve(async req => {
       const same=selections.has(`${p.serviceId}|${p.date}|${p.time}`);
       if (selections.size>=10 && !same && !existing) return reject('rate_limited','Too many booking attempts in the last hour. Please call the club and we will book you directly.',429);
       const {data:s,error:serviceError} = await admin.from('spa_services').select('*').eq('id',p.serviceId).eq('is_active',true).single();
-      if (serviceError || !s || !['Massage','Body Wraps','Recovery'].includes(s.category) || /ozone/i.test(s.name)) return reject('service_unavailable','This treatment is not available for online booking. Please call the club to book it.',400);
+      if (serviceError || !s || !['Massage','Body Wraps','Recovery','Aella Body Lab'].includes(s.category) || /ozone/i.test(s.name)) return reject('service_unavailable','This treatment is not available for online booking. Please call the club to book it.',400);
+      if(s.category==='Aella Body Lab'){
+        if(!userId || !p.zoneId || !p.visitType) return reject('zone_required','Sign in and choose a treatment area and visit type.',400);
+        const {data:zone}=await admin.from('spa_treatment_zones').select('id,booking_mode').eq('id',p.zoneId).eq('service_key',s.service_key).eq('is_active',true).maybeSingle();
+        if(!zone||zone.booking_mode!=='book')return reject('request_only','That area takes appointment requests.',400);
+      }
       const hours = /outdoor sauna/i.test(s.name) ? p.hours : 1;
       const duration=s.duration_minutes*hours; const cleanup=s.cleanup_minutes ?? 15;
       const dateError = guestBookingDateError(s, p.date, p.time);
@@ -144,8 +151,10 @@ Deno.serve(async req => {
         if (typeof result==='string') return reply({success:false,error:result,field:'coupon'},200);
         coupon=result;
       }
-      const amount=amountDueCents(baseCents,coupon?.coveredCents ?? 0);
-      const {error:insertError}=await admin.from('spa_guest_checkouts').upsert({id:p.id,booking_source_capture_id:p.bookingSourceCaptureId ?? null,user_id:userId,access_hash:accessHash,service_id:s.id,availability_id:a.id,appointment_date:p.date,appointment_time:p.time,duration_minutes:duration,cleanup_minutes:cleanup,staff_id:a.therapist_id,room_id:a.room_id,guest_name:p.name,guest_email:email,guest_phone:p.phone,sms_opt_in:p.smsOptIn,notes:p.notes,service_price:price,member_price:memberPrice,amount_cents:amount,coupon_kind:coupon?.kind ?? null,coupon_code:coupon?.code ?? null,covered_cents:coupon?.coveredCents ?? 0});
+      const uncoveredCents=Math.max(0,baseCents-(coupon?.coveredCents ?? 0));
+      const collection=spaBookingCollection(uncoveredCents,p.paymentChoice,spaCancellationExempt(s.name));
+      const amount=collection.depositCents>0 ? collection.amountCents : amountDueCents(baseCents,coupon?.coveredCents ?? 0);
+      const {error:insertError}=await admin.from('spa_guest_checkouts').upsert({id:p.id,treatment_zone_id:p.zoneId ?? null,visit_type:p.visitType ?? null,booking_source_capture_id:p.bookingSourceCaptureId ?? null,user_id:userId,access_hash:accessHash,service_id:s.id,availability_id:a.id,appointment_date:p.date,appointment_time:p.time,duration_minutes:duration,cleanup_minutes:cleanup,staff_id:a.therapist_id,room_id:a.room_id,guest_name:p.name,guest_email:email,guest_phone:p.phone,sms_opt_in:p.smsOptIn,notes:p.notes,service_price:price,member_price:memberPrice,amount_cents:amount,deposit_cents:collection.depositCents,payment_choice:collection.depositCents>0?'deposit':'full',coupon_kind:coupon?.kind ?? null,coupon_code:coupon?.code ?? null,covered_cents:coupon?.coveredCents ?? 0});
       if (insertError) throw insertError;
       // One unpaid payment per guest: cancel this same caller's earlier unfinished attempts so Stripe isn't left with "Incomplete" piles.
       // Only attempts from the same signed-in account (or, for guests, the same private checkout token) are touched:
@@ -162,7 +171,7 @@ Deno.serve(async req => {
       }
       // Never reuse an existing customer's saved cards based on a typed email.
       const customer=await stripe.customers.create({email,name:p.name,phone:p.phone},{idempotencyKey:`spa-guest-customer-${p.id}`});
-      const extra={coveredCents:coupon?.coveredCents ?? 0,couponKind:coupon?.kind ?? null};
+      const extra={depositCents:collection.depositCents,remainingCents:Math.max(0,baseCents-(coupon?.coveredCents ?? 0)-(collection.depositCents || Math.max(0,baseCents-(coupon?.coveredCents ?? 0)))),policyApplies:!spaCancellationExempt(s.name),coveredCents:coupon?.coveredCents ?? 0,couponKind:coupon?.kind ?? null};
       if (amount===0) {
         // Fully covered: save the card for no-show/late-cancel policy only; nothing is charged.
         const si=await stripe.setupIntents.create({customer:customer.id,payment_method_types:['card'],usage:'off_session',description:`Card hold for spa booking: ${s.name}`,metadata:{type:'spa_guest_checkout_hold',checkout_id:p.id}},{idempotencyKey:`spa-guest-setup-${p.id}`});
@@ -170,7 +179,7 @@ Deno.serve(async req => {
         if (saveError) throw saveError;
         return reply({clientSecret:si.client_secret,amountCents:0,mode:'setup',...extra});
       }
-      const pi=await stripe.paymentIntents.create({amount,currency:'usd',customer:customer.id,payment_method_types:['card'],capture_method:'manual',setup_future_usage:'off_session',description:`Spa Service: ${s.name}${coupon?` (balance after ${coupon.label.toLowerCase()})`:''}`,metadata:{type:'spa_guest_checkout',checkout_id:p.id}},{idempotencyKey:`spa-guest-intent-${p.id}`});
+      const pi=await stripe.paymentIntents.create({amount,currency:'usd',customer:customer.id,payment_method_types:['card'],capture_method:'manual',setup_future_usage:'off_session',description:collection.depositCents>0 ? `Spa Aella: ${s.name} – $50 appointment hold` : `Spa Service: ${s.name}${coupon?` (balance after ${coupon.label.toLowerCase()})`:''}`,metadata:{type:'spa_guest_checkout',checkout_id:p.id}},{idempotencyKey:`spa-guest-intent-${p.id}`});
       const {error:saveError}=await admin.from('spa_guest_checkouts').update({payment_intent_id:pi.id}).eq('id',p.id);
       if (saveError) throw saveError;
       return reply({clientSecret:pi.client_secret,amountCents:amount,mode:'payment',...extra});

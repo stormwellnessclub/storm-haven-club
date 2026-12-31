@@ -34,7 +34,7 @@ export interface SeriesSummary {
 }
 
 export function summarizeSeries(pkg: SpaClientPackage, appointments: SeriesAppointment[], today: string): SeriesSummary {
-  const mine = appointments.filter((a) => a.client_package_id === pkg.id && a.status !== "cancelled");
+  const mine = appointments.filter((a) => a.client_package_id === pkg.id && !["cancelled","no_show"].includes(a.status));
   const used = mine.length;
   const remaining = Math.max(0, pkg.sessions_total - used);
   const expired = !!pkg.expires_on && pkg.expires_on < today;

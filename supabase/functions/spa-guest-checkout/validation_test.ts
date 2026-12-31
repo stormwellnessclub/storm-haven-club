@@ -20,3 +20,10 @@ Deno.test('Intake consent and client-only fields are enforced',()=>{
  assertEquals(massageSchema.safeParse({focus_areas:[],consent_signed:false}).success,false);
  assertEquals(wrapSchema.safeParse({signature_image:null,acknowledgements:{}}).success,false);
 });
+import { spaBookingCollection } from '../_shared/spaCancellationPolicy.ts';
+Deno.test('deposit and full payment remain distinct; fully covered services charge nothing',()=>{
+ assertEquals(spaBookingCollection(19500,'deposit',false),{amountCents:5000,depositCents:5000,remainingCents:14500});
+ assertEquals(spaBookingCollection(19500,'full',false),{amountCents:19500,depositCents:0,remainingCents:0});
+ assertEquals(spaBookingCollection(0,'deposit',false),{amountCents:0,depositCents:0,remainingCents:0});
+ assertEquals(spaBookingCollection(4000,'deposit',true).depositCents,0);
+});

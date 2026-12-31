@@ -17065,6 +17065,8 @@ export type Database = {
           created_via: string | null
           credit_id: string | null
           credit_type: Database["public"]["Enums"]["credit_type"] | null
+          deposit_cents: number
+          deposit_payment_intent_id: string | null
           duration_minutes: number
           guest_email: string | null
           guest_name: string | null
@@ -17073,6 +17075,7 @@ export type Database = {
           member_id: string | null
           member_notes: string | null
           member_price: number | null
+          payment_choice: string
           payment_intent_id: string | null
           payment_method: string | null
           reminder_24h_sent_at: string | null
@@ -17120,6 +17123,8 @@ export type Database = {
           created_via?: string | null
           credit_id?: string | null
           credit_type?: Database["public"]["Enums"]["credit_type"] | null
+          deposit_cents?: number
+          deposit_payment_intent_id?: string | null
           duration_minutes: number
           guest_email?: string | null
           guest_name?: string | null
@@ -17128,6 +17133,7 @@ export type Database = {
           member_id?: string | null
           member_notes?: string | null
           member_price?: number | null
+          payment_choice?: string
           payment_intent_id?: string | null
           payment_method?: string | null
           reminder_24h_sent_at?: string | null
@@ -17173,6 +17179,8 @@ export type Database = {
           created_via?: string | null
           credit_id?: string | null
           credit_type?: Database["public"]["Enums"]["credit_type"] | null
+          deposit_cents?: number
+          deposit_payment_intent_id?: string | null
           duration_minutes?: number
           guest_email?: string | null
           guest_name?: string | null
@@ -17181,6 +17189,7 @@ export type Database = {
           member_id?: string | null
           member_notes?: string | null
           member_price?: number | null
+          payment_choice?: string
           payment_intent_id?: string | null
           payment_method?: string | null
           reminder_24h_sent_at?: string | null
@@ -17427,6 +17436,7 @@ export type Database = {
       spa_cancellation_settlements: {
         Row: {
           appointment_id: string
+          cancellation_fee_cents: number
           card_charged_cents: number
           choice: string
           client_notified_at: string | null
@@ -17448,6 +17458,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           appointment_id: string
+          cancellation_fee_cents?: number
           card_charged_cents?: number
           choice: string
           client_notified_at?: string | null
@@ -17468,6 +17479,7 @@ export type Database = {
         }
         Update: {
           appointment_id?: string
+          cancellation_fee_cents?: number
           card_charged_cents?: number
           choice?: string
           client_notified_at?: string | null
@@ -17727,6 +17739,7 @@ export type Database = {
           covered_cents: number
           created_at: string
           decline_message: string | null
+          deposit_cents: number
           duration_minutes: number
           email_access_hash: string | null
           expires_at: string
@@ -17737,6 +17750,7 @@ export type Database = {
           member_price: number | null
           notes: string | null
           notified_at: string | null
+          payment_choice: string
           payment_intent_id: string | null
           room_id: string | null
           service_id: string
@@ -17747,7 +17761,9 @@ export type Database = {
           status: string
           stop_reason: string | null
           swept_at: string | null
+          treatment_zone_id: string | null
           user_id: string | null
+          visit_type: string | null
           waiver_agreement_id: string | null
           waiver_name: string | null
           waiver_signed_at: string | null
@@ -17768,6 +17784,7 @@ export type Database = {
           covered_cents?: number
           created_at?: string
           decline_message?: string | null
+          deposit_cents?: number
           duration_minutes: number
           email_access_hash?: string | null
           expires_at?: string
@@ -17778,6 +17795,7 @@ export type Database = {
           member_price?: number | null
           notes?: string | null
           notified_at?: string | null
+          payment_choice?: string
           payment_intent_id?: string | null
           room_id?: string | null
           service_id: string
@@ -17788,7 +17806,9 @@ export type Database = {
           status?: string
           stop_reason?: string | null
           swept_at?: string | null
+          treatment_zone_id?: string | null
           user_id?: string | null
+          visit_type?: string | null
           waiver_agreement_id?: string | null
           waiver_name?: string | null
           waiver_signed_at?: string | null
@@ -17808,6 +17828,7 @@ export type Database = {
           covered_cents?: number
           created_at?: string
           decline_message?: string | null
+          deposit_cents?: number
           duration_minutes?: number
           email_access_hash?: string | null
           expires_at?: string
@@ -17818,6 +17839,7 @@ export type Database = {
           member_price?: number | null
           notes?: string | null
           notified_at?: string | null
+          payment_choice?: string
           payment_intent_id?: string | null
           room_id?: string | null
           service_id?: string
@@ -17828,7 +17850,9 @@ export type Database = {
           status?: string
           stop_reason?: string | null
           swept_at?: string | null
+          treatment_zone_id?: string | null
           user_id?: string | null
+          visit_type?: string | null
           waiver_agreement_id?: string | null
           waiver_name?: string | null
           waiver_signed_at?: string | null
@@ -17839,6 +17863,13 @@ export type Database = {
             columns: ["appointment_id"]
             isOneToOne: true
             referencedRelation: "spa_appointments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "spa_guest_checkouts_treatment_zone_id_fkey"
+            columns: ["treatment_zone_id"]
+            isOneToOne: false
+            referencedRelation: "spa_treatment_zones"
             referencedColumns: ["id"]
           },
         ]
@@ -25505,6 +25536,7 @@ export type Database = {
           therapist_id: string
         }[]
       }
+      spa_cancellation_exempt: { Args: { p_name: string }; Returns: boolean }
       spa_closure_conflict_id: {
         Args: {
           p_cleanup: number
