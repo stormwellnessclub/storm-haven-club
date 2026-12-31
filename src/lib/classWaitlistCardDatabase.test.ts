@@ -38,6 +38,7 @@ beforeAll(async()=>{
  create function public.internal_task_token() returns text language sql as $$select 'practice-only'$$;`);
  await db.exec(readFileSync('docs/class-waitlist-card-safety.sql','utf8'));
  await db.exec(readFileSync('docs/class-waitlist-card-timer.sql','utf8'));
+ await db.exec(readFileSync('docs/class-waitlist-card-retries.sql','utf8'));
 },30000);
 beforeEach(async()=>{await db.exec(`reset role;truncate class_waitlist_card_attempts,class_bookings,class_waitlist,class_sessions,class_passes,member_credits,members,manual_charges;
  update test_auth set id='${staff}';insert into members values('${member}','${person}','active');
@@ -89,3 +90,35 @@ it('expired workers cannot finalize a payment after recovery has started',async(
  const a=(await reserve()).rows[0].r;await db.exec('reset role');const c=(await q('select claim_class_waitlist_card($1,false) r',[a.id])).rows[0].r;await q("update class_waitlist_card_attempts set state='recovery',payment_intent_id='pi_safe' where id=$1",[a.id]);await expect(q('select finish_class_waitlist_card($1,$2,$3)',[a.id,'pi_safe',c.lease_token])).rejects.toThrow('being recovered');
 });
 it('legacy card promotion is refused rather than accepting payment before booking checks',async()=>{await expect(promote('dropin',null,null,'pi_old')).rejects.toThrow('updated staff page');});
+
+it.each(['missing card','declined card','refunded payment'])('%s allows a fresh staff attempt while preserving payment history',async reason=>{
+ const old=(await reserve()).rows[0].r;
+ await db.exec('reset role');
+ await q('update class_waitlist_card_attempts set state=$2,payment_intent_id=$3,refund_id=$4,error=$5 where id=$1',
+  [old.id,reason==='refunded payment'?'refunded':'failed',reason==='missing card'?null:'pi_old',reason==='refunded payment'?'re_old':null,reason]);
+ await db.exec('set role authenticated');
+ const next=(await reserve()).rows[0].r;
+ expect(next.id).not.toBe(old.id);expect(next.state).toBe('reserved');expect(next.payment_intent_id).toBeNull();
+ expect((await reserve()).rows[0].r.id).toBe(next.id);
+ await db.exec('reset role');
+ const history=(await q('select * from class_waitlist_card_attempts where id=$1',[old.id])).rows[0];
+ expect(history.error).toBe(reason);expect(history.payment_intent_id).toBe(reason==='missing card'?null:'pi_old');
+ expect((await q('select claim_class_waitlist_card($1,true) r',[old.id])).rows[0].r.acquired).toBe(false);
+ const c=(await q('select claim_class_waitlist_card($1,false) r',[next.id])).rows[0].r;
+ expect(c.acquired).toBe(true);
+ await q("update class_waitlist_card_attempts set payment_intent_id='pi_new' where id=$1",[next.id]);
+ await q("insert into manual_charges(user_id,stripe_payment_intent_id,status,amount,metadata) values($1,'pi_new','succeeded',2606,$2)",[person,JSON.stringify({class_card_attempt_id:next.id})]);
+ expect((await q('select finish_class_waitlist_card($1,$2,$3) r',[next.id,'pi_new',c.lease_token])).rows[0].r.success).toBe(true);
+ expect((await q('select count(*)::int n from class_bookings')).rows[0].n).toBe(1);
+ await db.exec('set role authenticated');expect((await reserve()).rows[0].r.id).toBe(next.id);
+});
+it.each(['processing','recovery','completed'])('%s attempts are reused, never replaced by another payment',async status=>{
+ const a=(await reserve()).rows[0].r;await db.exec('reset role');await q('update class_waitlist_card_attempts set state=$2 where id=$1',[a.id,status]);await db.exec('set role authenticated');
+ expect((await reserve()).rows[0].r.id).toBe(a.id);
+});
+it.each(['full','cancelled','membership changed'])('a fresh retry revalidates %s before reserving or charging',async condition=>{
+ const a=(await reserve()).rows[0].r;await db.exec('reset role');await q("update class_waitlist_card_attempts set state='failed' where id=$1",[a.id]);
+ await db.exec(condition==='full'?'update class_sessions set current_enrollment=2':condition==='cancelled'?'update class_sessions set is_cancelled=true':"update members set status='cancelled'");
+ await db.exec('set role authenticated');await expect(reserve()).rejects.toThrow(condition==='full'?'Class is full':condition==='cancelled'?'cancelled':'Member rate requires');
+ await db.exec('reset role');expect((await q('select count(*)::int n from class_waitlist_card_attempts')).rows[0].n).toBe(1);
+});

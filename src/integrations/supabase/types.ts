@@ -3143,7 +3143,7 @@ export type Database = {
           {
             foreignKeyName: "class_waitlist_card_attempts_waitlist_id_fkey"
             columns: ["waitlist_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "class_waitlist"
             referencedColumns: ["id"]
           },

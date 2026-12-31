@@ -272,12 +272,21 @@ export default function ClassRoster() {
         .select("user_id, first_name, last_name, email")
         .in("user_id", userIds);
 
-      const { data: attempts, error: attemptError } = await supabase
-        .from("class_waitlist_card_attempts")
-        .select("waitlist_id, state, error")
-        .in("waitlist_id", data.map(w => w.id));
-      if (attemptError) throw attemptError;
-      const attemptMap = new Map(attempts?.map(a => [a.waitlist_id, a]) || []);
+      // Fetch one latest attempt per entry: old failures remain auditable but must
+      // not overwrite the current result, even after many retries / the row cap.
+      const attempts = await Promise.all(data.map(async w => {
+        const { data: attempt, error } = await supabase
+          .from("class_waitlist_card_attempts")
+          .select("waitlist_id, state, error")
+          .eq("waitlist_id", w.id)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (error) throw error;
+        return [w.id, attempt] as const;
+      }));
+      const attemptMap = new Map(attempts);
       const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
       return data.map(w => ({ ...w, profile: profileMap.get(w.user_id) || null, cardAttempt: attemptMap.get(w.id) || null }));
     },

@@ -1,5 +1,10 @@
 # Booking conversion roadmap
 
+## Waitlist card retries (December 31)
+- [x] Preserve failed/refunded attempts and allow a new staff-requested attempt after a settled failure, rechecking seats and eligibility; unresolved payments retain the existing attempt. Applied 0321 and verified the live function and partial unique index.
+- [x] Verify missing-card/decline/refund retries, duplicate prevention and latest-attempt staff display. Isolated database/payment tests and the real Front Desk page with simulated failure then success pass; all browser payments, writes and messages intercepted. Screen update needs publishing; retry rules are already live.
+- Migration tool warned that unrelated historical entry 0204 was previously skipped; not reapplied or modified in this request.
+
 ## Therapist booking texts (December 19)
 - [x] Add own-booking texts with treatment, duration, date/time only, using the existing club texting service; six isolated tests pass and the deployed no-send check selects Teresa for the 90-minute Fire & Ice booking. No production test texts.
 - [x] Owner chose therapist request texts only after staff assignment. New requests stay unassigned; staff assignment retains qualification/availability checks and the existing own-therapist text path. 22 isolated assignment/notification tests pass; deployed rule verified and preview build OK. No production test messages; live staff assignment/text delivery was intentionally not exercised.

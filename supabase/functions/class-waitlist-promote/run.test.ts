@@ -36,6 +36,14 @@ it('simultaneous or repeated requests never start a second payment',async()=>{
 it('terminal refunded attempts cannot be charged again',async()=>{
  const d=deps();expect((await runCardPromotion({...a,state:'refunded',error:'Refunded'},d)).success).toBe(false);expect(d.intent).not.toHaveBeenCalled();
 });
+it.each(['No card on file','Card declined'])('a new reserved attempt can succeed after %s without reusing the old payment',async message=>{
+ const failed=deps({intent:vi.fn(async()=>{throw new Error(message)}),recovering:vi.fn(async()=>({...a,state:'recovery',payment_intent_id:null}))});
+ expect((await runCardPromotion(a,failed)).payment_state).toBe('failed');expect(failed.confirm).not.toHaveBeenCalled();
+ const old=deps();expect((await runCardPromotion({...a,state:'failed'},old)).success).toBe(false);expect(old.intent).not.toHaveBeenCalled();
+ const next=deps({intent:vi.fn(async()=>({id:'pi_new',status:'requires_confirmation'})),confirm:vi.fn(async()=>({id:'pi_new',status:'succeeded'}))});
+ expect((await runCardPromotion({...a,id:'new_attempt',payment_intent_id:null},next)).success).toBe(true);
+ expect(next.confirm).toHaveBeenCalledWith('pi_new');expect(next.finish).toHaveBeenCalledWith('pi_new');expect(next.refund).not.toHaveBeenCalled();
+});
 it('a payment still processing remains recovery-needed if it cannot be cancelled',async()=>{
  const d=deps({intent:vi.fn(async()=>({id:'pi',status:'processing'})),retrieve:vi.fn(async()=>({id:'pi',status:'processing'})),cancel:vi.fn(async()=>{throw new Error('Processing')})});expect((await runCardPromotion(a,d,true)).payment_state).toBe('recovery');expect(d.refund).not.toHaveBeenCalled();
 });

@@ -2248,6 +2248,13 @@
       "when": 1798680973280,
       "tag": "0320_class_waitlist_card_expiry_timer",
       "breakpoints": true
+    },
+    {
+      "idx": 321,
+      "version": "7",
+      "when": 1798740927733,
+      "tag": "0321_class_waitlist_card_safe_retries",
+      "breakpoints": true
     }
   ]
 }
