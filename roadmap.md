@@ -743,3 +743,5 @@
 - [x] Cancelled Jaime's December 26 facial, preserving information; no charge, refund or messages.
 - [x] Produced and visually checked one-page employee and internal drafts with 11 completed treatments, $94.75 card tips and $60 owner-confirmed cash tips.
 - [x] Created final employee and internal sheets: 12 performed treatments, $495.83 service, $78 turnover, $94.75 card tips; payout $668.58, $60 cash already received separate.
+
+- [x] Revised both final payroll sheets (v2): Kevin completed with $35 cash; total cash received $95, payout unchanged at $668.58. Mariam Sculpt visits remain in prior payroll only; preserved all earlier files.
