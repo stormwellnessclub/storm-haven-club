@@ -1,3 +1,4 @@
+import { fromZonedTime } from "date-fns-tz";
 import { bookingSourceCaptureId } from "@/lib/spaBookingSourceCapture";
 import { trackSpaBooked } from "@/lib/classAdEvents";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -672,7 +673,7 @@ export function useCancelSpaAppointment() {
       // Late cancellations on services with their own policy (e.g. Aella Sculpt) are recorded by the
       // database; charge that fee to the saved card now. Nothing is charged when nothing is owed.
       try {
-        const startsIn = new Date(`${appt.appointment_date}T${appt.appointment_time}`).getTime() - Date.now();
+        const startsIn = fromZonedTime(`${appt.appointment_date}T${appt.appointment_time}`, "America/Detroit").getTime() - Date.now();
         if (startsIn < 24 * 3600 * 1000) {
           const { data: fee } = await supabase.functions.invoke("spa-policy-charge", {
             body: { appointmentId: appt.id, idempotencyKey: crypto.randomUUID() },

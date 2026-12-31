@@ -2283,6 +2283,20 @@
       "when": 1798750465775,
       "tag": "0325_pt_booking_uses_next_package",
       "breakpoints": true
+    },
+    {
+      "idx": 326,
+      "version": "7",
+      "when": 1798750832398,
+      "tag": "0326_spa_client_change_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 327,
+      "version": "7",
+      "when": 1798750980654,
+      "tag": "0327_spa_change_request_coverage_guard",
+      "breakpoints": true
     }
   ]
 }

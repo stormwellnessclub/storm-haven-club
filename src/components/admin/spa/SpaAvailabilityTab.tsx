@@ -1,3 +1,4 @@
+import { SpaChangeRequests } from "./SpaChangeRequests";
 import { SpaSetupStatus } from "./SpaSetupStatus";
 import { useStaffSpaSetup } from "@/hooks/useStaffSpaSetup";
 import { useState, useMemo } from "react";
@@ -268,6 +269,7 @@ export function SpaAvailabilityTab({ initialView, initialDate }: SpaAvailability
 
   return (
     <div className="space-y-4">
+      <SpaChangeRequests />
       <Tabs value={subTab} onValueChange={setSubTab}>
         <div className="flex flex-wrap gap-3 items-center justify-between">
           <TabsList>

@@ -1,3 +1,5 @@
+import { SpaChangeRequests } from "@/components/admin/spa/SpaChangeRequests";
+import { fromZonedTime } from "date-fns-tz";
 import { dayFrom, useSpotlight } from "@/lib/recordLink";
 import { SpaSetupStatus } from "@/components/admin/spa/SpaSetupStatus";
 import { useStaffSpaSetup } from "@/hooks/useStaffSpaSetup";
@@ -110,13 +112,13 @@ export default function Appointments() {
   const { data: settledIds } = useQuery({
     queryKey: ["spa-cancel-settlements"],
     queryFn: async () => {
-      const { data, error } = await supabase.from("spa_cancellation_settlements").select("appointment_id");
+      const { data, error } = await supabase.from("spa_cancellation_settlements").select("appointment_id").eq("status", "done");
       if (error) throw error;
       return new Set((data || []).map((r) => r.appointment_id));
     },
   });
   const startMs = (a: AdminSpaAppointment) => {
-    const t = new Date(`${a.appointment_date}T${a.appointment_time}`).getTime();
+    const t = fromZonedTime(`${a.appointment_date}T${a.appointment_time}`, "America/Detroit").getTime();
     return t;
   };
   const hasMoney = (a: AdminSpaAppointment) =>
@@ -477,6 +479,7 @@ export default function Appointments() {
   return (
     <AdminLayout title="Appointments">
       <div className="space-y-6">
+        <SpaChangeRequests />
         {/* Quick Actions */}
         <div className="flex gap-3 flex-wrap">
           <Button onClick={() => setShowBookingModal(true)}>

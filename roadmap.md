@@ -775,3 +775,11 @@
 - [x] Storm's 11:30 AM–1:30 PM Friday window was dated Thursday December 31 and applied to no day; moved to Friday January 1, 2027.
 - [x] Hours screen sets the day from the start date and refuses dates that never include the chosen day. Tested by rule only; not clicked through on screen.
 - [x] Bookings use the client's next same-type package when the chosen one is fully held (0325); booking window shows held sessions and picks a package with a free one. Ten tests and a simulated booking-window check passed with all saves blocked; Ammanee's session was not booked. Screen changes need publishing.
+
+## Spa early cancellation choices
+- [x] Store client refund/reschedule/credit requests with authoritative Detroit notice and ownership checks; never move money automatically.
+- [x] Use one choice screen in both client booking lists; preserve appointments on reschedule requests.
+- [x] Show pending requests in Admin, Front Desk and therapist schedule; processing settlements remain pending, never reported as done.
+- [x] Test request rules and client/staff screens without real cancellations, charges or sends.
+
+- Verified 13 request-rule tests and eight simulated browser checks, with all writes intercepted. Frontend changes need publishing; no real appointment, money or messages changed. Existing interrupted-settlement recovery remains outside this request.

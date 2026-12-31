@@ -17052,6 +17052,10 @@ export type Database = {
           cancelled_at: string | null
           checked_in_at: string | null
           cleanup_minutes: number
+          client_change_choice: string | null
+          client_change_note: string | null
+          client_change_requested_at: string | null
+          client_change_resolved_at: string | null
           client_package_id: string | null
           completed_at: string | null
           covered_checkout: Json | null
@@ -17103,6 +17107,10 @@ export type Database = {
           cancelled_at?: string | null
           checked_in_at?: string | null
           cleanup_minutes?: number
+          client_change_choice?: string | null
+          client_change_note?: string | null
+          client_change_requested_at?: string | null
+          client_change_resolved_at?: string | null
           client_package_id?: string | null
           completed_at?: string | null
           covered_checkout?: Json | null
@@ -17152,6 +17160,10 @@ export type Database = {
           cancelled_at?: string | null
           checked_in_at?: string | null
           cleanup_minutes?: number
+          client_change_choice?: string | null
+          client_change_note?: string | null
+          client_change_requested_at?: string | null
+          client_change_resolved_at?: string | null
           client_package_id?: string | null
           completed_at?: string | null
           covered_checkout?: Json | null
@@ -25361,6 +25373,10 @@ export type Database = {
         }
         Returns: Json
       }
+      request_spa_appointment_change: {
+        Args: { p_appointment_id: string; p_choice: string; p_note?: string }
+        Returns: Json
+      }
       reschedule_gift_card: {
         Args: { p_gift_card_id: string; p_new_time: string }
         Returns: Json
@@ -25617,6 +25633,10 @@ export type Database = {
           sent_at: string
           status: string
         }[]
+      }
+      staff_complete_spa_change_request: {
+        Args: { p_appointment_id: string }
+        Returns: undefined
       }
       staff_get_kids_care_children: {
         Args: { _user_id: string }

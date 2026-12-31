@@ -1,3 +1,5 @@
+import { SpaChangeRequestDialog } from "./SpaChangeRequestDialog";
+import { spaChangeIsPending, spaChangeLabels } from "@/lib/spaChangeRequests";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
@@ -20,7 +22,7 @@ import { toast } from "sonner";
 import { formatTime12h } from "@/lib/timeFormat";
 import { CANCELLATION_POLICY_TEXT } from "@/components/booking/CancellationPolicyText";
 import { useUpcomingBookings, useCancelBooking } from "@/hooks/useBooking";
-import { useMySpaAppointments, useCancelSpaAppointment, useSpaLateCancelFees } from "@/hooks/useSpaBooking";
+import { useMySpaAppointments } from "@/hooks/useSpaBooking";
 import { useMyKidsCareBookings, useCancelKidsCareBooking } from "@/hooks/useKidsCareBooking";
 
 type Kind = "class" | "spa" | "kids";
@@ -54,10 +56,9 @@ export function UpcomingBookingsPanel({ scope = "member" }: UpcomingBookingsPane
   const { data: kidsBookings, isLoading: kidsLoading } = useMyKidsCareBookings();
 
   const cancelClass = useCancelBooking();
-  const cancelSpa = useCancelSpaAppointment();
-  const { data: lateFees } = useSpaLateCancelFees();
   const cancelKids = useCancelKidsCareBooking();
 
+  const [spaChange, setSpaChange] = useState<Row | null>(null);
   const [pending, setPending] = useState<Row | null>(null);
   const [mode, setMode] = useState<"cancel" | "reschedule">("cancel");
 
@@ -127,10 +128,12 @@ export function UpcomingBookingsPanel({ scope = "member" }: UpcomingBookingsPane
   if (!isLoading && rows.length === 0) return null;
 
   const startCancel = (row: Row) => {
+    if (row.kind === "spa") { setMode("cancel"); setSpaChange(row); return; }
     setMode("cancel");
     setPending(row);
   };
   const startReschedule = (row: Row) => {
+    if (row.kind === "spa") { setMode("reschedule"); setSpaChange(row); return; }
     setMode("reschedule");
     setPending(row);
   };
@@ -149,7 +152,7 @@ export function UpcomingBookingsPanel({ scope = "member" }: UpcomingBookingsPane
       if (row.kind === "class") {
         await cancelClass.mutateAsync(row.id);
       } else if (row.kind === "spa") {
-        await cancelSpa.mutateAsync({ appointmentId: row.id });
+        throw new Error("Use the spa change request screen.");
       } else {
         await cancelKids.mutateAsync({ bookingId: row.id });
       }
@@ -205,6 +208,7 @@ export function UpcomingBookingsPanel({ scope = "member" }: UpcomingBookingsPane
                     <span className="font-medium text-sm truncate">{row.title}</span>
                     <Badge variant="secondary" className="text-[10px] px-1.5 py-0">{meta.label}</Badge>
                   </div>
+                  {row.kind === "spa" && spaChangeIsPending(row.raw) && <p className="text-xs text-muted-foreground">Awaiting staff review: {spaChangeLabels[row.raw.client_change_choice]}</p>}
                   <div className="flex items-center gap-3 text-[11px] text-muted-foreground mt-0.5">
                     <span className="flex items-center gap-1">
                       <Calendar className="h-3 w-3" />
@@ -243,6 +247,7 @@ export function UpcomingBookingsPanel({ scope = "member" }: UpcomingBookingsPane
         </ul>
       )}
 
+      <SpaChangeRequestDialog appointment={spaChange?.raw ?? null} initialChoice={mode === "reschedule" ? "reschedule" : undefined} onClose={() => setSpaChange(null)} />
       <AlertDialog open={!!pending} onOpenChange={(o) => !o && setPending(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -263,13 +268,6 @@ export function UpcomingBookingsPanel({ scope = "member" }: UpcomingBookingsPane
                     We'll cancel this booking and take you to pick a new time.
                     Your credit or pass will be refunded
                     {pending && isLateCancel(pending) ? " only if outside the 24-hour window" : ""}.
-                  </div>
-                ) : pending && isLateCancel(pending) && pending.kind === "spa" && lateFees?.get(String(pending.raw?.service_id)) ? (
-                  <div>
-                    This starts in less than 24 hours. A{" "}
-                    <strong>late cancellation charge of ${(lateFees.get(String(pending.raw?.service_id))! / 100).toFixed(2)}</strong>{" "}
-                    (plus card fee) will be charged to your card on file.
-                    {pending.raw?.client_package_id ? " The treatment goes back to your series." : ""}
                   </div>
                 ) : pending && isLateCancel(pending) ? (
                   <div>

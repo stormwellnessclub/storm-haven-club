@@ -353,6 +353,7 @@ export function useUpdateSpaAppointmentStatus() {
       }
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["spa-change-requests"] });
       queryClient.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-booked-slots"] });
@@ -440,6 +441,7 @@ export function useUpdateSpaAppointment() {
       return result;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["spa-change-requests"] });
       queryClient.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-booked-slots"] });
@@ -470,6 +472,7 @@ export function useDeleteSpaAppointment() {
       return appointmentId;
     },
     onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["spa-change-requests"] });
       queryClient.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-appointments"] });
       queryClient.invalidateQueries({ queryKey: ["spa-booked-slots"] });

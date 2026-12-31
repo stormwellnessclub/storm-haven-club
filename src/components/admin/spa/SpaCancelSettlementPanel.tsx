@@ -1,3 +1,4 @@
+import { spaSettlementDone } from "@/lib/spaChangeRequests";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
@@ -59,6 +60,8 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
       if (r.clientNotified) toast.success("Client was sent an email and text about it.");
       qc.invalidateQueries({ queryKey: ["spa-cancel-settlement", appointmentId] });
       qc.invalidateQueries({ queryKey: ["spa-cancel-settlements"] });
+      qc.invalidateQueries({ queryKey: ["spa-change-requests"] });
+      qc.invalidateQueries({ queryKey: ["spa-appointments"] });
       qc.invalidateQueries({ queryKey: ["admin-spa-appointments"] });
       onClose?.();
     },
@@ -69,6 +72,9 @@ export function SpaCancelSettlementPanel({ appointmentId, onCancel, onReschedule
   if (!data?.success) return <div className="mt-2 text-xs text-destructive">{data?.error ?? "Couldn't load payment details."}</div>;
 
   const s = data.settled;
+  if (s && !spaSettlementDone(s)) {
+    return <div role="status" className="mt-2 rounded-md border p-3 text-sm">Payment decision is still processing — refund or spa credit is not confirmed. Do not issue another payment decision.</div>;
+  }
   if (s) {
     return (
       <div className="mt-2 rounded-md border bg-muted/40 p-2 text-xs">

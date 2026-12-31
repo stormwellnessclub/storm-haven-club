@@ -20,7 +20,7 @@ export function UpcomingSpaAppointmentsCard({ canCancel = true }: { canCancel?: 
           <SpaAppointmentRow key={a.id} appt={a} showCancel={canCancel} showIntake />
         ))}
         <p className="text-[11px] text-muted-foreground pt-1">
-          Free cancellation up to 24 hours before your appointment.
+          More than 24 hours before your appointment: refund minus payment processing fees, reschedule, or spa credit.
         </p>
       </CardContent>
     </Card>

@@ -1,11 +1,12 @@
+import { SpaChangeRequestDialog } from "@/components/booking/SpaChangeRequestDialog";
+import { spaChangeIsPending, spaChangeLabels } from "@/lib/spaChangeRequests";
 import { useEffect, useRef, useState } from "react";
 import { ClipboardCheck, Sparkles, User, X } from "lucide-react";
-import { format, parseISO, differenceInHours } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatTime12h } from "@/lib/timeFormat";
 import type { SpaApptWithStaff } from "@/hooks/useAllAppointmentHistory";
-import { useCancelSpaAppointment, useSpaLateCancelFees } from "@/hooks/useSpaBooking";
 import { useIntakeForm } from "@/hooks/useSpaIntake";
 import { IntakeFormDialog } from "@/components/spa/IntakeFormDialog";
 import { intakeKindFor, useBodyWrapIntake } from "@/hooks/useBodyWrapIntake";
@@ -26,9 +27,7 @@ export function SpaAppointmentRow({
   /** Open the intake dialog automatically (deep link from email). */
   autoOpenIntake?: boolean;
 }) {
-  const cancel = useCancelSpaAppointment();
-  const { data: lateFees } = useSpaLateCancelFees();
-  const lateFeeCents = lateFees?.get(String(appt.service_id)) ?? null;
+  const [changeOpen, setChangeOpen] = useState(false);
   const [intakeOpen, setIntakeOpen] = useState(false);
   const autoOpenedRef = useRef(false);
 
@@ -57,24 +56,10 @@ export function SpaAppointmentRow({
 
 
   const date = parseISO(appt.appointment_date);
-  const hoursOut = differenceInHours(
-    parseISO(`${appt.appointment_date}T${appt.appointment_time}`),
-    new Date()
-  );
-
-  async function handleCancel() {
-    const warn =
-      hoursOut < 24
-        ? lateFeeCents
-          ? `This is less than 24 hours away. A late cancellation charge of $${(lateFeeCents / 100).toFixed(2)} (plus card fee) will be charged to your card on file.${appt.client_package_id ? " The treatment goes back to your series." : ""} Continue?`
-          : "This is less than 24 hours away. Cancelling may forfeit your credit. Continue?"
-        : "Cancel this spa appointment?";
-    if (!window.confirm(warn)) return;
-    await cancel.mutateAsync({ appointmentId: appt.id });
-  }
 
   return (
     <div className="flex items-start justify-between gap-2 p-3 rounded-lg bg-secondary/50 flex-wrap">
+      <SpaChangeRequestDialog appointment={changeOpen ? appt : null} onClose={() => setChangeOpen(false)} />
       <div className="flex items-start gap-3 min-w-0 flex-1">
         <Sparkles className="h-5 w-5 text-muted-foreground shrink-0 mt-0.5" />
         <div className="min-w-0">
@@ -83,6 +68,7 @@ export function SpaAppointmentRow({
             {format(date, "EEE, MMM d, yyyy")} · {formatTime12h(appt.appointment_time)} ·{" "}
             {appt.duration_minutes} min
           </p>
+          {spaChangeIsPending(appt) && <p className="text-xs text-muted-foreground">Awaiting staff review: {spaChangeLabels[(appt as any).client_change_choice]}</p>}
           {showIntake && needsIntake && intakeMissing && (
             <p className="text-xs text-amber-600 dark:text-amber-400 mt-1 flex items-center gap-1">
               <ClipboardCheck className="h-3 w-3" />
@@ -122,7 +108,7 @@ export function SpaAppointmentRow({
           </Button>
         )}
         {showCancel && (
-          <Button size="sm" variant="ghost" onClick={handleCancel} disabled={cancel.isPending}>
+          <Button size="sm" variant="ghost" onClick={() => setChangeOpen(true)}>
             <X className="h-3.5 w-3.5 mr-1" />
             Cancel
           </Button>
