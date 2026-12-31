@@ -2276,6 +2276,13 @@
       "when": 1798745430004,
       "tag": "0324_frontdesk_register_item_prices",
       "breakpoints": true
+    },
+    {
+      "idx": 325,
+      "version": "7",
+      "when": 1798750465775,
+      "tag": "0325_pt_booking_uses_next_package",
+      "breakpoints": true
     }
   ]
 }

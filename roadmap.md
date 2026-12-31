@@ -770,3 +770,8 @@
 - [x] Add drag-to-move PT calendar appointments and owner-only saved availability override choice; retain real booking-clash checks. Applied 0322/0323; existing reschedule checks still decide every move.
 - [x] Eight isolated calendar-time/owner-permission tests passed. Actual calendar drag, saved choice/reload, hard clash rejection and phone details passed with simulated staff/data and all writes/sends intercepted; no real appointments moved. Screen needs publishing. Specific earlier refusal remains unconfirmed without appointment details; preview account has no staff roles.
 - Unrelated historical migration 0204 remains skipped as reported by the migration tool; not reapplied or changed.
+
+## Storm January 1 hours and package booking (December 31)
+- [x] Storm's 11:30 AM–1:30 PM Friday window was dated Thursday December 31 and applied to no day; moved to Friday January 1, 2027.
+- [x] Hours screen sets the day from the start date and refuses dates that never include the chosen day. Tested by rule only; not clicked through on screen.
+- [x] Bookings use the client's next same-type package when the chosen one is fully held (0325); booking window shows held sessions and picks a package with a free one. Ten tests and a simulated booking-window check passed with all saves blocked; Ammanee's session was not booked. Screen changes need publishing.

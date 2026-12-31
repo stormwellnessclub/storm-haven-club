@@ -30,6 +30,7 @@ import { Link } from "react-router-dom";
 import { PT_FORMAT_LABEL, PT_FORMATS, PtFormat } from "@/lib/ptFormat";
 import { TrainerFormDialog, TrainerFormValues } from "@/components/admin/pt/TrainerFormDialog";
 import { PreviousRow, PreviousSection, UndoBar, removedLine, useRemovedSchedule, useScheduleRemoval } from "@/components/admin/pt/TrainerScheduleHistory";
+import { datesIncludeWeekday, weekdayOfDate } from "@/lib/ptHoursDates";
 import { detroitDay, exceptionPassed, hoursEnded, splitPast } from "@/lib/ptPastSchedule";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -452,6 +453,9 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
   async function add() {
     if (end <= start) return toast.error("End time must be after start");
     if (effStart && effEnd && effEnd < effStart) return toast.error("End date must be on or after start date");
+    if (!datesIncludeWeekday(effStart, effEnd, weekday)) {
+      return toast.error(`Those dates don't include a ${WEEKDAYS[weekday]}, so these hours would never apply. Change the day or the dates.`);
+    }
     setSaving(true);
     try {
       await saveWindow.mutateAsync({
@@ -519,14 +523,14 @@ function AvailabilityEditor({ trainer }: { trainer: Instructor }) {
         <div className="grid grid-cols-2 gap-2">
           <div>
             <Label className="text-xs">Starts on (optional)</Label>
-            <Input aria-label="Starts on (optional)" type="date" value={effStart} onChange={(e) => setEffStart(e.target.value)} />
+            <Input aria-label="Starts on (optional)" type="date" value={effStart} onChange={(e) => { setEffStart(e.target.value); const d = weekdayOfDate(e.target.value); if (d !== null) setWeekday(d); }} />
           </div>
           <div>
             <Label className="text-xs">Ends on (optional)</Label>
             <Input aria-label="Ends on (optional)" type="date" value={effEnd} onChange={(e) => setEffEnd(e.target.value)} />
           </div>
         </div>
-        <p className="text-[11px] text-muted-foreground">Leave dates empty for an ongoing weekly window.</p>
+        <p className="text-[11px] text-muted-foreground">Leave dates empty for an ongoing weekly window. Choosing a start date sets the day to match.</p>
         <div>
           <Label className="text-xs">Label (optional)</Label>
           <Input aria-label="Label (optional)" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="e.g. Summer hours" />

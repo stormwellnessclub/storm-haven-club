@@ -1,3 +1,4 @@
+import { choosePass, heldByPass, passSessionsText } from "@/lib/ptPassChoice";
 import { TimeSelect12h } from "@/components/admin/TimeSelect12h";
 import { slotProblems, parseSlotError, isHardConflict } from "@/lib/ptAvailability";
 import { useUserRoles } from "@/hooks/useUserRoles";
@@ -124,6 +125,19 @@ export function BookPTSessionDialog({
 
   const formatPasses = useMemo(() => passes.filter((p) => p.format === format), [passes, format]);
 
+  // Sessions already held by upcoming appointments, so a package with nothing free isn't picked.
+  const passIds = useMemo(() => passes.map((p) => p.id), [passes]);
+  const { data: held = {} } = useQuery({
+    queryKey: ["pt-book-pass-holds", passIds],
+    enabled: open && passIds.length > 0,
+    queryFn: async () => {
+      const { data, error } = await (supabase as any).from("pt_appointments")
+        .select("pass_id").in("pass_id", passIds).eq("reservation_state", "reserved").eq("status", "scheduled");
+      if (error) throw error;
+      return heldByPass((data ?? []) as Array<{ pass_id: string }>);
+    },
+  });
+
   const { data: singleSessionRates = [] } = useQuery({
     queryKey: ["pt-single-session-rates"],
     queryFn: async () => {
@@ -157,12 +171,9 @@ export function BookPTSessionDialog({
   const defaultRateCents = rateFor(userId);
 
   useEffect(() => {
-    if (formatPasses.length > 0 && !formatPasses.find((p) => p.id === passId)) {
-      setPassId(formatPasses[0].id);
-    } else if (formatPasses.length === 0) {
-      setPassId("");
-    }
-  }, [formatPasses, passId]);
+    const next = choosePass(formatPasses, held, passId);
+    if (next !== passId) setPassId(next);
+  }, [formatPasses, passId, held]);
 
   useEffect(() => {
     if (!userId || passesLoading) return;
@@ -391,7 +402,7 @@ export function BookPTSessionDialog({
                   <div key={p.id} className="flex justify-between gap-2">
                     <span>{PT_FORMAT_LABEL[p.format]} — {p.pack_name}</span>
                     <span className="text-muted-foreground">
-                      {p.sessions_remaining}/{p.sessions_total} · exp {fmtDate(parseISO(p.expires_at), "MMM d")}
+                      {passSessionsText(p, held)} · exp {fmtDate(parseISO(p.expires_at), "MMM d")}
                     </span>
                   </div>
                 ))
@@ -424,7 +435,7 @@ export function BookPTSessionDialog({
                 <SelectContent>
                   {formatPasses.map((p) => (
                     <SelectItem key={p.id} value={p.id}>
-                      {p.pack_name} — {p.sessions_remaining}/{p.sessions_total} (exp {fmtDate(parseISO(p.expires_at), "MMM d")})
+                      {p.pack_name} — {passSessionsText(p, held)} (exp {fmtDate(parseISO(p.expires_at), "MMM d")})
                     </SelectItem>
                   ))}
                 </SelectContent>
