@@ -737,6 +737,7 @@
 
 ## Teresa payroll, December 14–27, 2026
 - [x] Read all appointments and tips; preserve owner-confirmed Nawres $40 and Yasmin $20 cash separately from payout.
-- [ ] Confirm other-treatment service rate and whether Kevin Ferguson and Jaime Brining's uncompleted appointments were performed.
+- [x] Owner approved $35/hour for facials, body wraps and sports stretching for this period; completed-visit subtotal is $627.08 including $94.75 card tips, excluding $60 cash already received.
+- [ ] Confirm whether Kevin Ferguson and Jaime Brining's uncompleted appointments were performed.
 - [x] Produced and visually checked one-page employee and internal drafts with 11 completed treatments, $94.75 card tips and $60 owner-confirmed cash tips.
-- [ ] Finalize the two sheets once the rate and performed-visit answers arrive.
+- [ ] Finalize the two sheets once the performed-visit answers arrive.
