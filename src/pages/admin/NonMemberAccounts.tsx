@@ -22,6 +22,7 @@ import {
 import { NonMemberStripeImport } from "@/components/admin/NonMemberStripeImport";
 import { BulkNonMemberImport } from "@/components/admin/BulkNonMemberImport";
 import { format } from "date-fns";
+import { isUnmergedAccount } from "@/lib/nonMemberAccounts";
 
 interface NonMemberAccount {
   user_id: string;
@@ -60,6 +61,7 @@ export default function NonMemberAccounts() {
       const { data: profiles, error: profilesError } = await supabase
         .from("non_member_profiles")
         .select("*")
+        .is("merged_into_user_id", null)
         .order("created_at", { ascending: false });
       if (profilesError) throw profilesError;
 
@@ -76,7 +78,8 @@ export default function NonMemberAccounts() {
       if (orphanedUserIds.length > 0) {
         const { data: opData } = await supabase
           .from("profiles")
-          .select("user_id, first_name, last_name, phone, email")
+          .select("user_id, first_name, last_name, phone, email, merged_into_user_id")
+          .is("merged_into_user_id", null)
           .in("user_id", orphanedUserIds);
         orphanedProfiles = opData || [];
       }
@@ -88,8 +91,8 @@ export default function NonMemberAccounts() {
       const memberEmails = new Set((currentMembers || []).map((m: any) => String(m.email || "").toLowerCase()).filter(Boolean));
 
       const allProfiles = [
-        ...(profiles || []),
-        ...orphanedProfiles.map((op: any) => ({
+        ...(profiles || []).filter(isUnmergedAccount),
+        ...orphanedProfiles.filter(isUnmergedAccount).map((op: any) => ({
           user_id: op.user_id,
           email: op.email,
           first_name: op.first_name,

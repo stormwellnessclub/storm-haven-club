@@ -750,3 +750,12 @@
 - [x] Created final employee and internal sheets: 12 performed treatments, $495.83 service, $78 turnover, $94.75 card tips; payout $668.58, $60 cash already received separate.
 
 - [x] Revised both final payroll sheets (v2): Kevin completed with $35 cash; total cash received $95, payout unchanged at $668.58. Mariam Sculpt visits remain in prior payroll only; preserved all earlier files.
+
+## Ammanee Mohammad account merge (December 31)
+- [x] Inspected all UUID/JSON references and verified the existing Stripe customer by email and linked-ID searches plus its saved Amex. Both client records, contact history and waiver dates are retained.
+- [x] Consolidated the paid 80-session PT pass, sale, payment, manual charge, audit ownership, message history and marketing linkage under her actual login. Guarded transaction verified unchanged balances, payments and bookings; older record marked merged, not deleted.
+- [x] Three focused tests and isolated Admin/Front Desk browser checks pass: one client, saved card, earlier waiver/contact history, payment and old-link redirect. Actual preview account has no staff roles, so permissions and reads were simulated; saved merge verified separately in live data. Build OK; screen correction needs publishing. No charges, messages or publication.
+
+## Other pending appointment requests (December 31)
+- [ ] Linda Hakim’s January 2, 10 AM wrap: 90-minute/$290 upgrade; awaiting separate plan approval.
+- [ ] Drag-to-move PT appointments and remembered overrides: awaiting blocked-appointment details and override scope.

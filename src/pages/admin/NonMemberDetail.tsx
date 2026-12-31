@@ -4,7 +4,7 @@ import { PersonActivityCard } from "@/components/admin/PersonActivityCard";
 import { SellGiftCardDialog } from "@/components/admin/SellGiftCardDialog";
 import { PurchasedGiftCardsList } from "@/components/admin/GiftCardEmailCopy";
 import { useState } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { Navigate, useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
@@ -131,6 +131,21 @@ export default function NonMemberDetail() {
         .maybeSingle();
       if (insertErr) throw insertErr;
       return created ?? { ...insertPayload, waiver_signed: null, waiver_signed_at: null, created_at: new Date().toISOString() } as any;
+    },
+  });
+
+  // Retain earlier contact and waiver evidence on the canonical staff profile.
+  const { data: mergedHistory = [], error: mergedHistoryError } = useQuery({
+    queryKey: ["admin-nonmember-merged-history", userId],
+    enabled: !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("non_member_profiles")
+        .select("id, first_name, last_name, email, phone, created_at, waiver_signed, waiver_signed_at")
+        .eq("merged_into_user_id", userId!)
+        .order("created_at", { ascending: true });
+      if (error) throw error;
+      return data || [];
     },
   });
 
@@ -451,6 +466,10 @@ export default function NonMemberDetail() {
     setIsEditing(true);
   };
 
+  if (profile?.merged_into_user_id) {
+    return <Navigate to={`${nmBase}/${profile.merged_into_user_id}`} replace />;
+  }
+
   if (isLoading) {
     return (
       <AdminLayout title="Non-Member Detail">
@@ -724,6 +743,29 @@ export default function NonMemberDetail() {
                   </CardContent>
                 </Card>
 
+
+                {(mergedHistory.length > 0 || mergedHistoryError) && (
+                  <Card>
+                    <CardHeader className="pb-3">
+                      <CardTitle className="text-sm font-medium">Merged account history</CardTitle>
+                      <CardDescription>Earlier contact details and waiver records remain saved.</CardDescription>
+                    </CardHeader>
+                    <CardContent className="space-y-3 text-sm">
+                      {mergedHistoryError && <p role="alert">Could not load merged account history. Please refresh.</p>}
+                      {mergedHistory.map((record) => (
+                        <div key={record.id} className="space-y-1 border-t pt-3">
+                          <p className="font-medium">{record.first_name} {record.last_name}</p>
+                          <p>Record created: {format(new Date(record.created_at), "MMM d, yyyy")}</p>
+                          {record.email && <p>Earlier email: {record.email}</p>}
+                          {record.phone && <p>Earlier phone: {record.phone}</p>}
+                          <p>Earlier waiver: {record.waiver_signed ? "Signed" : "Not signed"}
+                            {record.waiver_signed_at && ` · ${format(new Date(record.waiver_signed_at), "MMM d, yyyy")}`}
+                          </p>
+                        </div>
+                      ))}
+                    </CardContent>
+                  </Card>
+                )}
 
                 {/* Quick Actions */}
                 <Card>
