@@ -730,6 +730,13 @@
 - [x] Six focused tests passed; real Front Desk screen shows $35 non-member and $25 member without saving a booking or charging. Build OK. Existing low-contrast inactive tabs remain unchanged; frontend requires publishing.
 
 ## Safe waitlist card promotion
-- [ ] Reserve a seat and validate the server price before card payment; retain existing pass/credit behavior.
-- [ ] Coordinate payment, confirmed booking, refund and interrupted-attempt recovery on the server.
-- [ ] Verify focused tests and real Front Desk screen with simulated card outcomes; deploy without publishing or sending messages.
+- [x] Reserve a seat and validate the server price before card payment; retain existing pass/credit behavior.
+- [x] Coordinate payment, confirmed booking, refund and interrupted-attempt recovery on the server; deployed class-waitlist-promote and stripe-payment.
+- [x] All 44 focused tests, typecheck and deployed unauthenticated/invalid-request checks pass; no real payments, messages or publication.
+- [ ] Real Front Desk screen verification awaits account sign-in approval; the earlier request was cancelled when the payroll request arrived. Keep the monitoring finding open until this check passes.
+
+## Teresa payroll, December 14–27, 2026
+- [x] Read all appointments and tips; preserve owner-confirmed Nawres $40 and Yasmin $20 cash separately from payout.
+- [ ] Confirm other-treatment service rate and whether Kevin Ferguson and Jaime Brining's uncompleted appointments were performed.
+- [x] Produced and visually checked one-page employee and internal drafts with 11 completed treatments, $94.75 card tips and $60 owner-confirmed cash tips.
+- [ ] Finalize the two sheets once the rate and performed-visit answers arrive.
