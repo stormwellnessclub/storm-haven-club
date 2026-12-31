@@ -1,5 +1,9 @@
 # Booking conversion roadmap
 
+## PT booking merged-account visibility (December 31)
+- [x] Exclude retained merged accounts from primary/additional PT booking search, PT global search, People and register customer selection; preserve history and payments.
+- [x] Six visibility tests pass; isolated browser verifies primary/additional PT search, canonical pass lookup, PT global search and People. Register filtering checked in code, not exercised in browser. No bookings, charges or messages. Publish needed.
+
 ## Waitlist card retries (December 31)
 - [x] Preserve failed/refunded attempts and allow a new staff-requested attempt after a settled failure, rechecking seats and eligibility; unresolved payments retain the existing attempt. Applied 0321 and verified the live function and partial unique index.
 - [x] Verify missing-card/decline/refund retries, duplicate prevention and latest-attempt staff display. Isolated database/payment tests and the real Front Desk page with simulated failure then success pass; all browser payments, writes and messages intercepted. Screen update needs publishing; retry rules are already live.

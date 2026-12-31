@@ -160,6 +160,7 @@ function ClassAttendeesTab({ search }: { search: string }) {
       const { data: profiles, error: profErr } = await supabase
         .from("non_member_profiles")
         .select("id, user_id, first_name, last_name, email, phone, waiver_signed, created_at")
+        .is("merged_into_user_id", null)
         .in("user_id", userIds);
       if (profErr) throw profErr;
 
@@ -275,6 +276,7 @@ function NonMembersTab({ search }: { search: string }) {
       const { data, error } = await supabase
         .from("non_member_profiles")
         .select("id, user_id, first_name, last_name, email, phone, waiver_signed, created_at")
+        .is("merged_into_user_id", null)
         .order("created_at", { ascending: false })
         .limit(500);
       if (error) throw error;
@@ -368,7 +370,7 @@ export default function People() {
     queryFn: async () => {
       const [membersCount, nonMembersCount, activePassesCount] = await Promise.all([
         supabase.from("members").select("id", { count: "exact", head: true }),
-        supabase.from("non_member_profiles").select("id", { count: "exact", head: true }),
+        supabase.from("non_member_profiles").select("id", { count: "exact", head: true }).is("merged_into_user_id", null),
         supabase
           .from("class_passes")
           .select("user_id", { count: "exact", head: true })

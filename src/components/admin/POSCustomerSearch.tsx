@@ -87,6 +87,7 @@ export function POSCustomerSearch({ onSelect, selected }: POSCustomerSearchProps
       const { data: nonMembers } = await supabase
         .from("non_member_profiles")
         .select("user_id, first_name, last_name, email, stripe_customer_id, card_brand, card_last4")
+        .is("merged_into_user_id", null)
         .or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,email.ilike.%${q}%`)
         .not("stripe_customer_id", "is", null)
         .limit(8);

@@ -17,6 +17,7 @@ import { AlertCircle, Loader2, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { format as fmtDate, parseISO } from "date-fns";
 import { PT_FORMAT_LABEL, PtFormat, PtPass } from "@/lib/ptFormat";
+import { searchPTBookingPeople as searchPeople, type PTBookingPerson as UserOption } from "@/lib/ptBookingPeople";
 import { notifyPTBooking } from "@/lib/ptBookingConfirmation";
 
 interface Props {
@@ -29,13 +30,6 @@ interface Props {
   onBooked?: () => void;
 }
 
-interface UserOption {
-  id: string;
-  email: string;
-  name: string;
-  isMember: boolean;
-  isNonMember?: boolean;
-}
 
 const DEFAULT_DURATION: Record<PtFormat, number> = {
   one_on_one: 60,
@@ -43,27 +37,6 @@ const DEFAULT_DURATION: Record<PtFormat, number> = {
   semi_private: 45,
 };
 
-async function searchPeople(term: string): Promise<UserOption[]> {
-  const [{ data: profiles }, { data: members }, { data: nonMembers }] = await Promise.all([
-    supabase.from("profiles").select("user_id, email, first_name, last_name")
-      .or(`email.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%`).limit(10),
-    supabase.from("members").select("user_id, email, first_name, last_name, status")
-      .or(`email.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%`).limit(10),
-    supabase.from("non_member_profiles").select("user_id, email, first_name, last_name")
-      .or(`email.ilike.%${term}%,first_name.ilike.%${term}%,last_name.ilike.%${term}%`).limit(10),
-  ]);
-  // A cancelled membership never counts as a member (pricing or labels).
-  const rel = relationshipMap((members ?? []) as any[]);
-  const list: UserOption[] = [
-    ...(profiles ?? []).map((p: any) => ({ id: p.user_id, email: p.email, name: [p.first_name, p.last_name].filter(Boolean).join(" ") || p.email, isMember: false })),
-    ...(nonMembers ?? []).map((n: any) => ({ id: n.user_id, email: n.email, name: `${n.first_name ?? ""} ${n.last_name ?? ""}`.trim() || n.email, isMember: false, isNonMember: true })),
-    ...(members ?? []).map((m: any) => {
-      const isMember = rel[m.user_id] === "Member";
-      return { id: m.user_id, email: m.email, name: `${m.first_name ?? ""} ${m.last_name ?? ""}`.trim() || m.email, isMember, isNonMember: !isMember };
-    }),
-  ].filter((u) => u.id);
-  return Array.from(new Map(list.map((u) => [u.id, u])).values());
-}
 
 
 export function BookPTSessionDialog({

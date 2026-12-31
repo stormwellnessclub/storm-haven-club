@@ -55,7 +55,7 @@ export function usePTGlobalSearch(term: string) {
         ).neq("status", "cancelled").limit(6),
         supabase.from("non_member_profiles").select("user_id, first_name, last_name, email").or(
           `first_name.ilike.${like},last_name.ilike.${like},email.ilike.${like}`
-        ).limit(6),
+        ).is("merged_into_user_id", null).limit(6),
         (supabase as any).rpc("get_instructors_with_contact"),
         (supabase as any).from("pt_programs").select("id, name, user_id, goal, status").ilike("name", like).limit(5),
         (supabase as any).from("pt_packs").select("id, name, sessions, format").ilike("name", like).limit(5),
