@@ -1,5 +1,10 @@
 # Booking conversion roadmap
 
+## Front Desk register items and pictures (December 31)
+- [x] Add Menu & Items within the Front Desk shell using the existing menu editor; keep Admin and Storm Shop permissions unchanged.
+- [x] Seven price-access tests pass. Real Front Desk item and image save/reload and phone form verified; practice item removed. Fixed the item/add-on price guard in 0324; no real items, orders, payments or messages changed. New screen needs publishing. Historical 0204 skip warning unchanged, not reapplied.
+- [ ] Remove three tiny practice picture uploads (7d6c0aa9-07e2-4f57-82cc-30a04fa760a8.png, dff216df-7e69-4565-86b8-8e9434294c31.png, b35363c7-6e55-4e40-8098-00fbeba579ff.png) from cafe-menu-images: storage delete tools unavailable; restored owner account has no delete permission. No pictures attached to real items.
+
 ## PT booking merged-account visibility (December 31)
 - [x] Exclude retained merged accounts from primary/additional PT booking search, PT global search, People and register customer selection; preserve history and payments.
 - [x] Six visibility tests pass; isolated browser verifies primary/additional PT search, canonical pass lookup, PT global search and People. Register filtering checked in code, not exercised in browser. No bookings, charges or messages. Publish needed.

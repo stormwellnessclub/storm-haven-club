@@ -44,6 +44,7 @@ const TABS = [
   { key: "events",      label: "Events",       to: "/frontdesk/events",       icon: Ticket },
   { key: "pos",         label: "POS",          to: "/frontdesk/pos",          icon: ShoppingBag },
   { key: "cafe",        label: "Cafe Orders",  to: "/frontdesk/cafe",         icon: UtensilsCrossed },
+  { key: "menu",        label: "Menu & Items", to: "/frontdesk/menu",         icon: ClipboardList },
   { key: "messages",    label: "Messages",     to: "/frontdesk/messages",     icon: MessageCircle },
   { key: "shift",       label: "My Shift",     to: "/frontdesk/shift",        icon: ClipboardList },
 ] as const;

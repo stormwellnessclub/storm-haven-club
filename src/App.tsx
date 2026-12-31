@@ -235,6 +235,7 @@ const FrontDeskPhoneMessages = lazyPage(() => import("./pages/frontdesk/PhoneMes
 const AdminPhoneMessages = lazyPage(() => import("./pages/admin/PhoneMessages"));
 const FrontDeskReception = lazyPage(() => import("./pages/frontdesk/Reception"));
 const FrontDeskPOSPage = lazyPage(() => import("./pages/frontdesk/POS"));
+const FrontDeskMenuPage = lazyPage(() => import("./pages/frontdesk/Menu"));
 const FrontDeskSchedule = lazyPage(() => import("./pages/frontdesk/Schedule"));
 const FrontDeskShiftPage = lazyPage(() => import("./pages/frontdesk/Shift"));
 const FrontDeskMembersPage = lazyPage(() => import("./pages/frontdesk/Members"));
@@ -441,6 +442,7 @@ export const AppRoutes = () => (
       {/* Front Desk staff dashboard — walled off from /admin */}
       <Route path="/frontdesk" element={<ProtectedFrontDeskRoute><FrontDeskReception /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/pos" element={<ProtectedFrontDeskRoute><FrontDeskPOSPage /></ProtectedFrontDeskRoute>} />
+      <Route path="/frontdesk/menu" element={<ProtectedFrontDeskRoute><FrontDeskMenuPage /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/schedule" element={<ProtectedFrontDeskRoute><FrontDeskSchedule /></ProtectedFrontDeskRoute>} />
       <Route path="/frontdesk/operations" element={<ProtectedFrontDeskRoute><FrontDeskOperations /></ProtectedFrontDeskRoute>} />
       {/* The database decides who opens this (owner and their chosen assistant), so it has its own gate. */}
