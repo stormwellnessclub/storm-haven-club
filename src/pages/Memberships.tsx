@@ -1,4 +1,7 @@
-import { Link, useLocation } from "react-router-dom";
+import { Link, useLocation, useSearchParams } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { cleanInviteToken } from "@/lib/membershipInterest";
 import { useEffect } from "react";
 
 const scrollToTiers = () => document.getElementById("tiers")?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -115,6 +118,29 @@ const luxuriousSpaAmenities = [
 
 export default function Memberships() {
   const { hash } = useLocation();
+  // Opened from a private invitation: keep the way back to it. Everyone else sees the page unchanged.
+  const [searchParams] = useSearchParams();
+  const inviteToken = cleanInviteToken(searchParams.get("invite"));
+  const { data: invited } = useQuery({
+    queryKey: ["membership-invitation-return", inviteToken],
+    enabled: !!inviteToken,
+    queryFn: async () => {
+      const { data, error } = await supabase.rpc("membership_application_access", { p_invite: inviteToken });
+      if (error) throw error;
+      return (data as { invited?: boolean })?.invited === true;
+    },
+  });
+  const invitePath = invited && inviteToken ? `/apply?invite=${inviteToken}` : null;
+  const applyPath = invitePath ? `${invitePath}&application=1` : "/apply";
+  const applyLabel = invitePath ? "Begin My Application" : "Apply for invitation";
+  const invitationLinks = invitePath && (
+    <div className="bg-background border-b border-border">
+      <div className="container mx-auto px-4 py-4 flex flex-wrap items-center justify-center gap-x-8 gap-y-2 text-sm">
+        <Link to={invitePath} className="underline underline-offset-4 decoration-border hover:decoration-foreground">Return to Your Invitation</Link>
+        <Link to={applyPath} className="underline underline-offset-4 decoration-border hover:decoration-foreground">Begin My Application</Link>
+      </div>
+    </div>
+  );
   useEffect(() => {
     if (hash === "#tiers") { const t = setTimeout(scrollToTiers, 150); return () => clearTimeout(t); }
   }, [hash]);
@@ -174,8 +200,8 @@ export default function Memberships() {
           <div className="absolute inset-0 bg-gradient-to-t from-primary/80 via-transparent to-transparent" />
           <div className="absolute bottom-12 left-0 right-0 hidden sm:flex justify-center gap-3 px-4">
             <Button variant="gold" size="lg" onClick={scrollToTiers}>View Tiers</Button>
-            <Link to="/apply">
-              <Button variant="hero-outline" size="lg">Apply for invitation</Button>
+            <Link to={applyPath}>
+              <Button variant="hero-outline" size="lg">{applyLabel}</Button>
             </Link>
           </div>
         </div>
@@ -185,9 +211,11 @@ export default function Memberships() {
         <div className="container mx-auto px-4 flex items-center justify-center gap-3 sm:gap-6 py-3 text-[11px] sm:text-sm uppercase tracking-[0.12em] sm:tracking-[0.2em] whitespace-nowrap">
           <button type="button" onClick={scrollToTiers} className="text-gold-light hover:text-primary-foreground transition-colors">View Membership Tiers</button>
           <span className="text-primary-foreground/30">|</span>
-          <Link to="/apply" className="text-primary-foreground/80 hover:text-gold-light transition-colors">Apply for Invitation</Link>
+          <Link to={applyPath} className="text-primary-foreground/80 hover:text-gold-light transition-colors">{invitePath ? "Begin My Application" : "Apply for Invitation"}</Link>
         </div>
       </div>
+
+      {invitationLinks}
 
       {/* Photo mosaic */}
       <section id="benefits" className="section-padding bg-background">
@@ -274,8 +302,8 @@ export default function Memberships() {
                   <div className={`mt-8 space-y-2 text-xs ${top ? "text-primary-foreground/60" : "text-muted-foreground"}`}>
                     <p><span className="uppercase tracking-wider">Classes · </span>{tier.classesNote}</p>
                   </div>
-                  <Link to="/apply" className="mt-8">
-                    <Button variant={top ? "gold" : "gold-outline"} className="w-full">Apply for invitation</Button>
+                  <Link to={applyPath} className="mt-8">
+                    <Button variant={top ? "gold" : "gold-outline"} className="w-full">{applyLabel}</Button>
                   </Link>
                 </div>
               );
@@ -284,6 +312,22 @@ export default function Memberships() {
         </div>
       </section>
 
+
+      {/* How membership works: wording approved by the owner December 31, 2026 */}
+      <section className="section-padding bg-background border-t border-border">
+        <div className="container mx-auto container-padding">
+          <div className="max-w-2xl mx-auto">
+            <h2 className="font-serif text-3xl md:text-4xl mb-8">How membership works</h2>
+            <div className="space-y-5 text-base leading-8 text-foreground/80">
+              <p>Membership at Storm Wellness Club is by invitation. Each application is considered individually, and an invitation to apply does not guarantee approval.</p>
+              <p>Your card is saved when you apply and is not charged. If your application is approved, your first dues and annual fee are charged, and your membership begins once that payment is successful.</p>
+              <p>Every membership carries an initial 12-month commitment, paid in monthly installments.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {invitationLinks}
 
       {/* Men's Rates - Hidden for now
       <section className="py-20 bg-secondary/30">

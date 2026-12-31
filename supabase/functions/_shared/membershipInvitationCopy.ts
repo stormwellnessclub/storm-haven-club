@@ -18,7 +18,7 @@ export function membershipInvitationCopy(reminder: boolean): { subject: string; 
       "We are building a community shaped by the people who become part of it, the experiences we share and a genuine appreciation for the environment we have created.",
       "Your invitation grants you access to the next stage of our membership process.",
     ],
-    review: "Each membership application is personally reviewed by our founder, Storm Durant. An invitation to apply does not guarantee membership approval.",
+    review: "An invitation to apply does not guarantee membership approval.",
     button: "Open Your Invitation",
   };
 }

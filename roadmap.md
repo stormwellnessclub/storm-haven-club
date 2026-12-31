@@ -791,3 +791,11 @@
 - [x] Test request rules and client/staff screens without real cancellations, charges or sends.
 
 - Verified 13 request-rule tests and eight simulated browser checks, with all writes intercepted. Frontend changes need publishing; no real appointment, money or messages changed. Existing interrupted-settlement recovery remains outside this request.
+
+## Membership invitation journey review (December 31)
+- [x] Removed founder-review wording from the invitation email and welcome screen (owner's exact copy); send-email and membership-invite redeployed. No invitation sent.
+- [x] Discover Membership keeps the invitation (Return to Your Invitation / Begin My Application) and gained the approved "How membership works" section.
+- [x] Membership & Payment Summary shows tier, recurring amounts, frequency and the 12-month commitment; one payment authorization replaces the $300 and card-on-file lines; wording, agreement version, tier, summary and time are saved and shown in the applicant record.
+- [x] Approval: annual fee cannot be charged twice (fresh status read + one payment reference per application and card); changed tier or price stops before charging; single approval now uses the same price list as batch approval ($175 men, was always $300).
+- [x] Eleven rule tests and seven practice screen checks passed with every save, payment and message blocked; report saved to Files. Screen changes need publishing.
+- [ ] Not tested: a real invitation email arriving (needs one approved test send to the owner), the staff screens for sending and approving, a live submission and a live approval charge. The manual charge box in Applications is unchanged.

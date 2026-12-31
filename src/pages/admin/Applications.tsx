@@ -2,6 +2,8 @@ import { functionErrorMessage } from "@/lib/functionError";
 import { formatInTimeZone } from "date-fns-tz";
 import { resolvePdfUrl } from "@/lib/pdfAssets";
 import type { ApplicationSigning } from "@/lib/applicationSigning";
+import { annualFeeChargeKey, approvalAnnualFeeCents, authorizationProblem, chargeAttempt, recordFailedCharge } from "@/lib/applicationApproval";
+import { PaymentSummaryRows } from "@/components/membership/MembershipPaymentSummary";
 import { applicationAnswer } from "@/lib/applicationAnswer";
 import { isSelfReferral } from "@/lib/selfReferral";
 import React, { useState, useEffect, useMemo, useRef } from "react";
@@ -1000,22 +1002,33 @@ export default function Applications() {
         throw new Error("Session expired. Please log in again.");
       }
 
+      // Pricing or membership changed since the applicant authorized it: nothing is charged.
+      const authorizationIssue = authorizationProblem(singleActivationTarget);
+      if (authorizationIssue) throw new Error(authorizationIssue);
+
+      // A repeated approval must not charge again: read the saved fee status, not the open screen.
+      const { data: freshFee } = await supabase.from("membership_applications").select("annual_fee_status").eq("id", singleActivationTarget.id).maybeSingle();
+      const feeAlreadyPaid = freshFee?.annual_fee_status === "paid";
+
       // If we need to charge the annual fee first (only for immediate mode with card on file)
-      if (config.chargeAnnualFee && singleActivationTarget.stripe_customer_id && config.mode === "immediate") {
+      if (config.chargeAnnualFee && !feeAlreadyPaid && singleActivationTarget.stripe_customer_id && config.mode === "immediate") {
+        const annualFeeCents = approvalAnnualFeeCents(singleActivationTarget.gender);
         const { data, error } = await supabase.functions.invoke("stripe-payment", {
           body: {
             action: "charge_saved_card",
             stripeCustomerId: singleActivationTarget.stripe_customer_id,
             applicantName: singleActivationTarget.full_name,
             applicationId: singleActivationTarget.id,
-            amount: 30000, // $300 in cents
+            amount: annualFeeCents,
             description: "Annual Membership Fee",
+            idempotencyKey: annualFeeChargeKey(singleActivationTarget, chargeAttempt(singleActivationTarget.id)),
           },
           headers: {
             Authorization: `Bearer ${session.access_token}`,
           },
         });
 
+        if (error || data?.error || data?.success === false) recordFailedCharge(singleActivationTarget.id);
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
 
@@ -1027,7 +1040,7 @@ export default function Applications() {
 
         // Send charge confirmation email
         try {
-          const baseAnnual = 300;
+          const baseAnnual = annualFeeCents / 100;
           const feeAnnual = calculateProcessingFeeFromDollars(baseAnnual);
           const totalAnnual = baseAnnual + feeAnnual;
           await supabase.functions.invoke("send-email", {
@@ -1855,13 +1868,18 @@ export default function Applications() {
       let failedCharges: string[] = [];
       
       for (const app of applicationsToActivate) {
-        const needsCharge = app.annual_fee_status !== "paid" && app.stripe_customer_id && chargeUnpaidAnnualFees;
+        if (authorizationProblem(app)) {
+          // Changed pricing or membership: skip without charging; staff see the name in the failed list.
+          failedCharges.push(`${app.full_name} (needs updated authorization)`);
+          continue;
+        }
+        const { data: freshFee } = await supabase.from("membership_applications").select("annual_fee_status").eq("id", app.id).maybeSingle();
+        const needsCharge = (freshFee?.annual_fee_status ?? app.annual_fee_status) !== "paid" && app.stripe_customer_id && chargeUnpaidAnnualFees;
         
         // Charge annual fee if needed
         if (needsCharge) {
           try {
-            const gender = app.gender?.toLowerCase();
-            const annualFeeAmount = (gender === "men" || gender === "male") ? 175 : 300;
+            const annualFeeAmount = approvalAnnualFeeCents(app.gender) / 100;
             
             const { data, error } = await supabase.functions.invoke("stripe-payment", {
               body: {
@@ -1871,6 +1889,7 @@ export default function Applications() {
                 applicationId: app.id,
                 amount: annualFeeAmount * 100, // cents
                 description: "Annual Membership Fee",
+                idempotencyKey: annualFeeChargeKey(app, chargeAttempt(app.id)),
               },
               headers: {
                 Authorization: `Bearer ${session.access_token}`,
@@ -1878,6 +1897,7 @@ export default function Applications() {
             });
             
             if (error || data?.error) {
+              recordFailedCharge(app.id);
               console.error("Failed to charge annual fee for application", app.id, error || data?.error);
               failedCharges.push(app.full_name);
               continue; // Skip this application
@@ -3052,6 +3072,15 @@ export default function Applications() {
                         <p className="text-sm text-muted-foreground">Signed: {selectedApplication.application_signing.signed_at ? formatInTimeZone(new Date(selectedApplication.application_signing.signed_at), 'America/Detroit', 'MMM d, yyyy h:mm a zzz') : 'Not recorded'} · Version: {selectedApplication.application_signing.version || 'Not recorded'}</p>
                         <div className="flex flex-wrap gap-3 text-sm"><a className="underline" href={resolvePdfUrl(selectedApplication.application_signing.membership_agreement || '')} target="_blank" rel="noopener noreferrer">Signed Membership Agreement version</a><a className="underline" href={resolvePdfUrl(selectedApplication.application_signing.liability_waiver || '')} target="_blank" rel="noopener noreferrer">Signed Liability Waiver version</a></div>
                       </> : <p className="text-sm text-muted-foreground">Initials and signature were not recorded on this historical application.</p>}
+                    </div>
+                    <div className="mt-4 space-y-3 rounded-lg border p-4">
+                      <h4 className="font-semibold">Payment Authorization</h4>
+                      {selectedApplication.application_signing?.authorized_payment_summary ? <>
+                        <p className="text-sm">{selectedApplication.application_signing.payment_authorization_text}</p>
+                        <div className="max-w-md"><PaymentSummaryRows summary={selectedApplication.application_signing.authorized_payment_summary} /></div>
+                        <p className="text-sm text-muted-foreground">Authorized: {selectedApplication.application_signing.signed_at ? formatInTimeZone(new Date(selectedApplication.application_signing.signed_at), 'America/Detroit', 'MMM d, yyyy h:mm a zzz') : 'Not recorded'} · Agreement version: {selectedApplication.application_signing.version || 'Not recorded'}</p>
+                        {authorizationProblem(selectedApplication) && <p className="text-sm font-medium text-destructive">{authorizationProblem(selectedApplication)}</p>}
+                      </> : <p className="text-sm text-muted-foreground">An itemized payment authorization was not recorded on this application.</p>}
                     </div>
                     {selectedApplication.credit_card_auth === true && selectedApplication.ack_initiation_fee !== true && (
                       <p className="text-sm text-muted-foreground mt-3">Acknowledged on legacy form</p>

@@ -1,7 +1,7 @@
 import { ContractualCommitmentAcknowledgment } from "@/components/membership/ContractualCommitmentAcknowledgment";
 import { useCurrentMembershipAgreement } from "@/hooks/useMembershipAgreement";
 import { ApplicationInitials, ApplicationSignature } from "@/components/membership/ApplicationSigningFields";
-import { APPLICATION_COMMITMENT, blankInitials, signingComplete, type ApplicationSigning, type InitialKey } from "@/lib/applicationSigning";
+import { APPLICATION_COMMITMENT, PAYMENT_AUTHORIZATION, blankInitials, signingComplete, type ApplicationSigning, type InitialKey } from "@/lib/applicationSigning";
 import { isSelfReferral } from "@/lib/selfReferral";
 import { useState, useEffect, useRef, useCallback } from "react";
 import { SEOHead } from "@/components/SEOHead";
@@ -41,7 +41,8 @@ import { useQuery } from "@tanstack/react-query";
 import { MembershipInterestPage } from "@/components/membership/MembershipInterestPage";
 import { canApply, cleanInviteToken } from "@/lib/membershipInterest";
 import { InvitationWelcome } from "@/components/membership/InvitationWelcome";
-import { MembershipPaymentSummary } from "@/components/membership/MembershipPaymentSummary";
+import { MembershipPaymentSummary, PaymentSummaryRows } from "@/components/membership/MembershipPaymentSummary";
+import { authorizedPaymentSummary } from "@/lib/membershipEstimate";
 
 // Draft persistence for form data across redirects
 const DRAFT_STORAGE_KEY = "storm_apply_draft_v2";
@@ -714,6 +715,9 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
     }
   };
 
+  // The same figures the applicant sees in the membership step; saved with their authorization.
+  const paymentSummary = authorizedPaymentSummary(formData.membershipPlan, formData.gender, formData.foundingMember === "yes");
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
@@ -730,6 +734,12 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         !formData.ackMembershipAgreement || !formData.ackLiabilityWaiver ||
         !formData.ackCardOnFile || !formData.ackFinalReadiness) {
       toast.error("Please review and check each acknowledgment before submitting.");
+      return;
+    }
+
+    if (!paymentSummary) {
+      toast.error("Please select your membership plan so your Membership & Payment Summary can be shown before you authorize it.");
+      scrollToSection("membership");
       return;
     }
 
@@ -837,7 +847,7 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         card_last4: cardLast4 || null,
         card_exp_month: cardExpMonth || null,
         card_exp_year: cardExpYear || null,
-        application_signing: { ...formData.applicationSigning, membership_agreement_version_id: requiredAgreement?.id },
+        application_signing: { ...formData.applicationSigning, membership_agreement_version_id: requiredAgreement?.id, payment_authorized: true, payment_authorization_text: PAYMENT_AUTHORIZATION, authorized_payment_summary: paymentSummary },
         one_year_commitment: formData.ackOneYearCommitment,
         membership_agreement_signed: formData.ackMembershipAgreement,
         liability_waiver_signed: formData.ackLiabilityWaiver,
@@ -1503,22 +1513,6 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
 
                 <ApplicationInitials name="commitment" label="One year (12 months) commitment" value={formData.applicationSigning.initials.commitment} onChange={value => setInitial("commitment", value)} />
 
-                {/* 2 — Initiation fee */}
-                <div className="flex items-start gap-3">
-                  <Checkbox
-                    id="ackInitiationFee"
-                    checked={formData.ackInitiationFee}
-                    onCheckedChange={(checked) => handleCheckboxChange("ackInitiationFee", checked as boolean)}
-                    required
-                    className="mt-1"
-                  />
-                  <Label htmlFor="ackInitiationFee" className="font-normal cursor-pointer text-sm leading-relaxed text-foreground">
-                    I understand that a $300 initiation fee is due upon approval of my application. This fee is non-refundable under any circumstances.
-                  </Label>
-                </div>
-
-                <ApplicationInitials name="initiation_fee" label="Initiation fee" value={formData.applicationSigning.initials.initiation_fee} onChange={value => setInitial("initiation_fee", value)} />
-
                 {/* 3 — Membership Agreement (paired with the document) */}
                 <div className="space-y-3">
                   <MembershipAgreementSection
@@ -1539,21 +1533,26 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
 
                 <ApplicationInitials name="liability_waiver" label="Liability Waiver" value={formData.applicationSigning.initials.liability_waiver} onChange={value => setInitial("liability_waiver", value)} />
 
-                {/* 5 — Card on file */}
+                {/* 5 — Payment authorization (replaces the separate initiation fee and card-on-file lines) */}
                 <div className="flex items-start gap-3">
                   <Checkbox
-                    id="ackCardOnFile"
-                    checked={formData.ackCardOnFile}
-                    onCheckedChange={(checked) => handleCheckboxChange("ackCardOnFile", checked as boolean)}
+                    id="ackPaymentAuthorization"
+                    checked={formData.ackInitiationFee && formData.ackCardOnFile}
+                    onCheckedChange={(checked) => setFormData(prev => ({ ...prev, ackInitiationFee: checked === true, ackCardOnFile: checked === true }))}
                     required
                     className="mt-1"
                   />
-                  <Label htmlFor="ackCardOnFile" className="font-normal cursor-pointer text-sm leading-relaxed text-foreground">
-                    I understand that a valid credit or debit card is required on file upon membership activation. My card will be kept securely on file for recurring monthly dues.
-                  </Label>
+                  <div>
+                    <Label htmlFor="ackPaymentAuthorization" className="font-normal cursor-pointer text-sm leading-relaxed text-foreground">
+                      {PAYMENT_AUTHORIZATION}
+                    </Label>
+                    {paymentSummary
+                      ? <div className="mt-3 max-w-md"><PaymentSummaryRows summary={paymentSummary} /></div>
+                      : <p className="mt-2 text-sm text-muted-foreground">Select your membership plan above to view your Membership &amp; Payment Summary.</p>}
+                  </div>
                 </div>
 
-                <ApplicationInitials name="card_on_file" label="Card on file" value={formData.applicationSigning.initials.card_on_file} onChange={value => setInitial("card_on_file", value)} />
+                <ApplicationInitials name="card_on_file" label="Payment authorization" value={formData.applicationSigning.initials.card_on_file} onChange={value => setFormData(prev => ({ ...prev, applicationSigning: { ...prev.applicationSigning, initials: { ...prev.applicationSigning.initials, card_on_file: value, initiation_fee: value } } }))} />
 
                 {/* 6 — Final readiness */}
                 <div className="flex items-start gap-3">
@@ -1638,7 +1637,7 @@ export default function Apply() {
   }
   if (!canApply(access)) return <MembershipInterestPage />;
   if (access?.invited && searchParams.get("application") !== "1") {
-    return <InvitationWelcome onBegin={() => setSearchParams(previous => {
+    return <InvitationWelcome inviteToken={inviteToken} onBegin={() => setSearchParams(previous => {
       const next = new URLSearchParams(previous);
       if (inviteToken) next.set("invite", inviteToken);
       next.set("application", "1");
