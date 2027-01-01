@@ -5,8 +5,9 @@
 //   1. Stripe balance transactions (charges, refunds, disputes). Card revenue
 //      therefore always matches what Stripe deposited, whichever app flow took it.
 //   2. Offline sales recorded in the app: cash / check manual payments, cash café
-//      orders, cash / Clover spa payments, offline event tickets and private-event
-//      payments, offline PT payments and in-house voucher sales.
+//      orders, cash / check / Clover spa payments, offline event tickets and
+//      private-event payments, offline PT payments, and gift cards and vouchers
+//      sold in house.
 //
 // Stripe is synced incrementally from a cursor in `revenue_ledger_sync_state`;
 // offline sales are rebuilt for a trailing window on every run (they can still be
@@ -25,6 +26,7 @@ import {
   type CatalogEntry,
   isCafeRegisterSale,
   areaFromType,
+  isGutReset,
   buildLedgerLines,
   classifyText,
   detroitBusinessDate,
@@ -40,6 +42,7 @@ import {
   type RevenueArea,
   type SaleLine,
 } from "./revenueClassifier.ts";
+import { type EventSplit, eventSplit, legacyEventSplit, splitEventPayment } from "./eventRevenue.ts";
 
 // This version still exposes charge.invoice, invoice.subscription and line.price,
 // which make dues / fee / PT classification exact.
@@ -108,6 +111,44 @@ interface PiHints {
   area?: RevenueArea;
   /** Price of the pass before the card fee, for checkouts that did not record the fee. */
   passPriceCents?: number;
+  /** Tax and fee of the private event this payment belongs to. */
+  eventSplit?: EventSplit;
+}
+
+interface EventMoney {
+  byFinancial: Map<string, EventSplit>;
+  byPrivateEvent: Map<string, EventSplit>;
+  /** Billing workspaces made for testing; their payments are not revenue. */
+  testFinancials: Set<string>;
+}
+
+/** Tax and fee of private events, by billing workspace and by original event. */
+async function loadEventMoney(supabase: Db, financialIds: string[], privateEventIds: string[]): Promise<EventMoney> {
+  const out: EventMoney = { byFinancial: new Map(), byPrivateEvent: new Map(), testFinancials: new Set() };
+  const fetchIn = async (table: string, select: string, col: string, ids: string[]): Promise<Row[]> => {
+    const rows: Row[] = [];
+    await inChunks([...new Set(ids.filter(Boolean))], 100, async (chunk) => {
+      rows.push(...await pagedSelect((f, t) => supabase.from(table).select(select).in(col, chunk).order("id").range(f, t)));
+    });
+    return rows;
+  };
+  const financialCols = "id, private_event_id, is_test, pricing_mode, package_price_cents, hourly_rate_cents, hours, per_person_cents, headcount, minimum_spend_cents, discount_cents, credit_cents, tax_enabled, tax_rate, pass_processing_fee, service_charge_pct";
+  const financials = [
+    ...await fetchIn("event_financials", financialCols, "id", financialIds),
+    ...await fetchIn("event_financials", financialCols, "private_event_id", privateEventIds),
+  ];
+  const items = await fetchIn("event_financial_items", "id, financial_id, classification, selected, quantity, unit_price_cents, taxable", "financial_id", financials.map((f) => f.id));
+  for (const f of financials) {
+    const split = eventSplit(f, items.filter((i) => i.financial_id === f.id));
+    out.byFinancial.set(f.id, split);
+    if (f.private_event_id) out.byPrivateEvent.set(f.private_event_id, split);
+    if (f.is_test) out.testFinancials.add(f.id);
+  }
+  const older = privateEventIds.filter((id) => id && !out.byPrivateEvent.has(id));
+  const events = await fetchIn("private_events", "id, flat_total_cents, tax_enabled, pass_processing_fee", "id", older);
+  const lines = await fetchIn("private_event_line_items", "id, event_id, quantity, unit_price_cents, taxable", "event_id", older);
+  for (const e of events) out.byPrivateEvent.set(e.id, legacyEventSplit(e, lines.filter((l) => l.event_id === e.id)));
+  return out;
 }
 
 /** Look up which app records a batch of PaymentIntents belong to. */
@@ -120,11 +161,16 @@ async function loadPiHints(supabase: Db, piIds: string[]): Promise<Map<string, P
   };
   const area = (a: RevenueArea) => (r: Row, col: string) => set(r[col], { area: hints.get(r[col])?.area ?? a });
 
+  const eventRows: Row[] = [];
+  const eventRow = (r: Row, col: string) => { eventRows.push(r); area("events")(r, col); };
+
   const lookups: Array<[string, string, string, (r: Row, col: string) => void]> = [
     ["manual_charges", "stripe_payment_intent_id", "stripe_payment_intent_id, description, metadata, member_id", (r, c) => set(r[c], { manualCharge: r })],
     ["cafe_orders", "payment_intent_id", "payment_intent_id, order_items, total_amount", (r, c) => set(r[c], { cafeOrder: r, area: "cafe" })],
     ["pt_payments", "stripe_payment_intent_id", "stripe_payment_intent_id", area("pt")],
-    ["event_payments", "stripe_payment_intent_id", "stripe_payment_intent_id", area("events")],
+    ["event_payments", "stripe_payment_intent_id", "stripe_payment_intent_id, financial_id", eventRow],
+    ["event_invoices", "stripe_payment_intent_id", "stripe_payment_intent_id, financial_id", eventRow],
+    ["private_event_invoices", "stripe_payment_intent_id", "stripe_payment_intent_id, event_id", eventRow],
     ["event_tickets", "stripe_payment_intent_id", "stripe_payment_intent_id", area("events")],
     ["gift_cards", "stripe_payment_intent_id", "stripe_payment_intent_id", area("gift_cards")],
     ["mothers_day_vouchers", "stripe_payment_intent_id", "stripe_payment_intent_id", area("gift_cards")],
@@ -145,6 +191,13 @@ async function loadPiHints(supabase: Db, piIds: string[]): Promise<Map<string, P
     }
     for (const r of (data || []) as Row[]) apply(r, col);
   }));
+  if (eventRows.length > 0) {
+    const money = await loadEventMoney(supabase, eventRows.map((r) => r.financial_id), eventRows.map((r) => r.event_id));
+    for (const r of eventRows) {
+      const split = money.byFinancial.get(r.financial_id) ?? money.byPrivateEvent.get(r.event_id);
+      if (split) set(r.stripe_payment_intent_id, { eventSplit: split });
+    }
+  }
   return hints;
 }
 
@@ -338,15 +391,25 @@ async function classifyCharge(opts: {
   // 4. Typed charges, app records holding the payment, then text
   if (!lines) {
     const area: RevenueArea =
-      (md.event_invoice_id ? "events" : null) ??
+      (md.event_invoice_id || md.private_event_invoice_id ? "events" : null) ??
       typeArea ?? categoryArea ?? hint.area ?? areaFromWording(description, productCatalog, isCafeRegisterSale(description)) ?? "other";
     if (area === "cafe" && hint.cafeOrder && !taxCents) {
       const t = cafeOrderTaxAndFee(hint.cafeOrder);
       taxCents = t.tax;
       feeCents = feeCents || t.fee;
     }
-    lines = [{ area, amount_cents: 1, taxable: TAXABLE_AREAS.has(area) }];
+    if (area === "events" && hint.eventSplit) {
+      const event = splitEventPayment(hint.eventSplit, totalCents);
+      lines = event.lines;
+      taxCents = taxCents || event.taxCents;
+      feeCents = feeCents || event.feeCents;
+    } else {
+      lines = [{ area, amount_cents: 1, taxable: TAXABLE_AREAS.has(area) }];
+    }
   }
+
+  // Gut Reset is a cleanse of juices and salads sold with no tax charged.
+  if (isGutReset(description)) lines = lines.map((l) => ({ ...l, taxable: false }));
 
   const built = buildLedgerLines({
     totalCents,
@@ -432,8 +495,12 @@ async function writeStripeRows(supabase: Db, txnIds: string[], rows: Row[]) {
   });
 }
 
+// Money moving back on an earlier charge. A failed refund returns money to the club;
+// a failed bank payment or an uncaptured part takes it away.
+const REVERSALS = ["refund", "refund_failure", "charge_failure", "partial_capture_reversal", "dispute", "dispute_reversal"];
+
 export async function processStripePage(supabase: Db, stripe: Stripe, txns: Row[], invoiceCache: Map<string, Row>) {
-  const relevant = txns.filter((t) => ["charge", "refund", "dispute", "dispute_reversal"].includes(t.reporting_category));
+  const relevant = txns.filter((t) => t.reporting_category === "charge" || REVERSALS.includes(t.reporting_category));
   if (relevant.length === 0) return 0;
 
   const charges = relevant.filter((t) => t.reporting_category === "charge" && t.source && typeof t.source === "object");
@@ -458,6 +525,7 @@ export async function processStripePage(supabase: Db, stripe: Stripe, txns: Row[
     const chargeIdOf = (t: Row): string | null => {
       const src = t.source;
       if (!src || typeof src !== "object") return null;
+      if (src.object === "charge") return src.id;
       const ch = src.charge;
       return typeof ch === "string" ? ch : ch?.id ?? null;
     };
@@ -506,8 +574,9 @@ export async function processStripePage(supabase: Db, stripe: Stripe, txns: Row[
         sale = [{ area: "other", label: null, gross_cents: Math.abs(Number(txn.amount) || 0), tax_cents: 0, fee_cents: 0, tip_cents: 0, taxable: false }];
       }
       const ordered = [...sale].sort((a, b) => (a.line_no ?? 0) - (b.line_no ?? 0));
-      const kind = txn.reporting_category === "dispute_reversal" ? "dispute_reversal" : txn.reporting_category;
-      const mirrored = mirrorLines(ordered as LedgerLine[], Math.abs(Number(txn.amount) || 0), kind === "dispute_reversal");
+      const kind = txn.reporting_category.startsWith("dispute") ? txn.reporting_category : "refund";
+      const returned = kind === "dispute_reversal" || txn.reporting_category === "refund_failure";
+      const mirrored = mirrorLines(ordered as LedgerLine[], Math.abs(Number(txn.amount) || 0), returned);
       const first = ordered[0] ?? {};
       const c: Classified = {
         lines: mirrored,
@@ -606,7 +675,56 @@ function offlineRows(opts: {
   }));
 }
 
+const DESK_TENDERS = ["cash", "check", "clover", "other"];
+/** Coverage that pays for the booked service; money on these visits is for extras. */
+const SPA_COVERAGE = ["gift_card", "mothers_day_voucher", "credit", "spa_package"];
+
+/** Every card payment tied to a spa visit, including extras staff charged at checkout. */
+function spaCardPayments(a: Row): string[] {
+  // A package or credit visit points at the payment that bought the package, not this visit.
+  const booked = ["credit", "spa_package"].includes(a.payment_method) ? [] : [a.payment_intent_id, a.deposit_payment_intent_id];
+  const noted = String(a.staff_notes ?? "").match(/\bpi_\w+/g) ?? [];
+  return [...new Set([...booked, ...noted].filter(Boolean) as string[])];
+}
+
+/**
+ * Card money already recorded from Stripe for each spa visit, so a visit paid partly
+ * by card and partly at the desk is not counted twice. A payment covering several
+ * visits is shared between them by price.
+ */
+async function loadSpaCardMoney(supabase: Db, visits: Row[]): Promise<Map<string, { cents: number; unknown: boolean }>> {
+  const out = new Map<string, { cents: number; unknown: boolean }>();
+  const ids = [...new Set(visits.flatMap(spaCardPayments))];
+  const paid = new Map<string, number>();
+  const sharers = new Map<string, Row[]>();
+  await inChunks(ids, 100, async (chunk) => {
+    const lines = await pagedSelect((f, t) => supabase.from("revenue_ledger").select("stripe_payment_intent_id, gross_cents, fee_cents")
+      .eq("source", "stripe").eq("kind", "sale").eq("area", "spa").in("stripe_payment_intent_id", chunk).order("id").range(f, t));
+    for (const l of lines) paid.set(l.stripe_payment_intent_id, (paid.get(l.stripe_payment_intent_id) ?? 0) + Number(l.gross_cents) - Number(l.fee_cents || 0));
+    const booked = await pagedSelect((f, t) => supabase.from("spa_appointments").select("id, payment_intent_id, service_price")
+      .in("payment_intent_id", chunk).order("id").range(f, t));
+    for (const b of booked) sharers.set(b.payment_intent_id, [...(sharers.get(b.payment_intent_id) ?? []), b]);
+  });
+  for (const a of visits) {
+    let cents = 0, unknown = false;
+    for (const pi of spaCardPayments(a)) {
+      if (!paid.has(pi)) {
+        // Stripe has not been read that far yet: use the saved deposit, else flag it.
+        if (pi === a.deposit_payment_intent_id && Number(a.deposit_cents) > 0) cents += Number(a.deposit_cents);
+        else unknown = true;
+        continue;
+      }
+      const group = sharers.get(pi) ?? [];
+      const mine = group.findIndex((g) => g.id === a.id);
+      cents += mine < 0 ? paid.get(pi)! : allocate(paid.get(pi)!, group.map((g) => Number(g.service_price) || 0))[mine];
+    }
+    out.set(a.id, { cents, unknown });
+  }
+  return out;
+}
+
 export async function syncOffline(supabase: Db, fromIso: string) {
+  const startedAt = new Date().toISOString();
   await loadProductCatalog(supabase);
   const rows: Row[] = [];
   const counts: Record<string, number> = {};
@@ -615,17 +733,26 @@ export async function syncOffline(supabase: Db, fromIso: string) {
     rows.push(...r);
   };
 
-  // 1. Manual cash / check / other payments entered at the register: "[CASH] ..."
-  const manual = await pagedSelect((f, t) =>
+  // 1. Manual cash / check / other payments entered at the register: "[CASH] ...",
+  //    and initiation fees marked paid by hand, first saved as "Initiation Fee - Manual (cash)".
+  const manualLike = (pattern: string) => pagedSelect((f, t) =>
     supabase.from("manual_charges")
-      .select("id, created_at, amount, description, status, metadata, member_id, refunded_at, refund_method, stripe_payment_intent_id")
-      .like("description", "[%")
+      .select("id, created_at, amount, description, status, metadata, member_id, application_id, refunded_at, refund_method, stripe_payment_intent_id")
+      .like("description", pattern)
       .is("stripe_payment_intent_id", null)
       .in("status", ["succeeded", "refunded", "partially_refunded"])
       .or(`created_at.gte.${fromIso},refunded_at.gte.${fromIso}`)
       .order("created_at")
       .range(f, t));
-  for (const mc of manual) {
+  const olderFees = await manualLike("Initiation Fee - Manual (%");
+  // Those first rows always saved $300, though the screen asked men for $175.
+  const mensFees = new Set<string>();
+  await inChunks([...new Set(olderFees.map((r) => r.application_id).filter(Boolean))], 100, async (ids) => {
+    const { data, error } = await supabase.from("membership_applications").select("id, gender").in("id", ids);
+    if (error) throw error;
+    for (const a of (data || []) as Row[]) if (String(a.gender ?? "").toLowerCase() === "male") mensFees.add(a.id);
+  });
+  for (const mc of [...await manualLike("[%"), ...olderFees]) {
     const tender = parseOfflineTender(mc.description);
     if (!tender) continue;
     const cart = Array.isArray(mc.metadata?.line_items) ? linesFromCart(mc.metadata.line_items, isCafeRegisterSale(mc.description)) : [];
@@ -633,7 +760,7 @@ export async function syncOffline(supabase: Db, fromIso: string) {
     const fallbackArea = areaFromWording(mc.description, productCatalog, isCafeRegisterSale(mc.description)) ?? "other";
     const lines = cart.length ? cart : fromDesc?.lines ?? [{ area: fallbackArea, amount_cents: 1, taxable: TAXABLE_AREAS.has(fallbackArea) }];
     const base = {
-      totalCents: Number(mc.amount) || 0,
+      totalCents: mensFees.has(mc.application_id) && Number(mc.amount) === 30000 ? 17500 : Number(mc.amount) || 0,
       lines,
       taxCents: intOrNull(mc.metadata?.tax_cents) ?? 0,
       estimateTax: !intOrNull(mc.metadata?.tax_cents) && mentionsIncludedSalesTax(mc.description),
@@ -643,9 +770,15 @@ export async function syncOffline(supabase: Db, fromIso: string) {
       memberId: mc.member_id,
     };
     add("manual_charges", offlineRows({ ...base, ref: `manual_charges:${mc.id}`, kind: "sale", occurredAt: mc.created_at }));
-    // Full refunds only: a partial refund on manual_charges does not record its amount.
-    if (mc.status === "refunded" && mc.refunded_at) {
-      add("manual_charges_refund", offlineRows({ ...base, ref: `manual_charges:${mc.id}:refund`, kind: "refund", occurredAt: mc.refunded_at, tender: mc.refund_method && mc.refund_method !== "stripe" ? mc.refund_method : tender }));
+    const refund = (ref: string, cents: number, at: string, method: string | null) => {
+      const tax = Math.round(base.taxCents * (base.totalCents ? cents / base.totalCents : 0));
+      add("manual_charges_refund", offlineRows({ ...base, totalCents: cents, taxCents: tax, ref, kind: "refund", occurredAt: at, tender: method && method !== "stripe" ? method : tender }));
+    };
+    const partial = (Array.isArray(mc.metadata?.manual_refunds) ? mc.metadata.manual_refunds : []) as Row[];
+    if (partial.length > 0) {
+      partial.forEach((r, i) => refund(`manual_charges:${mc.id}:refund${i ? `:${i + 1}` : ""}`, Number(r.cents) || 0, r.at, r.method ?? null));
+    } else if (mc.status === "refunded" && mc.refunded_at) {
+      refund(`manual_charges:${mc.id}:refund`, base.totalCents, mc.refunded_at, mc.refund_method);
     }
   }
 
@@ -667,24 +800,35 @@ export async function syncOffline(supabase: Db, fromIso: string) {
     }));
   }
 
-  // 3. Spa services paid in cash, on the Clover terminal or another way
+  // 3. Spa services paid in cash, by check, on the Clover terminal or another way,
+  //    less anything already paid by card for the same visit
   const spa = await pagedSelect((f, t) =>
     supabase.from("spa_appointments")
-      .select("id, appointment_date, completed_at, updated_at, amount_paid, payment_method, tip_amount, tip_payment_method, service_name, member_id, status")
-      .in("payment_method", ["cash", "clover", "other"])
+      .select("id, appointment_date, completed_at, updated_at, amount_paid, payment_method, covered_checkout, tip_amount, tip_payment_method, service_name, member_id, status, payment_intent_id, deposit_payment_intent_id, deposit_cents, staff_notes")
+      .in("payment_method", [...DESK_TENDERS, ...SPA_COVERAGE])
       .gt("amount_paid", 0)
       .or(`completed_at.gte.${fromIso},and(completed_at.is.null,updated_at.gte.${fromIso})`)
       .order("appointment_date")
       .range(f, t));
-  for (const a of spa) {
-    if (["cancelled", "canceled", "no_show"].includes(String(a.status))) continue;
-    const total = centsFromDollars(a.amount_paid);
-    const tipSameTender = !a.tip_payment_method || a.tip_payment_method === a.payment_method;
+  const deskVisits = spa.flatMap((a) => {
+    if (["cancelled", "canceled", "no_show"].includes(String(a.status))) return [];
+    const covered = SPA_COVERAGE.includes(a.payment_method);
+    const tender = covered ? a.covered_checkout?.payment_method : a.payment_method;
+    const total = centsFromDollars(covered ? a.covered_checkout?.amount_paid : a.amount_paid);
+    return DESK_TENDERS.includes(tender) && total > 0 ? [{ ...a, tender, total }] : [];
+  });
+  const cardMoney = await loadSpaCardMoney(supabase, deskVisits);
+  for (const a of deskVisits) {
+    const card = cardMoney.get(a.id)!;
+    const total = a.total - card.cents;
+    if (total <= 0) continue;
+    const tipSameTender = !a.tip_payment_method || a.tip_payment_method === a.tender;
     add("spa_appointments", offlineRows({
       ref: `spa_appointments:${a.id}`, kind: "sale", occurredAt: a.completed_at ?? a.updated_at,
       totalCents: total, lines: [{ area: "spa", amount_cents: 1, taxable: false, label: a.service_name }],
       tipCents: tipSameTender ? Math.min(total, centsFromDollars(a.tip_amount)) : 0,
-      tender: a.payment_method, description: `Spa: ${a.service_name}`, memberId: a.member_id,
+      estimatedSplit: card.unknown,
+      tender: a.tender, description: `Spa: ${a.service_name}`, memberId: a.member_id,
     }));
   }
 
@@ -710,20 +854,55 @@ export async function syncOffline(supabase: Db, fromIso: string) {
   // 5. Private-event payments recorded by hand (checks, cash, ACH)
   const eventPayments = await pagedSelect((f, t) =>
     supabase.from("event_payments")
-      .select("id, occurred_at, amount_cents, direction, method, stripe_payment_intent_id, stripe_refund_id")
+      .select("id, financial_id, occurred_at, amount_cents, direction, method, stripe_payment_intent_id, stripe_refund_id")
       .is("stripe_payment_intent_id", null)
       .is("stripe_refund_id", null)
       .neq("method", "card_online")
       .gte("occurred_at", fromIso)
       .order("occurred_at")
       .range(f, t));
-  for (const p of eventPayments) {
-    const isRefund = p.direction === "refund";
-    add("event_payments", offlineRows({
-      ref: `event_payments:${p.id}`, kind: isRefund ? "refund" : "sale", occurredAt: p.occurred_at,
-      totalCents: Math.abs(Number(p.amount_cents) || 0), lines: [{ area: "events", amount_cents: 1, taxable: false }],
-      tender: String(p.method || "offline"), description: isRefund ? "Private event refund" : "Private event payment",
+  // Invoices on the first private-event billing, unless their copy on the newer one
+  // already has the payment (moving an event copies paid invoices into event_payments).
+  const firstInvoices = await pagedSelect((f, t) =>
+    supabase.from("private_event_invoices")
+      .select("id, event_id, paid_at, amount_cents, payment_method, status, stripe_payment_intent_id")
+      .eq("status", "paid")
+      .is("stripe_payment_intent_id", null)
+      .gte("paid_at", fromIso)
+      .order("paid_at")
+      .range(f, t));
+  const moved = new Set<string>();
+  await inChunks(firstInvoices.map((i) => i.id), 100, async (ids) => {
+    const { data, error } = await supabase.from("event_invoices").select("id, legacy_invoice_id").in("legacy_invoice_id", ids);
+    if (error) throw error;
+    const copies = new Map(((data || []) as Row[]).map((r) => [r.id, r.legacy_invoice_id]));
+    if (copies.size === 0) return;
+    const { data: paid, error: paidErr } = await supabase.from("event_payments").select("invoice_id").in("invoice_id", [...copies.keys()]);
+    if (paidErr) throw paidErr;
+    for (const r of (paid || []) as Row[]) moved.add(copies.get(r.invoice_id));
+  });
+  const byHand = firstInvoices.filter((i) => !moved.has(i.id) && i.payment_method !== "card_online");
+  const eventMoney = await loadEventMoney(supabase, eventPayments.map((p) => p.financial_id), byHand.map((i) => i.event_id));
+  const addEvent = (ref: string, p: { at: string; cents: number; tender: string; refund?: boolean; split?: EventSplit }) => {
+    const event = splitEventPayment(p.split, p.cents);
+    add(ref.split(":")[0], offlineRows({
+      ref, kind: p.refund ? "refund" : "sale", occurredAt: p.at, totalCents: Math.abs(p.cents),
+      lines: event.lines, taxCents: event.taxCents, feeCents: event.feeCents,
+      tender: p.tender, description: p.refund ? "Private event refund" : "Private event payment",
     }));
+  };
+  for (const p of eventPayments) {
+    if (eventMoney.testFinancials.has(p.financial_id)) continue;
+    addEvent(`event_payments:${p.id}`, {
+      at: p.occurred_at, cents: Number(p.amount_cents) || 0, tender: String(p.method || "offline"),
+      refund: p.direction === "refund", split: eventMoney.byFinancial.get(p.financial_id),
+    });
+  }
+  for (const i of byHand) {
+    addEvent(`private_event_invoices:${i.id}`, {
+      at: i.paid_at, cents: Number(i.amount_cents) || 0, tender: String(i.payment_method || "offline"),
+      split: eventMoney.byPrivateEvent.get(i.event_id),
+    });
   }
 
   // 6. Personal training money collected outside Stripe
@@ -765,14 +944,36 @@ export async function syncOffline(supabase: Db, fromIso: string) {
     }));
   }
 
-  // Rebuild the window: drop what was there, write what the app says now.
+  // 8. Gift cards sold in house without Stripe. Free cards (comp) are not sales.
+  const giftCards = await pagedSelect((f, t) =>
+    supabase.from("gift_cards")
+      .select("id, created_at, amount_cents, tip_cents, payment_method, payment_reference, purchase_source, purchaser_member_id, status, stripe_payment_intent_id")
+      .in("payment_method", ["cash", "check", "clover", "venmo", "external"])
+      .is("stripe_payment_intent_id", null)
+      .gt("amount_cents", 0)
+      .gte("created_at", fromIso)
+      .order("created_at")
+      .range(f, t));
+  for (const g of giftCards) {
+    if (g.purchase_source === "comp" || ["pending", "void"].includes(String(g.status))) continue;
+    // A Stripe reference means the card payment is already in the ledger.
+    if (/^\s*(pi|ch|py|in|cs)_/.test(String(g.payment_reference ?? ""))) continue;
+    const tipCents = Number(g.tip_cents) || 0;
+    add("gift_cards", offlineRows({
+      ref: `gift_cards:${g.id}`, kind: "sale", occurredAt: g.created_at,
+      totalCents: Number(g.amount_cents) + tipCents, tipCents, lines: [{ area: "gift_cards", amount_cents: 1, taxable: false }],
+      tender: String(g.payment_method), description: "Gift card (sold in house)", memberId: g.purchaser_member_id,
+    }));
+  }
+
+  // Rebuild the window: write what the app says now, then drop anything this run did
+  // not write. In this order a failed write can never leave sales missing.
   const inWindow = rows.filter((r) => r.occurred_at >= fromIso);
-  const { error: delErr } = await supabase.from("revenue_ledger").delete().eq("source", "offline").gte("occurred_at", fromIso);
-  if (delErr) throw delErr;
   await inChunks(inWindow, 500, async (chunk) => {
     const { error } = await supabase.from("revenue_ledger").upsert(chunk, { onConflict: "source,source_ref,line_no" });
     if (error) throw error;
   });
+  const { error: delErr } = await supabase.from("revenue_ledger").delete().eq("source", "offline").gte("occurred_at", fromIso).lt("synced_at", startedAt);
+  if (delErr) throw delErr;
   return { rows: inWindow.length, sources: counts };
 }
-

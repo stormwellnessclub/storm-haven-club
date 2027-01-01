@@ -12,13 +12,14 @@ import {
   BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useUserRoles } from "@/hooks/useUserRoles";
 import { Button } from "@/components/ui/button";
 
-const NAV = [
+const NAV: { to: string; label: string; icon: typeof CalendarDays; end: boolean; ownerOnly?: boolean }[] = [
   { to: "/events-portal", label: "Dashboard", icon: LayoutGrid, end: true },
   { to: "/events-portal/calendar", label: "Calendar", icon: CalendarDays, end: false },
   { to: "/events-portal/events", label: "All events", icon: Sparkles, end: false },
-  { to: "/events-portal/finance", label: "Finance", icon: Receipt, end: false },
+  { to: "/events-portal/finance", label: "Finance", icon: Receipt, end: false, ownerOnly: true },
   { to: "/events-portal/collections", label: "Collections", icon: Layers, end: false },
   { to: "/events-portal/society", label: "Higher Self Society", icon: BookOpen, end: false },
   { to: "/events-portal/requests", label: "Requests & waitlists", icon: Inbox, end: false },
@@ -37,6 +38,8 @@ export function EventsPortalShell({
   children: ReactNode;
 }) {
   const location = useLocation();
+  const { roles } = useUserRoles();
+  const nav = NAV.filter((item) => !item.ownerOnly || roles.includes("super_admin"));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -57,7 +60,7 @@ export function EventsPortalShell({
           </div>
         </div>
         <nav className="flex flex-wrap gap-1 px-3">
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const active = item.end
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to);

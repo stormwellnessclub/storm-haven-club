@@ -73,14 +73,15 @@ Deno.serve(async (req) => {
     }
 
     result.duration_ms = Date.now() - startedAt;
-    const caughtUp = body.stripe === false || result.stripe?.caught_up;
+    // Only a finished Stripe read counts as up to date; a desk-sales-only run does not.
+    const caughtUp = result.stripe?.caught_up === true;
     await supabase.from("revenue_ledger_sync_state").upsert({
       key: STATE_KEY,
       last_run_at: new Date().toISOString(),
       ...(caughtUp ? { last_success_at: new Date().toISOString() } : {}),
       last_result: result,
     });
-    return json({ success: true, ...result, more_to_sync: !caughtUp });
+    return json({ success: true, ...result, more_to_sync: body.stripe !== false && !caughtUp });
   } catch (e) {
     const message = e instanceof Error ? e.message : String(e);
     console.error("[sync-revenue-ledger] failed", message);

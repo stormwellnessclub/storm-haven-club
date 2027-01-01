@@ -59,12 +59,16 @@ const TEXT_RULES: Array<[RegExp, RevenueArea]> = [
   [/\b(initiation|annual fee|annual initiation)\b/i, "fees_initiation"],
   [/\b(dues|membership|past due|failed payment recovery|activation)\b/i, "dues"],
   [/^\s*(\d+x\s*)?caf[eé]\b|\bcaf[eé] (order|-)|\bjuice\b|\bsmoothie|\blatte\b|\bcoffee\b|\bprotein shake\b/i, "cafe"],
+  [/\bgut reset\b/i, "cafe"],
   [/\b(storm shop|shop -|merch|apparel|t-?shirt|hoodie|hat|water bottle|tote)\b/i, "shop"],
   [/\b(class pass|single pass|10-pack|10 pack|ten pack|drop-?in|pilates|cycling class)\b/i, "classes"],
   [/\bguest pass\b/i, "guest"],
   [/\b(spa|massage|facial|rlt|red light|cryo|zerobody|sauna|body roller|lymphatic|wellness credit|hydrafacial|iv therapy)\b/i, "spa"],
   [/\b(late cancel\w*|no-?show fee|freeze fee)\b/i, "other"],
 ];
+
+/** The Gut Reset cleanse: juices and salads made by the café, paid online. */
+export const isGutReset = (text: string | null | undefined): boolean => /\bgut reset\b/i.test(text || "");
 
 export function classifyText(text: string | null | undefined): RevenueArea | null {
   const t = (text || "").trim();
@@ -78,6 +82,8 @@ export function areaFromType(type: string | null | undefined): RevenueArea | nul
   const t = (type || "").toLowerCase().trim();
   if (!t) return null;
   const map: Record<string, RevenueArea> = {
+    gut_reset: "cafe",
+    private_event: "events",
     membership_dues: "dues",
     membership: "dues",
     membership_activation: "dues",
@@ -205,7 +211,7 @@ export function mentionsIncludedSalesTax(description: string | null | undefined)
 
 /** "[CASH] 2x Cafe - Latte | Shop - Hat" → "cash" */
 export function parseOfflineTender(description: string | null | undefined): string | null {
-  const m = /^\s*\[([A-Z_ -]+)\]/i.exec(description || "");
+  const m = /^\s*\[([A-Z_ -]+)\]/i.exec(description || "") ?? /^Initiation Fee - Manual \(([A-Z_ -]+)\)/i.exec(description || "");
   return m ? m[1].trim().toLowerCase().replace(/\s+/g, "_") : null;
 }
 

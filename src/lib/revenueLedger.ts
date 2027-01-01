@@ -62,6 +62,8 @@ export const TENDER_LABELS: Record<string, string> = {
   clover: "Clover terminal",
   card_in_person: "Card (in person, outside Stripe)",
   card_external: "Card (outside Stripe)",
+  venmo: "Venmo",
+  external: "Outside Stripe (Venmo, Zelle)",
   offline: "Offline",
   other: "Other",
 };

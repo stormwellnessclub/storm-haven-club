@@ -851,12 +851,14 @@ export default function Applications() {
       id, 
       annual_fee_status, 
       paymentMethod, 
-      note 
+      note,
+      feeCents,
     }: { 
       id: string; 
       annual_fee_status: string; 
       paymentMethod?: ManualPaymentMethod; 
       note?: string;
+      feeCents?: number;
     }) => {
       // Get application email for member lookup
       const { data: appData, error: appError } = await supabase
@@ -894,16 +896,19 @@ export default function Applications() {
         
         // Record manual charge for audit trail (only if paymentMethod provided)
         if (paymentMethod && user) {
-          await supabase
+          const { error: chargeError } = await supabase
             .from("manual_charges")
             .insert({
               application_id: id,
               user_id: user.id,
-              amount: 30000, // $300 in cents - standard initiation fee
-              description: `Initiation Fee - Manual (${paymentMethod})${note ? `: ${note}` : ''}`,
+              amount: feeCents ?? 30000,
+              // The [CASH] style tag is how sales reports recognise money taken outside Stripe.
+              description: `[${paymentMethod.toUpperCase()}] Initiation Fee`,
+              note: note || null,
               status: 'succeeded',
               charged_by: user.id,
             });
+          if (chargeError) throw new Error(`The fee was marked paid, but the payment was not saved to sales: ${chargeError.message}`);
         }
       }
     },
@@ -3770,6 +3775,7 @@ export default function Applications() {
                 annual_fee_status: "paid",
                 paymentMethod,
                 note,
+                feeCents: markPaidTarget.gender?.toLowerCase() === "male" ? 17500 : 30000,
               });
             } finally {
               setIsMarkingPaid(false);

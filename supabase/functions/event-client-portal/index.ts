@@ -461,6 +461,11 @@ serve(async (req) => {
           event_invoice_id: invoice.id,
           event_financial_id: financial.id,
         },
+        // Labels the payment for sales reports. Not event_invoice_id: the webhook would then
+        // record this payment twice (once for the session, once for the payment).
+        payment_intent_data: {
+          metadata: { type: "private_event", event_financial_id: financial.id },
+        },
         success_url: `${origin}/event-portal/${token}?session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/event-portal/${token}`,
       });

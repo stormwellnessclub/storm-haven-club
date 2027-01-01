@@ -103,7 +103,7 @@
  
    // The list above is only the latest 100 of each kind, so totals are read separately.
    const { hasAnyRole } = useUserRoles();
-   const canSeeRevenue = hasAnyRole(["super_admin", "admin", "manager"]);
+   const canSeeRevenue = hasAnyRole(["super_admin"]);
    const { data: revenue, isError: revenueError } = useQuery({
      queryKey: ["admin-transactions-revenue", clubTodayDateStr()],
      enabled: canSeeRevenue,

@@ -118,6 +118,7 @@ serve(async (req) => {
       payment_intent_data: {
         description: `${opt.label}`,
         metadata: {
+          type: "gut_reset",
           purchase_id: purchase.id,
           session_id: body.session_id,
           option: body.option,

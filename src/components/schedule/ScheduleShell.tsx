@@ -2,9 +2,10 @@ import { ReactNode } from 'react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { CalendarDays, LayoutGrid, Users, ShieldCheck, PlaneTakeoff, DollarSign, ClipboardList, TrendingDown, AlertTriangle, ArrowLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useUserRoles } from '@/hooks/useUserRoles';
 import { Button } from '@/components/ui/button';
 
-const NAV = [
+const NAV: { to: string; label: string; icon: typeof CalendarDays; end: boolean; ownerOnly?: boolean }[] = [
   { to: '/schedule/today', label: 'Today', icon: LayoutGrid, end: true },
   { to: '/schedule/builder', label: 'Schedule', icon: CalendarDays, end: false },
   { to: '/schedule/team', label: 'Team', icon: Users, end: false },
@@ -13,7 +14,7 @@ const NAV = [
   { to: '/schedule/hours', label: 'Hours & cost', icon: DollarSign, end: false },
   { to: '/schedule/staffing-plan', label: 'Staffing plan', icon: ClipboardList, end: false },
   { to: '/schedule/staffing-gap', label: 'Staffing gap', icon: TrendingDown, end: false },
-  { to: '/schedule/launch-cost', label: 'Cost of waiting', icon: AlertTriangle, end: false },
+  { to: '/schedule/launch-cost', label: 'Cost of waiting', icon: AlertTriangle, end: false, ownerOnly: true },
 ];
 
 export function ScheduleShell({
@@ -28,6 +29,8 @@ export function ScheduleShell({
   children: ReactNode;
 }) {
   const location = useLocation();
+  const { roles } = useUserRoles();
+  const nav = NAV.filter((item) => !item.ownerOnly || roles.includes('super_admin'));
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -46,7 +49,7 @@ export function ScheduleShell({
           </div>
         </div>
         <nav className="flex gap-1 px-3 overflow-x-auto">
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const active = item.end
               ? location.pathname === item.to
               : location.pathname.startsWith(item.to);

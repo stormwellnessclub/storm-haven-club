@@ -271,8 +271,18 @@ export function ChargeHistory({
         toast.success(`Refunded $${refundAmount} via Stripe successfully`);
       } else {
         // Manual refund (check/other) - just update the database
-        const newStatus = isPartialRefund ? "partially_refunded" : "refunded";
         const { data: { user } } = await supabase.auth.getUser();
+        const { data: saved, error: readError } = await supabase
+          .from("manual_charges").select("metadata").eq("id", refundingCharge.id).single();
+        if (readError) throw readError;
+        const metadata = (saved?.metadata ?? {}) as Record<string, any>;
+        const refundedBefore = Number(metadata.refunded_cents) || 0;
+        const refundedCents = refundedBefore + amountInCents;
+        if (refundedCents > refundingCharge.amount) {
+          throw new Error(`Only $${((refundingCharge.amount - refundedBefore) / 100).toFixed(2)} is left to refund on this charge`);
+        }
+        const newStatus = refundedCents < refundingCharge.amount ? "partially_refunded" : "refunded";
+        const refundedAt = new Date().toISOString();
         
         const { error } = await supabase
           .from("manual_charges")
@@ -280,7 +290,13 @@ export function ChargeHistory({
             status: newStatus,
             refund_method: refundMethod,
             refund_notes: refundNotes.trim() || null,
-            refunded_at: new Date().toISOString(),
+            refunded_at: refundedAt,
+            // Each refund with its own date and amount, so sales reports can take it off.
+            metadata: {
+              ...metadata,
+              refunded_cents: refundedCents,
+              manual_refunds: [...(metadata.manual_refunds ?? []), { cents: amountInCents, at: refundedAt, method: refundMethod }],
+            },
             refunded_by: user?.id || null,
             updated_at: new Date().toISOString(),
           })

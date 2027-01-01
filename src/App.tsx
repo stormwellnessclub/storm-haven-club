@@ -584,7 +584,7 @@ export const AppRoutes = () => (
       <Route path="/schedule/hours" element={<ProtectedScheduleRoute><ScheduleHours /></ProtectedScheduleRoute>} />
       <Route path="/schedule/staffing-plan" element={<ProtectedScheduleRoute><ScheduleStaffingPlan /></ProtectedScheduleRoute>} />
       <Route path="/schedule/staffing-gap" element={<ProtectedScheduleRoute><ScheduleStaffingGap /></ProtectedScheduleRoute>} />
-      <Route path="/schedule/launch-cost" element={<ProtectedScheduleRoute><ScheduleLaunchCost /></ProtectedScheduleRoute>} />
+      <Route path="/schedule/launch-cost" element={<ProtectedScheduleRoute ownerOnly><ScheduleLaunchCost /></ProtectedScheduleRoute>} />
       <Route path="/admin/settings" element={<ProtectedAdminRoute><Settings /></ProtectedAdminRoute>} />
       <Route path="/admin/chime-diagnostics" element={<ProtectedAdminRoute><ChimeDiagnostics /></ProtectedAdminRoute>} />
       <Route path="/admin/emails" element={<ProtectedAdminRoute><EmailManagement /></ProtectedAdminRoute>} />
@@ -611,7 +611,7 @@ export const AppRoutes = () => (
       <Route path="/events-portal/requests" element={<ProtectedEventsPortalRoute><EventsPortalRequests /></ProtectedEventsPortalRoute>} />
       <Route path="/events-portal/society" element={<ProtectedEventsPortalRoute><EventsPortalSociety /></ProtectedEventsPortalRoute>} />
       <Route path="/events-portal/attendance" element={<ProtectedEventsPortalRoute><EventsPortalAttendance /></ProtectedEventsPortalRoute>} />
-      <Route path="/events-portal/finance" element={<ProtectedEventsPortalRoute><EventsPortalFinance /></ProtectedEventsPortalRoute>} />
+      <Route path="/events-portal/finance" element={<ProtectedEventsPortalRoute ownerOnly><EventsPortalFinance /></ProtectedEventsPortalRoute>} />
       <Route path="/events-portal/finance/:financialId" element={<ProtectedEventsPortalRoute><EventsPortalFinancialWorkspace /></ProtectedEventsPortalRoute>} />
       <Route path="/admin/event-votes" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />
       <Route path="/admin/event-votes/:slug" element={<ProtectedAdminRoute><EventVoteTracking /></ProtectedAdminRoute>} />

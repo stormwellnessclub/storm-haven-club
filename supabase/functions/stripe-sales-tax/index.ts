@@ -56,7 +56,7 @@ serve(async (req) => {
       .select("role")
       .eq("user_id", user.id);
 
-    const allowedRoles = ["super_admin", "admin", "manager"];
+    const allowedRoles = ["super_admin"];
     const hasRole = roles?.some((r: { role: string }) =>
       allowedRoles.includes(r.role)
     );

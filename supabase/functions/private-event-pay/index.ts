@@ -104,6 +104,9 @@ serve(async (req) => {
           private_event_invoice_id: invoice.id,
           private_event_id: invoice.event_id,
         },
+        payment_intent_data: {
+          metadata: { private_event_invoice_id: invoice.id, private_event_id: invoice.event_id },
+        },
         success_url: `${origin}/private-events/pay/${token}?paid=1&session_id={CHECKOUT_SESSION_ID}`,
         cancel_url: `${origin}/private-events/pay/${token}`,
       });
