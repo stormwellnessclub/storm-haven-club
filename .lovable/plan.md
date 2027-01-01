@@ -16,6 +16,10 @@
 4. Create the daily schedule with Lovable's scheduling tool: name `sponsored-ending-notice-daily`, once a day at 10 AM Michigan time in winter (11 AM in summer), calling `sponsored-ending-notice` with an empty request.
 5. Confirm both daily jobs exist, and report Alise James's status again (read only).
 
+## One thing to know
+
+The email function now on main also contains the new "team login" email from the team-pages commit. Deploying it makes that email available but sends nothing: it only goes out when staff press the team-login button, which is not live until you publish.
+
 ## What will not happen
 
 - The website is not published.
@@ -32,5 +36,5 @@ The notice job first runs by itself at the next 10 AM Michigan time. Nobody is d
 - Migration: contents of `docs/sponsored-ending-notice.sql` minus the trailing `SELECT cron.schedule(...)` block.
 - `supabase/functions/sponsored-ending-notice/index.ts`: if `requireTrustedCaller` refuses the request, fall back to `authenticateCronRequest(req)` from `_shared/cron-auth.ts`; continue when either passes.
 - Schedule: `supabase--create_http_schedule`, name `sponsored-ending-notice-daily`, cron `0 15 * * *`, target `sponsored-ending-notice`, body `{}`.
-- Both functions deploy from the current source (`89c67480`). Shared or function files differ between de16f99a and 89c67480 (see diff); the deployed copies will include those differences.
+- Both functions deploy from the current source (`89c67480`). Compared with `de16f99a`, `send-email` gains one addition from the team-pages commit: the `team_login_ready` email type. It only sends when `send-team-login` asks for it, which is not deployed in this step.
 - Commit the migration record and the function change; no publish.
