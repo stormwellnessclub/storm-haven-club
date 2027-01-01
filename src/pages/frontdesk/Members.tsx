@@ -37,7 +37,7 @@ export default function FrontDeskMembersPage() {
       const select = `
           id, member_id, first_name, last_name, email, phone,
           membership_type, status, subscription_status,
-          membership_start_date, membership_end_date, billing_type,
+          membership_start_date, billing_type,
           gender, is_founding_member, stripe_customer_id, stripe_subscription_id,
           annual_fee_paid_at, annual_fee_subscription_id, created_at,
           card_brand, card_last4, card_exp_month, card_exp_year, user_id

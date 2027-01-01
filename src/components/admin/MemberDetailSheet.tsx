@@ -6,7 +6,7 @@ import { useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { kioskHeaders } from "@/lib/kiosk";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
 import { toast } from "sonner";
 import { StripeProvider } from "@/components/StripeProvider";
 import { AdminAddCardForm } from "./AdminAddCardForm";
@@ -324,7 +324,9 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
   const isFrontDesk = viewerMode === "frontdesk";
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const { isSuperAdmin, loading: rolesLoading } = useUserRoles();
+  const { isAdmin, isSuperAdmin, loading: rolesLoading } = useUserRoles();
+  // The owner wants the end date seen by admins only, never front desk.
+  const showEndDate = !isFrontDesk && isAdmin();
   const [isEditing, setIsEditing] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [showSuspendDialog, setShowSuspendDialog] = useState(false);
@@ -1219,12 +1221,12 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
                 </div>
               </div>
 
-              {member.membership_end_date && (
+              {showEndDate && member.membership_end_date && (
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <div>
                     <p className="text-sm text-muted-foreground">End Date</p>
-                    <p>{format(new Date(member.membership_end_date), "MMM d, yyyy")}</p>
+                    <p>{format(parseISO(member.membership_end_date), "MMM d, yyyy")}</p>
                   </div>
                 </div>
               )}
@@ -1435,16 +1437,17 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
                         }}
                       />
                     </div>
-                    <div>
+                    {showEndDate && <div>
                       <Label>End Date (Optional)</Label>
                       <Input
                         type="date"
-                        value={member.membership_end_date ? format(new Date(member.membership_end_date), "yyyy-MM-dd") : ""}
+                        value={member.membership_end_date ? format(parseISO(member.membership_end_date), "yyyy-MM-dd") : ""}
                         onChange={async (e) => {
                           try {
-                            await supabase.from("members").update({ 
+                            const { error } = await supabase.from("members").update({ 
                               membership_end_date: e.target.value || null
                             }).eq("id", member.id);
+                            if (error) throw error;
                             toast.success("End date updated");
                             queryClient.invalidateQueries({ queryKey: ["admin-members"] });
                           } catch (error) {
@@ -1452,7 +1455,8 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
                           }
                         }}
                       />
-                    </div>
+                      {member.subscription_status === "sponsored" && <p className="text-xs text-muted-foreground mt-1">Sponsored: ends automatically after this date.</p>}
+                    </div>}
                   </div>
                 </CardContent>
               </Card>

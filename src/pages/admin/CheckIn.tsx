@@ -33,7 +33,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatTime12h } from "@/lib/timeFormat";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "sonner";
-import { format } from "date-fns";
+import { format, parseISO } from "date-fns";
+import { useUserRoles } from "@/hooks/useUserRoles";
 import { useMembersBillingIssues } from "@/hooks/useMembersBillingIssues";
 import { EffectiveStatusBadge, getEffectiveStatus } from "@/components/admin/EffectiveStatusBadge";
 import { CheckInSupportPanel } from "@/components/admin/CheckInSupportPanel";
@@ -67,6 +68,7 @@ function TypeBadge({ type }: { type: VisitorType | AttendanceType }) {
 export default function CheckIn() {
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isAdmin } = useUserRoles();
   const [searchQuery, setSearchQuery] = useState("");
   const [attendanceType, setAttendanceType] = useState<AttendanceType | "all">("all");
   const [selected, setSelected] = useState<UnifiedSearchResult | null>(null);
@@ -293,12 +295,12 @@ export default function CheckIn() {
               </div>
               <EffectiveStatusBadge memberId={memberData.id} memberStatus={memberData.status} billingIssues={billingIssues?.memberIssues?.[memberData.id]} size="sm" showTooltip={false} />
             </div>
-            {memberData.membership_end_date && (
+            {isAdmin() && memberData.membership_end_date && (
               <div className="flex items-center gap-3 p-3 bg-secondary/50 rounded-lg">
                 <Calendar className="h-4 w-4 text-muted-foreground" />
                 <div className="flex-1">
                   <p className="text-xs text-muted-foreground">Expires</p>
-                  <p className="font-medium">{format(new Date(memberData.membership_end_date), "MMM d, yyyy")}</p>
+                  <p className="font-medium">{format(parseISO(memberData.membership_end_date), "MMM d, yyyy")}</p>
                 </div>
               </div>
             )}
