@@ -19164,6 +19164,7 @@ export type Database = {
           photo_url: string | null
           specialties: string[] | null
           updated_at: string
+          user_id: string | null
         }
         ComputedFields: never
         Insert: {
@@ -19178,6 +19179,7 @@ export type Database = {
           photo_url?: string | null
           specialties?: string[] | null
           updated_at?: string
+          user_id?: string | null
         }
         Update: {
           bio?: string | null
@@ -19191,6 +19193,7 @@ export type Database = {
           photo_url?: string | null
           specialties?: string[] | null
           updated_at?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -22947,6 +22950,14 @@ export type Database = {
           with_recorded_payment: number
         }[]
       }
+      get_my_class_roster: {
+        Args: { _session_id: string }
+        Returns: {
+          booking_id: string
+          name: string
+          status: string
+        }[]
+      }
       get_my_gift_cards: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -23027,6 +23038,34 @@ export type Database = {
           recipient_email: string
           recipient_name: string
           status: Database["public"]["Enums"]["mothers_day_voucher_status"]
+        }[]
+      }
+      get_my_team_access: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          first_name: string
+          has_membership: boolean
+          instructor_id: string
+          is_trainer: boolean
+          therapist_id: string
+        }[]
+      }
+      get_my_team_schedule: {
+        Args: { _from: string; _to: string }
+        Returns: {
+          booked: number
+          capacity: number
+          client_name: string
+          client_user_id: string
+          day: string
+          item_id: string
+          kind: string
+          minutes: number
+          note: string
+          place: string
+          start_time: string
+          status: string
+          title: string
         }[]
       }
       get_next_waitlist_position: {
@@ -23211,6 +23250,15 @@ export type Database = {
           therapist_name: string
         }[]
       }
+      get_spa_therapist_logins: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          account_name: string
+          has_account: boolean
+          login_on: boolean
+          therapist_id: string
+        }[]
+      }
       get_spa_therapists_with_contact: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -23225,6 +23273,7 @@ export type Database = {
           photo_url: string | null
           specialties: string[] | null
           updated_at: string
+          user_id: string | null
         }[]
         SetofOptions: {
           from: "*"
@@ -25248,6 +25297,18 @@ export type Database = {
         Returns: number
       }
       pt_slot_hard_conflict: { Args: { p: Json }; Returns: boolean }
+      pt_team_client_basics: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          expires_at: string
+          name: string
+          pack_name: string
+          pass_id: string
+          sessions_remaining: number
+          sessions_total: number
+          user_id: string
+        }[]
+      }
       pt_trainer_day_windows: {
         Args: { p_date: string; p_instructor_id: string }
         Returns: {
@@ -25611,6 +25672,10 @@ export type Database = {
         Args: { _opt_in: boolean; _phone: string }
         Returns: undefined
       }
+      set_spa_therapist_login: {
+        Args: { _on: boolean; _therapist_id: string }
+        Returns: string
+      }
       settle_membership_dues_payment: {
         Args: {
           p_actor_email?: string
@@ -25801,6 +25866,14 @@ export type Database = {
           id: string
         }[]
       }
+      staff_invite_existing_account: {
+        Args: { _email: string }
+        Returns: {
+          is_member: boolean
+          name: string
+          user_id: string
+        }[]
+      }
       staff_link_spa_appointment_account: {
         Args: { p_appointment_id: string; p_user_id: string }
         Returns: undefined
@@ -25977,6 +26050,10 @@ export type Database = {
           _token: string
         }
         Returns: Json
+      }
+      team_person_name: {
+        Args: { _member_id: string; _typed_name: string; _user_id: string }
+        Returns: string
       }
       track_payment_method_update: {
         Args: {
