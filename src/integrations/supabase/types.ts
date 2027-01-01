@@ -19283,6 +19283,50 @@ export type Database = {
         }
         Relationships: []
       }
+      sponsored_ending_notices: {
+        Row: {
+          claimed_at: string
+          end_date: string
+          member_id: string
+          sent_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          claimed_at?: string
+          end_date: string
+          member_id: string
+          sent_at?: string | null
+        }
+        Update: {
+          claimed_at?: string
+          end_date?: string
+          member_id?: string
+          sent_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sponsored_ending_notices_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_check_in_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sponsored_ending_notices_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "member_limited_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sponsored_ending_notices_member_id_fkey"
+            columns: ["member_id"]
+            isOneToOne: false
+            referencedRelation: "members"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       staff_channels: {
         Row: {
           channel_type: Database["public"]["Enums"]["channel_type"]
@@ -22297,6 +22341,16 @@ export type Database = {
       claim_spa_appointment_link: {
         Args: { _appointment_id: string }
         Returns: boolean
+      }
+      claim_sponsored_ending_notices: {
+        Args: { p_dry_run?: boolean }
+        Returns: {
+          email: string
+          end_date: string
+          first_name: string
+          invite_token: string
+          member_id: string
+        }[]
       }
       claim_verified_spa_guest_bookings: {
         Args: Record<PropertyKey, never>

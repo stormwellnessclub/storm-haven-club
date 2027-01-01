@@ -2,13 +2,17 @@
 // Who is due, the send-once claim and the private apply link live in claim_sponsored_ending_notices().
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { requireTrustedCaller } from "../_shared/requireTrustedCaller.ts";
+import { authenticateCronRequest } from "../_shared/cron-auth.ts";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 Deno.serve(async (req) => {
-  const auth = await requireTrustedCaller(req, ["super_admin", "admin"]);
-  if (!auth.ok) return auth.response;
+  // The daily schedule signs its call; an admin or internal caller may also ask (for a dry run).
+  if (authenticateCronRequest(req) !== null) {
+    const auth = await requireTrustedCaller(req, ["super_admin", "admin"]);
+    if (!auth.ok) return auth.response;
+  }
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   // { "dry_run": true } lists who would be emailed and sends nothing.
