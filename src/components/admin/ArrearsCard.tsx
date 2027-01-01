@@ -134,7 +134,7 @@ export function ArrearsCard({ memberId }: ArrearsCardProps) {
                 </div>
               </div>
               <Badge variant="outline" className="text-destructive border-destructive/50 text-xs">
-                {period.billing_type === "annual_fee" ? "Annual Fee" : "Dues"}
+                {period.billing_type === "annual_fee" ? "Initiation Fee" : "Dues"}
               </Badge>
             </div>
           ))}

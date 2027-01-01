@@ -57,7 +57,7 @@ const EVENT_TYPE_LABELS: Record<PaymentEventType, string> = {
   card_added: "Card Added",
   card_updated: "Card Updated",
   initiation_fee: "Initiation Fee",
-  annual_fee: "Annual Fee",
+  annual_fee: "Initiation Fee",
   status_change: "Status Change",
 };
 

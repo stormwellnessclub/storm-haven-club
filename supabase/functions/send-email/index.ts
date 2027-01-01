@@ -979,7 +979,7 @@ serve(async (req) => {
               </p>
               
               <p style="font-size: 16px; line-height: 1.8; color: #374151; margin-bottom: 20px;">
-                To complete your membership application, we need your payment information on file. This allows us to process your annual membership fee and set up your billing.
+                To complete your membership application, we need your payment information on file. This allows us to process your initiation fee and set up your billing.
               </p>
               
               <div style="background: #F0DFC4; border: 1px solid #C1B19C; border-radius: 8px; padding: 20px; margin: 25px 0;">
@@ -2016,7 +2016,7 @@ ${data.plainNote ? '' : `
               </div>
 
               <p style="font-size: 16px; line-height: 1.8; color: #1C170F; margin: 0 0 24px 0; font-family: Georgia, serif;">
-                Your freeze will not start until the fee is paid. Once paid, your monthly dues and annual fee billing will be paused for the duration above.
+                Your freeze will not start until the fee is paid. Once paid, your membership dues will be paused for the duration above.
               </p>
 
               <div style="text-align: center; margin: 32px 0;">

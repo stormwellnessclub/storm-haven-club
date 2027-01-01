@@ -25,7 +25,7 @@ describe("membership payment summary", () => {
 });
 
 describe("approval charging", () => {
-  it("charges the annual fee from the price list the applicant was shown", () => {
+  it("charges the initiation fee from the price list the applicant was shown", () => {
     expect(approvalAnnualFeeCents("Women")).toBe(30000);
     expect(approvalAnnualFeeCents("male")).toBe(17500);
   });

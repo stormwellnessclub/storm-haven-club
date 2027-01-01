@@ -7,7 +7,7 @@ import { useNavigate } from "react-router-dom";
 const templates = [
   {
     name: "Payment Failed",
-    description: "Sent automatically when a recurring membership dues or annual fee payment fails (via Stripe webhook).",
+    description: "Sent automatically when a recurring membership dues or initiation fee payment fails (via Stripe webhook).",
     path: "/admin/email-templates/payment-failed",
   },
   {

@@ -1884,7 +1884,7 @@ serve(async (req) => {
 
             if (!memberId) {
               logError("Missing member_id in annual fee metadata", "ANNUAL_FEE");
-              return errorResponse(new Error("Missing member_id in annual fee metadata"), "ANNUAL_FEE");
+              return errorResponse(new Error("Missing member_id in initiation fee metadata"), "ANNUAL_FEE");
             }
 
             try {
@@ -3149,7 +3149,7 @@ serve(async (req) => {
                         to: fullMemberData.email,
                         data: {
                           name: memberName,
-                          description: `Annual Club Fee — ${tierDisplay}`,
+                          description: `Initiation Fee — ${tierDisplay}`,
                           amount: (invoice.amount_paid / 100).toFixed(2),
                           paymentDate: paymentDateStr,
                           nextBillingDate: nextBillingDate,
@@ -3986,7 +3986,7 @@ serve(async (req) => {
                     memberId: memberData.id,
                     amount: invoice.amount_due / 100,
                     failureReason: declineReason || failureMessage || 'Payment processing failed',
-                    subscriptionType: isAnnualFeeFailure ? 'Initiation Fee (Annual)' : 'Membership Dues',
+                    subscriptionType: isAnnualFeeFailure ? 'Initiation Fee' : 'Membership Dues',
                     willRetry: willRetry,
                     nextRetryDate: invoice.next_payment_attempt ? new Date(invoice.next_payment_attempt * 1000).toISOString() : null,
                   },

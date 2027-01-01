@@ -76,7 +76,7 @@ export function ProjectedRevenueReport({ dateRange, filters }: Props) {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Annual fee renewals</p>
+            <p className="text-sm text-muted-foreground">Initiation fee renewals</p>
             <p className="text-2xl font-semibold">{formatCurrency(rows.filter((row) => row.chargeType === "annual_fee").reduce((sum, row) => sum + row.amount, 0))}</p>
           </CardContent>
         </Card>
@@ -88,7 +88,7 @@ export function ProjectedRevenueReport({ dateRange, filters }: Props) {
         </CardHeader>
         <CardContent>
           <ChartContainer
-            config={{ dues: { label: "Dues", color: "hsl(var(--primary))" }, annual: { label: "Annual fee", color: "hsl(var(--accent))" } }}
+            config={{ dues: { label: "Dues", color: "hsl(var(--primary))" }, annual: { label: "Initiation fee", color: "hsl(var(--accent))" } }}
             className="h-[280px]"
           >
             <ResponsiveContainer width="100%" height="100%">
@@ -137,7 +137,7 @@ export function ProjectedRevenueReport({ dateRange, filters }: Props) {
                       </div>
                     </TableCell>
                     <TableCell><Badge variant="outline">{formatTierLabel(row.tier)}</Badge></TableCell>
-                    <TableCell>{row.chargeType === "annual_fee" ? "Annual fee" : row.isFoundingMember ? "Founding dues" : "Monthly dues"}</TableCell>
+                    <TableCell>{row.chargeType === "annual_fee" ? "Initiation fee" : row.isFoundingMember ? "Founding dues" : "Monthly dues"}</TableCell>
                     <TableCell>{row.isEstimate ? <Badge variant="secondary">Estimate</Badge> : <Badge variant="outline">Scheduled</Badge>}</TableCell>
                     <TableCell className="text-right font-medium">{formatCurrency(row.amount)}</TableCell>
                   </TableRow>

@@ -488,7 +488,7 @@ export default function Amenities() {
                     <span className={tier.popular ? 'text-primary-foreground/60' : 'text-muted-foreground'}>{tier.period}</span>
                   </div>
                   <p className={`text-xs mt-2 ${tier.popular ? 'text-primary-foreground/50' : 'text-muted-foreground'}`}>
-                    Annual Fee: {tier.annualFee}
+                    Initiation Fee: {tier.annualFee}, charged yearly
                   </p>
                 </div>
                 

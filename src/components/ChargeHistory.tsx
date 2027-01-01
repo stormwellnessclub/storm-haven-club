@@ -44,7 +44,7 @@ const getServiceType = (description: string): ServiceType => {
 const SERVICE_TYPE_LABELS: Record<ServiceType, string> = {
   all: "All Types",
   initiation_fee: "Initiation Fee",
-  annual_fee: "Annual Fee",
+  annual_fee: "Initiation Fee",
   membership_dues: "Membership Dues",
   spa: "Spa Services",
   class: "Classes",

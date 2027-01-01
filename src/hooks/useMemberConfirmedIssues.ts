@@ -12,7 +12,7 @@ export type ConfirmedIssueCategory =
 
 export const CATEGORY_LABELS: Record<ConfirmedIssueCategory, string> = {
   membership_dues: "Membership Dues",
-  annual_fee: "Annual Fee",
+  annual_fee: "Initiation Fee",
   cafe: "Café",
   spa: "Spa",
   shop: "Storm Shop",

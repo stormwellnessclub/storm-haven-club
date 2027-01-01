@@ -70,8 +70,7 @@ function rangeForPreset(preset: Preset, monthOffset = 0): DateRange {
 const BILLING_TYPES: { value: HistoryBillingType; label: string }[] = [
   { value: "all", label: "All types" },
   { value: "membership_dues", label: "Membership Dues" },
-  { value: "annual_fee", label: "Annual Fee" },
-  { value: "initiation_fee", label: "Initiation Fee" },
+  { value: "annual_fee", label: "Initiation Fee" },
   { value: "manual_charge", label: "Manual Charge" },
   { value: "cafe", label: "Café" },
   { value: "shop", label: "Shop" },
@@ -505,7 +504,7 @@ export default function FailedPaymentsHistory() {
                             <p className="font-medium">{r.member_name}</p>
                             <p className="text-xs text-muted-foreground">{r.member_email}</p>
                           </TableCell>
-                          <TableCell><Badge variant="outline" className="capitalize">{r.billing_type.replace(/_/g, " ")}</Badge></TableCell>
+                          <TableCell><Badge variant="outline" className="capitalize">{(r.billing_type === "annual_fee" ? "initiation_fee" : r.billing_type).replace(/_/g, " ")}</Badge></TableCell>
                           <TableCell className="font-medium">${r.amount.toFixed(2)}</TableCell>
                           <TableCell>{statusBadge(r.status, r.recovered)}</TableCell>
                           <TableCell>

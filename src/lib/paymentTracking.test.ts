@@ -79,7 +79,7 @@ describe("bill type", () => {
   const man = { ...member, gender: "men", membership_type: "Platinum", stripe_subscription_id: "sub_dues", annual_fee_subscription_id: "sub_fee" };
   it("tells a $175 month from a $175 initiation fee", () => {
     expect(billType("sub_dues", 175, man)).toBe("Monthly Dues");
-    expect(billType("sub_fee", 175, man)).toBe("Annual Initiation Fee");
+    expect(billType("sub_fee", 175, man)).toBe("Initiation Fee");
     expect(billType("sub_kids", 80, man)).toBe("Other");
     expect(billType("sub_dues", 3000, { ...man, billing_type: "annual" })).toBe("Yearly Dues");
   });

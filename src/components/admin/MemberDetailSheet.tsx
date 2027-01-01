@@ -637,7 +637,7 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Failed to cancel subscription");
 
-      toast.success("Annual fee subscription canceled successfully");
+      toast.success("Initiation fee subscription canceled successfully");
       setShowCancelAnnualFeeDialog(false);
       queryClient.invalidateQueries({ queryKey: ["admin-members"] });
     } catch (error) {
@@ -1772,9 +1772,9 @@ export function MemberDetailSheet({ member, open, onOpenChange, onRequestSuperAc
       <AlertDialog open={showCancelAnnualFeeDialog} onOpenChange={setShowCancelAnnualFeeDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Annual Fee Subscription?</AlertDialogTitle>
+            <AlertDialogTitle>Cancel Initiation Fee Subscription?</AlertDialogTitle>
             <AlertDialogDescription>
-              This will cancel the annual initiation fee subscription for {member.first_name} {member.last_name}. 
+              This will cancel the initiation fee subscription for {member.first_name} {member.last_name}. 
               The subscription will be canceled in Stripe and the member record will be updated.
               <br /><br />
               <strong>Note:</strong> This does not issue a refund. To refund the member, visit the 

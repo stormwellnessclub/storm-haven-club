@@ -151,7 +151,7 @@ export function AutopayScheduleTab() {
             <SelectItem value="all">All Types</SelectItem>
             <SelectItem value="Monthly Dues">Monthly Dues</SelectItem>
             <SelectItem value="Yearly Dues">Yearly Dues</SelectItem>
-            <SelectItem value="Annual Initiation Fee">Annual Initiation Fee</SelectItem>
+            <SelectItem value="Initiation Fee">Initiation Fee</SelectItem>
             <SelectItem value="Other">Other</SelectItem>
           </SelectContent>
         </Select>

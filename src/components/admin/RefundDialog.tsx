@@ -125,7 +125,7 @@ export function RefundDialog({
           <Alert variant="destructive">
             <AlertTriangle className="h-4 w-4" />
             <AlertDescription>
-              Only Super Admins can refund membership-related charges (dues, initiation fees, annual fees).
+              Only Super Admins can refund membership-related charges (dues, initiation fees).
             </AlertDescription>
           </Alert>
         ) : step === 'form' ? (

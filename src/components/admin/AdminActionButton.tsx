@@ -166,7 +166,7 @@ export const ADMIN_ACTION_TOOLTIPS = {
   activate:
     "Bypasses payment requirements and activates member immediately. Super Admin only.",
   cancelAnnualFee:
-    "Cancels the recurring annual fee subscription in Stripe. Does not issue a refund.",
+    "Cancels the recurring initiation fee subscription in Stripe. Does not issue a refund.",
   changeTier:
     "Opens tier change dialog. May adjust pricing and credits based on the new tier.",
   addCard:

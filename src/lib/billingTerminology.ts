@@ -14,10 +14,10 @@
 export const BILLING_TERMS = {
   monthlyDues: "Monthly Dues",
   annualDues: "Annual Dues",
-  annualFee: "Annual Fee",
+  annualFee: "Initiation Fee",
   upcomingMonthlyDues: "Upcoming Monthly Dues",
   upcomingAnnualDues: "Upcoming Annual Dues",
-  upcomingAnnualFee: "Upcoming Annual Fee",
+  upcomingAnnualFee: "Upcoming Initiation Fee",
 } as const;
 
 export type BillingTypeLike = string | null | undefined;

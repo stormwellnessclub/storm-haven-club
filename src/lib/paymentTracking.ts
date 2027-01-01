@@ -198,7 +198,7 @@ export function cardStatusOn(
   return "valid";
 }
 
-export type BillType = "Monthly Dues" | "Yearly Dues" | "Annual Initiation Fee" | "Other";
+export type BillType = "Monthly Dues" | "Yearly Dues" | "Initiation Fee" | "Other";
 
 /**
  * What a past bill was for. The subscription it belongs to decides; the amount
@@ -211,10 +211,10 @@ export function billType(
 ): BillType {
   const dues: BillType = paysYearly(m) ? "Yearly Dues" : "Monthly Dues";
   if (subscriptionId) {
-    if (subscriptionId === m.annual_fee_subscription_id) return "Annual Initiation Fee";
+    if (subscriptionId === m.annual_fee_subscription_id) return "Initiation Fee";
     if (subscriptionId === m.stripe_subscription_id) return dues;
   }
   const fee = getInitiationFee(normalizeGender(m.gender));
-  if (amount === fee && amount !== listPriceDues(m)) return "Annual Initiation Fee";
+  if (amount === fee && amount !== listPriceDues(m)) return "Initiation Fee";
   return subscriptionId ? "Other" : dues;
 }

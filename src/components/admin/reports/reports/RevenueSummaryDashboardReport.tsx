@@ -79,7 +79,7 @@ export function RevenueSummaryDashboardReport({ dateRange, filters }: Props) {
         </Card>
         <Card>
           <CardContent className="pt-6">
-            <p className="text-sm text-muted-foreground">Annual initiation fee revenue (next 12mo)</p>
+            <p className="text-sm text-muted-foreground">Initiation fee revenue (next 12mo)</p>
             <p className="text-2xl font-semibold">{formatCurrency(annualInitiationProjection)}</p>
           </CardContent>
         </Card>

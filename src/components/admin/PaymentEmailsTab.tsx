@@ -51,7 +51,7 @@ export function PaymentEmailsTab() {
     { value: "payment_failed", label: "Payment Failed" },
     { value: "charge_confirmation", label: "Charge Confirmation" },
     { value: "admin_payment_failed_alert", label: "Admin Alert" },
-    { value: "annual_fee_payment_request", label: "Annual Fee Request" },
+    { value: "annual_fee_payment_request", label: "Initiation Fee Request" },
     { value: "add_card_for_dues", label: "Add Card Request" },
   ];
 

@@ -122,7 +122,7 @@ export function AutopayUpcomingChargesReport({ dateRange, filters }: Props) {
                     </TableCell>
                     <TableCell>
                       <Badge variant={row.chargeType === "annual_fee" ? "secondary" : "default"}>
-                        {row.chargeType === "annual_fee" ? "Annual fee" : row.isFoundingMember ? "Founding dues" : "Monthly dues"}
+                        {row.chargeType === "annual_fee" ? "Initiation fee" : row.isFoundingMember ? "Founding dues" : "Monthly dues"}
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-muted-foreground">

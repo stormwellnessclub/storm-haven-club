@@ -157,7 +157,7 @@ export function EditAnnualFeeSubscriptionDialog({
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <CalendarClock className="h-5 w-5 text-primary" />
-            Edit Annual Fee Subscription
+            Edit Initiation Fee Subscription
           </DialogTitle>
           <DialogDescription>
             Update the billing date for the initiation fee subscription.

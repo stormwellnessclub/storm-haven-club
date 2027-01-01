@@ -61,9 +61,9 @@ export function AddProcessingFeesButton({
 
         if (!annualError && !annualData?.error) {
           if (annualData?.skipped) {
-            results.push("Annual fee: already has fees");
+            results.push("Initiation fee: already has fees");
           } else {
-            results.push(`Annual fee: ${annualData?.fees_added || 0} fees added`);
+            results.push(`Initiation fee: ${annualData?.fees_added || 0} fees added`);
           }
         }
       }

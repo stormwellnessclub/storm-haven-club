@@ -102,7 +102,7 @@ export const FULL_SITE_CONTENT_HTML = `<!DOCTYPE html>
 
 <h3>Membership Tiers (Women's Pricing)</h3>
 <table>
-<tr><th>Tier</th><th>Monthly</th><th>Annual Fee</th><th>Key Features</th><th>Childcare</th><th>Classes</th></tr>
+<tr><th>Tier</th><th>Monthly</th><th>Initiation Fee (charged yearly)</th><th>Key Features</th><th>Childcare</th><th>Classes</th></tr>
 <tr><td>Silver — "The Foundation"</td><td class="price">$200/mo</td><td>$300</td><td>Full gym access, wet spa amenities (sauna, steam, salt room, cold plunge)</td><td>$75/mo add-on (2 hrs/day, 4 days/week)</td><td>À la carte or class credits</td></tr>
 <tr><td>Gold — "The Enhanced Experience"</td><td class="price">$250/mo</td><td>$300</td><td>All Silver + Red Light Therapy 4x/mo, Dry Cryo 2x/mo</td><td>$75/mo add-on (2 hrs/day, 4 days/week)</td><td>À la carte or class credits</td></tr>
 <tr><td>Platinum — "The Pinnacle of Luxury"</td><td class="price">$350/mo</td><td>$300</td><td>All Gold + Red Light Therapy 6x/mo, Dry Cryo 4x/mo</td><td>$75/mo add-on (2 hrs/day, 4 days/week)</td><td>À la carte or class credits</td></tr>
@@ -111,7 +111,7 @@ export const FULL_SITE_CONTENT_HTML = `<!DOCTYPE html>
 
 <h3>Men's Rates (Hidden on site, but in code)</h3>
 <table>
-<tr><th>Tier</th><th>Monthly</th><th>Annual Fee</th></tr>
+<tr><th>Tier</th><th>Monthly</th><th>Initiation Fee (charged yearly)</th></tr>
 <tr><td>Silver</td><td>$120/mo</td><td>$175</td></tr>
 <tr><td>Gold</td><td>$155/mo</td><td>$175</td></tr>
 <tr><td>Platinum</td><td>$175/mo</td><td>$175</td></tr>

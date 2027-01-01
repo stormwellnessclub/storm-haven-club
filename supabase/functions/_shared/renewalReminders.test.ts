@@ -25,14 +25,14 @@ describe("planReminders", () => {
     expect(planReminders({ ...monthly, billing_type: "Annual", next_billing_date: "2027-01-02" }, today)).toEqual([]);
   });
 
-  it("sends the Annual Club Fee notice at 14 and 3 days and previews the fee subscription", () => {
+  it("sends the Initiation Fee notice at 14 and 3 days and previews the fee subscription", () => {
     const at14 = planReminders({ ...monthly, next_annual_fee_date: "2027-01-02" }, today);
     expect(at14).toEqual([{ reminderType: "annual_fee_14day", emailType: "renewal_annual_fee_14day", chargeDate: "2027-01-02", subscription: "annual_fee" }]);
     expect(planReminders({ ...monthly, next_annual_fee_date: "2026-12-22" }, today)[0].reminderType).toBe("annual_fee_3day");
     expect(planReminders({ ...monthly, next_annual_fee_date: "2027-01-09" }, today)).toEqual([]);
   });
 
-  it("a freeze covering the charge date silences dues but not the Annual Club Fee", () => {
+  it("a freeze covering the charge date silences dues but not the Initiation Fee", () => {
     const m = { ...monthly, next_billing_date: "2026-12-22", next_annual_fee_date: "2026-12-22" };
     const running = [{ start: "2026-12-01", end: "2027-01-31" }];
     expect(planReminders(m, today, running).map((r) => r.reminderType)).toEqual(["annual_fee_3day"]);
@@ -98,20 +98,20 @@ describe("reminder wording", () => {
   const types = ["renewal_monthly_dues_3day", "renewal_annual_dues_14day", "renewal_annual_fee_14day", "renewal_annual_fee_3day"];
   const input = { amount: 309.27, charge_date: "January 9, 2027", card_brand: "visa", card_last4: "4242" };
 
-  it("never says renew, and names the fee as in the agreement", () => {
+  it("never says renew, and always calls the fee the Initiation Fee", () => {
     for (const t of types) {
       const { subject, body } = renewalReminderCopy(t, input);
       expect(`${subject} ${body}`.toLowerCase()).not.toMatch(/renew/);
-      expect(`${subject} ${body}`.toLowerCase()).not.toMatch(/initiation/);
+      expect(`${subject} ${body}`.toLowerCase()).not.toMatch(/annual (club )?fee/);
     }
-    expect(renewalReminderCopy("renewal_annual_fee_14day", input).body).toContain("Annual Club Fee of $309.27");
+    expect(renewalReminderCopy("renewal_annual_fee_14day", input).body).toContain("Initiation Fee of $309.27");
   });
 
   it("shows the exact Stripe amount and card, and leaves the amount out when unknown", () => {
     expect(renewalReminderCopy("renewal_monthly_dues_3day", input).body).toContain("$309.27");
     expect(renewalReminderCopy("renewal_monthly_dues_3day", input).body).toContain("your Visa ending in 4242");
     const noAmount = renewalReminderCopy("renewal_annual_fee_14day", { ...input, amount: null }).body;
-    expect(noAmount).toContain("Your Annual Club Fee will be charged");
+    expect(noAmount).toContain("Your yearly Initiation Fee will be charged");
     expect(noAmount).not.toMatch(/\$/);
   });
 

@@ -170,7 +170,7 @@ export function useAutopaySchedule(
           const feeDay = knownDay(m.next_annual_fee_date, m.annual_fee_subscription_id);
           const yearly = { ...m, billing_type: "annual", next_billing_date: feeDay };
           for (const day of duesDates(yearly, today, lastDay)) {
-            if (day >= firstDay) entries.push(upcomingEntry("annual", day, "Annual Initiation Fee", getInitiationFee(normalizeGender(m.gender))));
+            if (day >= firstDay) entries.push(upcomingEntry("annual", day, "Initiation Fee", getInitiationFee(normalizeGender(m.gender))));
           }
         }
       }

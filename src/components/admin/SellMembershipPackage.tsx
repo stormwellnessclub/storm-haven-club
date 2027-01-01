@@ -286,7 +286,7 @@ export function SellMembershipPackage({
                   onCheckedChange={(checked) => setIncludeAnnualFee(checked === true)}
                 />
                 <Label htmlFor="annualFee" className="cursor-pointer">
-                  Include Annual Fee
+                  Include Initiation Fee
                 </Label>
               </div>
             )}

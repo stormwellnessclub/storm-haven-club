@@ -138,7 +138,7 @@ export function FailedPaymentsReport({ dateRange, filters }: Props) {
                         </div>
                       </TableCell>
                       <TableCell>
-                        <Badge variant="outline">{chargeType.replace(/_/g, " ")}</Badge>
+                        <Badge variant="outline">{(chargeType === "annual_fee" ? "initiation_fee" : chargeType).replace(/_/g, " ")}</Badge>
                       </TableCell>
                       <TableCell>
                         <div className="flex items-center gap-2 text-sm">

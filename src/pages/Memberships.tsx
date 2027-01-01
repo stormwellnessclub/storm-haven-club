@@ -160,7 +160,7 @@ export default function Memberships() {
           ...membershipTiers.map((t) =>
             buildProductLd({
               name: `${t.name} Membership — ${t.tagline}`,
-              description: `${t.name} tier monthly membership. ${t.features.join(". ")}. Annual fee ${t.annualFee}.`,
+              description: `${t.name} tier monthly membership. ${t.features.join(". ")}. Initiation fee ${t.annualFee}, charged yearly.`,
               path: "/memberships",
               price: Number(t.price.replace(/[^0-9.]/g, "")),
               sku: `membership-${t.name.toLowerCase()}`,
@@ -173,8 +173,8 @@ export default function Memberships() {
               a: "Apply online, then our team reviews your application and contacts you.",
             },
             {
-              q: "Is there a commitment or annual fee?",
-              a: "Every membership is a 12-month commitment, billed monthly. All tiers also carry a $300 annual fee in addition to monthly dues.",
+              q: "Is there a commitment or initiation fee?",
+              a: "Every membership is a 12-month commitment, billed monthly. All tiers also carry a $300 initiation fee, charged every year, in addition to monthly dues.",
             },
             {
               q: "Can I freeze my membership?",
@@ -269,7 +269,7 @@ export default function Memberships() {
             <p className="text-accent text-xs uppercase tracking-[0.3em] mb-4">Membership</p>
             <h2 className="font-serif text-4xl md:text-5xl mb-5">Four ways to belong.</h2>
             <p className="text-muted-foreground mb-3">Each tier gives you a place where training, recovery and care fit into the same week. Higher tiers add more classes and recovery sessions to that routine.</p>
-            <p className="text-muted-foreground">Every membership is a one-year commitment, billed monthly. A {membershipTiers[0].annualFee} annual fee applies to every tier.</p>
+            <p className="text-muted-foreground">Every membership is a one-year commitment, billed monthly. A {membershipTiers[0].annualFee} initiation fee, charged every year, applies to every tier.</p>
           </div>
 
           <div className="grid md:grid-cols-2 xl:grid-cols-4 border border-border rounded-sm overflow-hidden">
@@ -288,7 +288,7 @@ export default function Memberships() {
                   </p>
                   <div className={`mt-4 space-y-1 text-sm ${top ? "text-primary-foreground/80" : "text-foreground/80"}`}>
                     <p>12-month commitment</p>
-                    <p>{tier.annualFee} annual fee</p>
+                    <p>{tier.annualFee} initiation fee, charged yearly</p>
                   </div>
                   <div className={`my-8 h-px ${top ? "bg-primary-foreground/20" : "bg-border"}`} />
                   <ul className="space-y-3 flex-1">
@@ -320,7 +320,7 @@ export default function Memberships() {
             <h2 className="font-serif text-3xl md:text-4xl mb-8">How membership works</h2>
             <div className="space-y-5 text-base leading-8 text-foreground/80">
               <p>Membership at Storm Wellness Club is by invitation. Each application is considered individually, and an invitation to apply does not guarantee approval.</p>
-              <p>Your card is saved when you apply and is not charged. If your application is approved, your first dues and annual fee are charged, and your membership begins once that payment is successful.</p>
+              <p>Your card is saved when you apply and is not charged. If your application is approved, your first dues and initiation fee are charged, and your membership begins once that payment is successful.</p>
               <p>Every membership carries an initial 12-month commitment, paid in monthly installments.</p>
             </div>
           </div>
@@ -353,7 +353,7 @@ export default function Memberships() {
               </div>
             </div>
             <p className="text-sm text-foreground/70">
-              Reduced annual fee of $175 on all tiers
+              Reduced initiation fee of $175, charged yearly, on all tiers
             </p>
           </div>
         </div>

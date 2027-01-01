@@ -90,7 +90,7 @@ const TIER_OPTIONS = [
 const CHARGE_TYPE_OPTIONS = [
   { value: 'all', label: 'All Charges' },
   { value: 'membership_dues', label: 'Membership Dues' },
-  { value: 'annual_fee', label: 'Annual Fee' },
+  { value: 'annual_fee', label: 'Initiation Fee' },
   { value: 'class_pass', label: 'Class Pass' },
   { value: 'guest_pass', label: 'Guest Pass' },
   { value: 'pos_other', label: 'POS' },
@@ -152,7 +152,7 @@ export const REPORTS: ReportDefinition[] = [
   {
     id: 'autopay-upcoming-charges',
     name: 'Autopay / Upcoming Charges',
-    description: 'Scheduled member dues and annual fee renewals from saved next billing dates',
+    description: 'Scheduled member dues and initiation fee renewals from saved next billing dates',
     category: 'financial',
     icon: Calendar,
     filters: [
@@ -185,7 +185,7 @@ export const REPORTS: ReportDefinition[] = [
   {
     id: 'projected-revenue',
     name: 'Projected Revenue',
-    description: 'Projected member billing using next dues and annual fee dates plus pricing rules',
+    description: 'Projected member billing using next dues and initiation fee dates plus pricing rules',
     category: 'financial',
     icon: TrendingUp,
     filters: [

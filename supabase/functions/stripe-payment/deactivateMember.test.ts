@@ -41,7 +41,7 @@ function fixture({ training = true, open = training } = {}) {
 }
 
 describe("ending a membership", () => {
-  it("stops dues, annual fee and stray billing but keeps the training plan, its bill and the card", async () => {
+  it("stops dues, initiation fee and stray billing but keeps the training plan, its bill and the card", async () => {
     const f = fixture();
     const res = await f.call("deactivate_member");
     expect(f.stripe.subscriptions.cancel.mock.calls.flat()).toEqual(["sub_dues", "sub_fee", "sub_stray"]);

@@ -325,7 +325,7 @@ export default function CheckIn() {
                   </p>
                   {arrearsData.unpaid_periods.slice(0, 3).map((p) => (
                     <p key={p.id} className="text-xs text-red-600 dark:text-red-400 mt-1">
-                      • {p.billing_type === "annual_fee" ? "Annual Fee" : "Dues"}: ${((p.amount_due_cents - p.amount_paid_cents) / 100).toFixed(2)} ({new Date(p.period_start).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {new Date(p.period_end).toLocaleDateString("en-US", { month: "short", day: "numeric" })})
+                      • {p.billing_type === "annual_fee" ? "Initiation Fee" : "Dues"}: ${((p.amount_due_cents - p.amount_paid_cents) / 100).toFixed(2)} ({new Date(p.period_start).toLocaleDateString("en-US", { month: "short", day: "numeric" })} – {new Date(p.period_end).toLocaleDateString("en-US", { month: "short", day: "numeric" })})
                     </p>
                   ))}
                   {arrearsData.latest_failure?.failure_message && (
@@ -347,7 +347,7 @@ export default function CheckIn() {
                     <div className="flex items-center gap-2"><DollarSign className="h-4 w-4" />Monthly dues past due</div>
                   )}
                   {memberScanResult.payment_status.isAnnualFeeOverdue && (
-                    <div className="flex items-center gap-2"><Calendar className="h-4 w-4" />Annual fee overdue</div>
+                    <div className="flex items-center gap-2"><Calendar className="h-4 w-4" />Initiation fee overdue</div>
                   )}
                   {memberScanResult.payment_status.hasNoSubscription && (
                     <div className="flex items-center gap-2"><CreditCard className="h-4 w-4" />No active subscription</div>

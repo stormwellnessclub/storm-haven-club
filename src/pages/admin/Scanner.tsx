@@ -245,7 +245,7 @@ export default function Scanner() {
       payment_overdue: "Payment Overdue — Monthly dues past due",
       no_active_subscription: "No Active Subscription — Member has no recurring billing",
       subscription_incomplete: "Subscription Failed — Initial payment never completed",
-      annual_fee_overdue: "Annual Fee Overdue — Initiation fee not paid",
+      annual_fee_overdue: "Initiation Fee Overdue",
       pending_activation: "Pending Activation — Awaiting first payment",
       membership_expired: "Membership Expired",
       membership_cancelled: "Membership Cancelled",
@@ -496,7 +496,7 @@ export default function Scanner() {
                             {scanResult.payment_status?.isAnnualFeeOverdue && (
                               <div className="flex items-center gap-2 text-destructive">
                                 <Calendar className="h-4 w-4" />
-                                Annual fee overdue
+                                Initiation fee overdue
                               </div>
                             )}
                             {scanResult.payment_status?.hasNoSubscription && (

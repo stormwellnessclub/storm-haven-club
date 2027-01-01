@@ -29,7 +29,7 @@ export type RevenueArea =
 
 export const AREA_META: Record<RevenueArea, { label: string; color: string }> = {
   dues: { label: "Membership Dues", color: "hsl(142, 76%, 36%)" },
-  fees_initiation: { label: "Initiation & Annual Fees", color: "hsl(160, 60%, 30%)" },
+  fees_initiation: { label: "Initiation Fees", color: "hsl(160, 60%, 30%)" },
   cafe: { label: "Café / Juice Bar", color: "hsl(45, 93%, 47%)" },
   shop: { label: "Storm Shop", color: "hsl(25, 95%, 53%)" },
   spa: { label: "Spa & Recovery", color: "hsl(280, 67%, 50%)" },

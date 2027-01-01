@@ -126,7 +126,7 @@ export function useMembersBillingIssues() {
 
         // Failed payments — only counts unresolved membership-invoice arrears
         if (membersWithFailedPayments.has(member.id)) {
-          issues.push({ type: "error", code: "failed_payment", message: `Unresolved membership invoice (${isAnnualDues ? 'annual dues or annual fee' : 'monthly dues or annual fee'})`, shortLabel: isAnnualDues ? "Unpaid Annual Dues" : "Unpaid Dues" });
+          issues.push({ type: "error", code: "failed_payment", message: `Unresolved membership invoice (${isAnnualDues ? 'annual dues or initiation fee' : 'monthly dues or initiation fee'})`, shortLabel: isAnnualDues ? "Unpaid Annual Dues" : "Unpaid Dues" });
           failedPaymentsCount++;
         }
 

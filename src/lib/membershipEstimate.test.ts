@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { membershipEstimate } from "./membershipEstimate";
 
 describe("existing membership amounts in application estimates", () => {
-  it("shows Silver monthly dues and the separate annual fee without duplicating initiation", () => {
+  it("shows Silver monthly dues and the separate initiation fee without duplicating initiation", () => {
     expect(membershipEstimate("Silver Membership", "Women", false)).toMatchObject({
       dues: 200, annualFee: 300, duesProcessing: 6.29, feeProcessing: 9.27, initialTotal: 515.56,
     });

@@ -7,8 +7,8 @@ export function PaymentSummaryRows({ summary }: { summary: AuthorizedPaymentSumm
   const rows = [
     [summary.founding ? "Annual membership dues, paid in advance" : "First month’s membership dues", summary.dues],
     ["Dues processing fee", summary.duesProcessing],
-    ["Initiation / annual fee", summary.annualFee],
-    ["Initiation / annual fee processing", summary.feeProcessing],
+    ["Initiation Fee", summary.annualFee],
+    ["Initiation Fee processing", summary.feeProcessing],
   ] as const;
   return (
     <dl className="mt-4 space-y-3 text-sm">
@@ -16,7 +16,7 @@ export function PaymentSummaryRows({ summary }: { summary: AuthorizedPaymentSumm
       {rows.map(([label, amount]) => <div key={label} className="flex justify-between gap-4"><dt>{label}</dt><dd className="shrink-0 tabular-nums">{money(amount)}</dd></div>)}
       <div className="flex justify-between gap-4 border-t border-border pt-3 font-semibold"><dt>Total initial amount upon approval</dt><dd className="tabular-nums">{money(summary.initialTotal)}</dd></div>
       <div className="flex justify-between gap-4 border-t border-border pt-3"><dt>{summary.recurringDuesFrequency === "yearly" ? "Then every year" : "Then every month"}</dt><dd className="shrink-0 tabular-nums">{money(summary.recurringDues)}</dd></div>
-      <div className="flex justify-between gap-4"><dt>Annual fee, each year</dt><dd className="shrink-0 tabular-nums">{money(summary.recurringAnnualFee)}</dd></div>
+      <div className="flex justify-between gap-4"><dt>Initiation Fee, charged every year</dt><dd className="shrink-0 tabular-nums">{money(summary.recurringAnnualFee)}</dd></div>
       <div className="flex justify-between gap-4"><dt>Initial membership commitment</dt><dd className="shrink-0">12 months</dd></div>
     </dl>
   );
@@ -30,7 +30,7 @@ export function MembershipPaymentSummary({ plan, gender, founding }: { plan: str
     <section aria-label="Membership & Payment Summary" className="mt-6 border-t border-border pt-6">
       <h3 className="font-serif text-2xl">Membership &amp; Payment Summary</h3>
       <PaymentSummaryRows summary={summary} />
-      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Recurring amounts include processing. The annual fee is billed separately from dues.</p>
+      <p className="mt-4 text-sm leading-relaxed text-muted-foreground">Recurring amounts include processing. The Initiation Fee is charged every year, separately from dues.</p>
       <p className="mt-3 text-sm leading-relaxed text-muted-foreground">Your card is saved without a charge when you apply. Authorized membership charges are processed only upon approval, through the existing activation process.</p>
     </section>
   );

@@ -387,7 +387,7 @@ export function SingleActivationDialog({
               <AlertDescription className="text-amber-800 dark:text-amber-200">
                 {activationMode === "locked" 
                   ? "Member will add payment info during checkout."
-                  : "No card on file. Annual fee will remain unpaid."}
+                  : "No card on file. Initiation fee will remain unpaid."}
               </AlertDescription>
             </Alert>
           )}

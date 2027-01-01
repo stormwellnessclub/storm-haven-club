@@ -54,7 +54,7 @@ const basil = (price: string) => ({ lines: { data: [{ pricing: { price_details: 
 const legacy = (price: string) => ({ lines: { data: [{ price: { id: price } }] } });
 
 describe("reading Stripe invoices in both API shapes", () => {
-  it("recognises annual fee and Kids Care bills", () => {
+  it("recognises initiation fee and Kids Care bills", () => {
     for (const shape of [basil, legacy]) {
       expect(isAnnualFeeInvoice(shape(ANNUAL))).toBe(true);
       expect(isAnnualFeeInvoice(shape(KIDS))).toBe(false);
@@ -116,7 +116,7 @@ describe("nightly reconciliation", () => {
     await expect(reconciler(db).markPastDue("m", "staff")).rejects.toThrow("no longer owes");
     expect(db.rpcCalls).toHaveLength(1);
   });
-  it("relabels annual fees that were recorded as dues and leaves real dues alone", async () => {
+  it("relabels initiation fees that were recorded as dues and leaves real dues alone", async () => {
     const db = fakeDb({
       members: [{ id: "m", annual_fee_subscription_id: "sub_fee", stripe_subscription_id: "sub_dues", annual_fee_paid_at: null }],
       billing_arrears: [

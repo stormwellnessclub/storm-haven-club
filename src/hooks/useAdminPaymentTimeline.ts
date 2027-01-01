@@ -245,7 +245,7 @@ function determineChargeType(description: string): PaymentEventType {
 function getChargeTitle(description: string): string {
   const lower = description.toLowerCase();
   if (lower.includes('initiation fee')) return 'Initiation Fee Charged';
-  if (lower.includes('annual fee')) return 'Annual Fee Charged';
+  if (lower.includes('annual fee')) return 'Initiation Fee Charged';
   return 'Manual Charge';
 }
 

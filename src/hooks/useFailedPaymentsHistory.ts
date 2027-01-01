@@ -227,7 +227,10 @@ export function useFailedPaymentsHistory(filters: FailedHistoryFilters) {
         (a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime(),
       );
       if (filters.billingType && filters.billingType !== "all") {
-        filtered = filtered.filter((r) => r.billing_type === filters.billingType);
+        // The same fee was saved under two names over time; one filter covers both.
+        const isFee = (t: string) => t === "annual_fee" || t === "initiation_fee";
+        filtered = filtered.filter((r) =>
+          isFee(filters.billingType!) ? isFee(r.billing_type) : r.billing_type === filters.billingType);
       }
       if (filters.search) {
         const s = filters.search.toLowerCase();

@@ -438,7 +438,7 @@ export function CreateSubscriptionDialog({
                      )}
                      <p>• <span className="font-medium">Benefits start:</span> {subscriptionPreview.startDate}</p>
                      <p>• <span className="font-medium">First Stripe charge:</span> {format(firstChargeDate, "MMM d, yyyy")}</p>
-                     <p>• <span className="font-medium">First charge total:</span> {fmtUSD(subscriptionPreview.chargeTotal)} (incl. processing fee{subscriptionPreview.willChargeAnnualFee ? " & annual fee" : ""})</p>
+                     <p>• <span className="font-medium">First charge total:</span> {fmtUSD(subscriptionPreview.chargeTotal)} (incl. processing fee{subscriptionPreview.willChargeAnnualFee ? " & initiation fee" : ""})</p>
                      <p>• <span className="font-medium">Member active immediately</span> with full benefits</p>
                    </div>
                  </div>
@@ -467,7 +467,7 @@ export function CreateSubscriptionDialog({
                          <>
                            <div className="flex justify-between">
                              <span className="text-muted-foreground">
-                               Annual fee ({subscriptionPreview.gender === "men" ? "Men" : "Women"})
+                               Initiation fee ({subscriptionPreview.gender === "men" ? "Men" : "Women"})
                              </span>
                              <span className="font-medium">{fmtUSD(subscriptionPreview.annualFeeBase)}</span>
                            </div>

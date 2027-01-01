@@ -71,7 +71,7 @@ const KIND_LABELS: Record<string, string> = {
   unpaid_in_stripe_not_tracked: "Unpaid in Stripe, not tracked",
   owes_but_not_flagged: "Owes but not flagged",
   owes_but_active: "Owes but shows active",
-  annual_fee_relabelled: "Annual fee relabelled",
+  annual_fee_relabelled: "Initiation fee relabelled",
   refund_recorded: "Refund recorded",
   invoice_missing_in_stripe: "Invoice missing in Stripe",
   paid_invoice_no_member: "Payment with no member",

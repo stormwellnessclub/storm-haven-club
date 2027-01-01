@@ -164,7 +164,7 @@ export function BatchActivationDialog({
           <div className="grid grid-cols-3 gap-3">
             <div className="p-3 rounded-lg bg-green-50 dark:bg-green-900/20 text-center">
               <p className="text-2xl font-bold text-green-600">{analysis.paidFee.length}</p>
-              <p className="text-xs text-green-700 dark:text-green-400">Annual Fee Paid</p>
+              <p className="text-xs text-green-700 dark:text-green-400">Initiation Fee Paid</p>
             </div>
             <div className="p-3 rounded-lg bg-amber-50 dark:bg-amber-900/20 text-center">
               <p className="text-2xl font-bold text-amber-600">{analysis.unpaidWithCard.length}</p>
@@ -228,10 +228,10 @@ export function BatchActivationDialog({
               />
               <div className="space-y-1">
                 <Label htmlFor="charge-unpaid" className="font-medium cursor-pointer">
-                  Charge annual fee to saved cards
+                  Charge initiation fee to saved cards
                 </Label>
                 <p className="text-sm text-muted-foreground">
-                  Automatically charge ${analysis.unpaidWithCard.some((a) => a.gender?.toLowerCase() === "men" || a.gender?.toLowerCase() === "male") ? "175-300" : "300"} annual fee to {analysis.unpaidWithCard.length} member(s) with cards on file.
+                  Automatically charge ${analysis.unpaidWithCard.some((a) => a.gender?.toLowerCase() === "men" || a.gender?.toLowerCase() === "male") ? "175-300" : "300"} initiation fee to {analysis.unpaidWithCard.length} member(s) with cards on file.
                 </p>
               </div>
             </div>
@@ -242,7 +242,7 @@ export function BatchActivationDialog({
             <Alert variant="destructive">
               <AlertCircle className="h-4 w-4" />
               <AlertDescription>
-                {analysis.unpaidNoCard.length} application(s) have unpaid annual fees and no card on file. 
+                {analysis.unpaidNoCard.length} application(s) have unpaid initiation fees and no card on file. 
                 These will be <strong>skipped</strong> and require manual processing.
               </AlertDescription>
             </Alert>

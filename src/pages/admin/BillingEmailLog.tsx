@@ -54,8 +54,8 @@ const TYPE_LABELS: Record<string, string> = {
   admin_payment_failed_alert: "Admin Alert",
   renewal_monthly_dues_3day: "Dues Reminder (3 days)",
   renewal_annual_dues_14day: "Annual Dues Reminder (14 days)",
-  renewal_annual_fee_14day: "Annual Club Fee (14 days)",
-  renewal_annual_fee_3day: "Annual Club Fee (3 days)",
+  renewal_annual_fee_14day: "Initiation Fee (14 days)",
+  renewal_annual_fee_3day: "Initiation Fee (3 days)",
 };
 
 const TYPE_COLORS: Record<string, string> = {

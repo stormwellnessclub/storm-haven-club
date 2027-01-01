@@ -47,13 +47,13 @@ export function renewalReminderCopy(type: string, d: ReminderCopyInput): { subje
       };
     case "renewal_annual_fee_14day":
       return {
-        subject: `Your Annual Club Fee on ${date}`,
-        body: `Your Annual Club Fee${amt ? ` of ${amt}` : ""} will be charged on <strong>${date}</strong> to ${card}. This is the yearly fee in your membership agreement, separate from your dues. ${continues}`,
+        subject: `Your yearly Initiation Fee on ${date}`,
+        body: `Your yearly Initiation Fee${amt ? ` of ${amt}` : ""} will be charged on <strong>${date}</strong> to ${card}. This is the yearly fee in your membership agreement, separate from your dues. ${continues}`,
       };
     case "renewal_annual_fee_3day":
       return {
-        subject: `Reminder: your Annual Club Fee on ${date}`,
-        body: `A short reminder that your Annual Club Fee${amt ? ` of ${amt}` : ""} will be charged on <strong>${date}</strong> to ${card}. If you would like to use a different card, please update it before then.`,
+        subject: `Reminder: your yearly Initiation Fee on ${date}`,
+        body: `A short reminder that your yearly Initiation Fee${amt ? ` of ${amt}` : ""} will be charged on <strong>${date}</strong> to ${card}. If you would like to use a different card, please update it before then.`,
       };
     default:
       throw new Error(`Unknown reminder type: ${type}`);

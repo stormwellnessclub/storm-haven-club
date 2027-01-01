@@ -43,7 +43,7 @@ export function NextPaymentCard({ memberId }: { memberId: string }) {
         </div>
 
         <div className="space-y-1">
-          <p className="text-muted-foreground">Next annual fee</p>
+          <p className="text-muted-foreground">Next initiation fee</p>
           <p className="font-medium">
             {data.nextAnnualFeeDate ? format(new Date(`${data.nextAnnualFeeDate}T12:00:00`), "MMM d, yyyy") : "Unknown"} — {formatMoney(data.nextAnnualFeeAmount)}
           </p>

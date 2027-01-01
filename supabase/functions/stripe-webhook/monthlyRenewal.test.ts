@@ -14,7 +14,7 @@ describe('monthly dues at the end of a paid annual term', () => {
   it('does not change billing while the current paid annual phase is active', () => {
     expect(enteredMonthlyRenewal({ ...monthly, items: { data: [{ price: { recurring: { interval: 'year', interval_count: 1 } } }] } })).toBe(false);
   });
-  it('does not apply to an untagged subscription or the separate annual fee', () => {
+  it('does not apply to an untagged subscription or the separate initiation fee', () => {
     expect(enteredMonthlyRenewal({ ...monthly, metadata: { billing_type: 'monthly' } })).toBe(false);
     expect(enteredMonthlyRenewal({ ...monthly, metadata: { type: 'annual_fee' } })).toBe(false);
   });

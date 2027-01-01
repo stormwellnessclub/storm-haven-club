@@ -895,12 +895,12 @@ export default function Applications() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["membership-applications"] });
-      toast.success("Annual fee status updated");
+      toast.success("Initiation fee status updated");
       setShowMarkPaidDialog(false);
       setMarkPaidTarget(null);
     },
     onError: () => {
-      toast.error("Failed to update annual fee status");
+      toast.error("Failed to update initiation fee status");
     },
   });
 
@@ -1020,7 +1020,7 @@ export default function Applications() {
             applicantName: singleActivationTarget.full_name,
             applicationId: singleActivationTarget.id,
             amount: annualFeeCents,
-            description: "Annual Membership Fee",
+            description: "Initiation Fee",
             idempotencyKey: annualFeeChargeKey(singleActivationTarget, chargeAttempt(singleActivationTarget.id)),
           },
           headers: {
@@ -1049,7 +1049,7 @@ export default function Applications() {
               to: singleActivationTarget.email,
               data: {
                 name: singleActivationTarget.first_name || singleActivationTarget.full_name.split(" ")[0],
-                description: `Annual Membership Fee (includes $${feeAnnual.toFixed(2)} processing fee)`,
+                description: `Initiation Fee (includes $${feeAnnual.toFixed(2)} processing fee)`,
                 amount: totalAnnual.toFixed(2),
                 date: new Date().toLocaleDateString("en-US", { 
                   year: "numeric", 
@@ -1632,7 +1632,7 @@ export default function Applications() {
       "Phone",
       "Membership Plan",
       "Status",
-      "Annual Fee Status",
+      "Initiation Fee Status",
       "Founding Member",
       "Date of Birth",
       "Address",
@@ -1888,7 +1888,7 @@ export default function Applications() {
                 applicantName: app.full_name,
                 applicationId: app.id,
                 amount: annualFeeAmount * 100, // cents
-                description: "Annual Membership Fee",
+                description: "Initiation Fee",
                 idempotencyKey: annualFeeChargeKey(app, chargeAttempt(app.id)),
               },
               headers: {
@@ -1938,7 +1938,7 @@ export default function Applications() {
         toast.success(`Successfully activated ${successCount} member(s)`);
       }
       if (chargedCount > 0) {
-        toast.info(`Charged annual fee for ${chargedCount} member(s)`);
+        toast.info(`Charged initiation fee for ${chargedCount} member(s)`);
       }
       if (failedCharges.length > 0) {
         toast.error(`Failed to charge: ${failedCharges.join(", ")}`);
@@ -2945,7 +2945,7 @@ export default function Applications() {
                       </div>
                       <InvitedFromRequest applicationId={selectedApplication.id} />
                       <div>
-                        <p className="text-sm text-muted-foreground">Annual Fee ($300)</p>
+                        <p className="text-sm text-muted-foreground">Initiation Fee ($300)</p>
                         {getAnnualFeeBadge(selectedApplication.annual_fee_status)}
                       </div>
                     </div>

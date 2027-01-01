@@ -70,7 +70,7 @@ export function ChangeBillingDateDialog({
 
         if (annualError || annualData?.error) {
           console.warn("Failed to update annual fee billing date:", annualError || annualData?.error);
-          toast.warning("Main subscription updated but annual fee date could not be changed");
+          toast.warning("Main subscription updated but initiation fee date could not be changed");
         }
       }
 
@@ -124,7 +124,7 @@ export function ChangeBillingDateDialog({
                 className="rounded border-border"
               />
               <Label htmlFor="updateAnnualFee" className="text-sm font-normal cursor-pointer">
-                Also charge the annual fee on this date (usually leave this off)
+                Also charge the initiation fee on this date (usually leave this off)
               </Label>
             </div>
           )}

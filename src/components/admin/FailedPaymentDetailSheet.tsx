@@ -250,7 +250,7 @@ export function FailedPaymentDetailSheet({
                 >
                   <div className="flex items-center gap-2">
                     <Mail className="h-4 w-4 text-muted-foreground" />
-                    <span>{email.email_type.replace(/_/g, " ")}</span>
+                    <span>{email.email_type.replace("annual_fee", "initiation_fee").replace(/_/g, " ")}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Badge variant={email.status === "sent" ? "secondary" : "outline"}>

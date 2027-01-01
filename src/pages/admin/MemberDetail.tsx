@@ -962,7 +962,7 @@ export default function MemberDetail() {
       if (error) throw error;
       if (!data?.success) throw new Error(data?.error || "Failed to cancel");
 
-      toast.success("Annual fee subscription canceled");
+      toast.success("Initiation fee subscription canceled");
       setShowCancelAnnualFeeDialog(false);
       queryClient.invalidateQueries({ queryKey: ["admin-member-detail", id] });
     } catch (error) {
@@ -1868,7 +1868,7 @@ export default function MemberDetail() {
                   </div>
                   {member.annual_fee_subscription_id && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Annual Fee Subscription</p>
+                      <p className="text-sm text-muted-foreground">Initiation Fee Subscription</p>
                       <div className="flex items-center gap-2">
                         <a 
                           href={getStripeSubscriptionLink(member.annual_fee_subscription_id)} 
@@ -2850,9 +2850,9 @@ export default function MemberDetail() {
       <AlertDialog open={showCancelAnnualFeeDialog} onOpenChange={setShowCancelAnnualFeeDialog}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Cancel Annual Fee Subscription</AlertDialogTitle>
+            <AlertDialogTitle>Cancel Initiation Fee Subscription</AlertDialogTitle>
             <AlertDialogDescription>
-              This will cancel the recurring annual fee subscription for {member.first_name}. 
+              This will cancel the recurring initiation fee subscription for {member.first_name}. 
               The subscription will be canceled in Stripe and the database record will be cleared.
             </AlertDialogDescription>
           </AlertDialogHeader>
@@ -2972,7 +2972,7 @@ export default function MemberDetail() {
                   <li>Member status will be set to <strong>cancelled</strong></li>
                   <li>Club access will be revoked immediately</li>
                   {member.stripe_subscription_id && (
-                    <li>Membership dues and annual fee billing will stop</li>
+                    <li>Membership dues and initiation fee billing will stop</li>
                   )}
                   <li>A personal training payment plan keeps billing on their saved card. To stop training, use Personal Training billing.</li>
                 </ul>
