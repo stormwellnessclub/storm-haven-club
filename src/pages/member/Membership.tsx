@@ -116,6 +116,8 @@ export default function MemberMembership() {
     );
   }
 
+  const isSponsored = membership.subscription_status === "sponsored" && !membership.stripe_subscription_id;
+
   // SOFT LAUNCH MODE: Show informational message instead of self-activation
   // Original ActivationRequired component is preserved for future use
   const { isInitiationFeePaid } = usePaymentStatus();
@@ -293,9 +295,17 @@ export default function MemberMembership() {
               <div>
                 <p className="text-sm text-muted-foreground">Billing</p>
                 <p className="text-lg">
-                  {membership.billing_type === 'annual' ? 'Annual (Prepaid)' : 'Monthly'}
+                  {isSponsored ? 'Sponsored' : membership.billing_type === 'annual' ? 'Annual (Prepaid)' : 'Monthly'}
                 </p>
               </div>
+              {isSponsored && membership.membership_end_date && (
+                <div>
+                  <p className="text-sm text-muted-foreground">Sponsored Membership Ends</p>
+                  <p className="text-lg">
+                    {format(parseISO(membership.membership_end_date), "MMMM d, yyyy")}
+                  </p>
+                </div>
+              )}
             </div>
 
             {/* Payment Method on File */}

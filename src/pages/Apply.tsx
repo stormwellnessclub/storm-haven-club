@@ -1,3 +1,4 @@
+import { mayReapply } from "@/lib/reapply";
 import { ContractualCommitmentAcknowledgment } from "@/components/membership/ContractualCommitmentAcknowledgment";
 import { useCurrentMembershipAgreement } from "@/hooks/useMembershipAgreement";
 import { ApplicationInitials, ApplicationSignature } from "@/components/membership/ApplicationSigningFields";
@@ -680,11 +681,14 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
     try {
       const { data: memberData } = await supabase
         .from("members")
-        .select("id, status, email")
+        .select("id, status, email, subscription_status")
         .ilike("email", emailToCheck)
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
-      if (memberData) {
+      const reapplying = !!memberData && mayReapply(memberData, !!inviteToken);
+      if (memberData && !reapplying) {
         return {
           isDuplicate: true,
           message: `A member account already exists for ${emailToCheck}. Please contact support if you need to update your information.`,
@@ -698,9 +702,12 @@ function ApplicationForm({ inviteToken }: { inviteToken: string | null }) {
         .neq("status", "rejected")
         .neq("status", "cancelled")
         .neq("status", "pending_payment")
+        .order("created_at", { ascending: false })
+        .limit(1)
         .maybeSingle();
 
-      if (appData) {
+      // The approved application behind the membership that is ending must not block the next one.
+      if (appData && !(reapplying && appData.status === "approved")) {
         const statusDisplay = appData.status.replace(/_/g, " ").toUpperCase();
         return {
           isDuplicate: true,

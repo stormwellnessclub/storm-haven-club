@@ -12,6 +12,7 @@ export interface UserMembership {
   membership_type: string;
   membership_start_date: string;
   membership_end_date: string | null;
+  subscription_status: string | null;
   status: string;
   photo_url: string | null;
   user_id: string | null;

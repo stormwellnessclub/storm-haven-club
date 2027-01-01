@@ -1,3 +1,4 @@
+import { sponsorshipStillRunning } from "@/lib/reapply";
 import { functionErrorMessage } from "@/lib/functionError";
 import { formatInTimeZone } from "date-fns-tz";
 import { resolvePdfUrl } from "@/lib/pdfAssets";
@@ -216,6 +217,15 @@ const getAnnualFeeBadge = (status: string) => {
       );
   }
 };
+
+/** Stops an approval (before any charge) while the person's sponsored membership is still running. */
+async function sponsorshipProblem(email: string): Promise<string | null> {
+  const { data, error } = await supabase.from("members")
+    .select("status, subscription_status, membership_end_date")
+    .ilike("email", email).eq("subscription_status", "sponsored").neq("status", "cancelled").limit(1);
+  if (error) throw error;
+  return sponsorshipStillRunning(data?.[0] ?? null, (iso) => format(new Date(`${iso}T12:00:00`), "MMMM d, yyyy"));
+}
 
 export default function Applications() {
   const { user } = useAuth();
@@ -489,6 +499,10 @@ export default function Applications() {
       lockedStartDate?: Date;
       isPreLaunch?: boolean;
     }) => {
+      if (status === "approved" && application?.email) {
+        const running = await sponsorshipProblem(application.email);
+        if (running) throw new Error(running);
+      }
       const { error } = await supabase
         .from("membership_applications")
         .update({ status })
@@ -808,8 +822,8 @@ export default function Applications() {
       }
       setSelectedApplication(null);
     },
-    onError: () => {
-      toast.error("Failed to update application");
+    onError: (error: Error) => {
+      toast.error(error?.message || "Failed to update application", { duration: 12000 });
     },
   });
 
@@ -1005,6 +1019,8 @@ export default function Applications() {
       // Pricing or membership changed since the applicant authorized it: nothing is charged.
       const authorizationIssue = authorizationProblem(singleActivationTarget);
       if (authorizationIssue) throw new Error(authorizationIssue);
+      const running = await sponsorshipProblem(singleActivationTarget.email);
+      if (running) throw new Error(running);
 
       // A repeated approval must not charge again: read the saved fee status, not the open screen.
       const { data: freshFee } = await supabase.from("membership_applications").select("annual_fee_status").eq("id", singleActivationTarget.id).maybeSingle();
@@ -1731,6 +1747,12 @@ export default function Applications() {
       status: string;
       suppressEmail?: boolean;
     }) => {
+      if (status === "approved") {
+        for (const app of applications.filter((a) => ids.includes(a.id))) {
+          const running = await sponsorshipProblem(app.email);
+          if (running) throw new Error(`${app.full_name}: ${running}`);
+        }
+      }
       const { error } = await supabase
         .from("membership_applications")
         .update({ status })
@@ -1846,8 +1868,8 @@ export default function Applications() {
       }
       setSelectedIds(new Set());
     },
-    onError: () => {
-      toast.error("Failed to update applications");
+    onError: (error: Error) => {
+      toast.error(error?.message || "Failed to update applications", { duration: 12000 });
     },
   });
 
@@ -1871,6 +1893,10 @@ export default function Applications() {
         if (authorizationProblem(app)) {
           // Changed pricing or membership: skip without charging; staff see the name in the failed list.
           failedCharges.push(`${app.full_name} (needs updated authorization)`);
+          continue;
+        }
+        if (await sponsorshipProblem(app.email)) {
+          failedCharges.push(`${app.full_name} (sponsored membership still running)`);
           continue;
         }
         const { data: freshFee } = await supabase.from("membership_applications").select("annual_fee_status").eq("id", app.id).maybeSingle();
