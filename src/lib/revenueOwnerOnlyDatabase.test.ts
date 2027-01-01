@@ -20,7 +20,7 @@ beforeAll(async () => {
     create table members(id uuid primary key);
     alter default privileges in schema public grant all on tables to authenticated, service_role;`);
   await db.exec(sql("0094_revenue_ledger"));
-  await db.exec(sql("0332_revenue_owner_only"));
+  await db.exec(readFileSync("docs/revenue-owner-only.sql", "utf8"));
   await db.exec(`${Object.keys(USERS).map((r) => `insert into user_roles values('${uid(r)}','${r}');`).join("")}
     insert into revenue_ledger(source,source_ref,line_no,kind,occurred_at,business_date,area,gross_cents,tender) values('offline','x',0,'sale',now(),current_date,'cafe',500,'cash');
     insert into revenue_ledger_sync_state(key) values('stripe');`);
