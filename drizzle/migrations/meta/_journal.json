@@ -2311,6 +2311,13 @@
       "when": 1798754157796,
       "tag": "0329_spa_single_sculpt_appointment_hold",
       "breakpoints": true
+    },
+    {
+      "idx": 330,
+      "version": "7",
+      "when": 1798790432263,
+      "tag": "0330_member_cancellation_records",
+      "breakpoints": true
     }
   ]
 }
