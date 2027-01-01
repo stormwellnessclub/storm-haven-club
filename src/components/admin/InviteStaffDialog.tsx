@@ -65,6 +65,27 @@ export function InviteStaffDialog({ open, onOpenChange, onInviteSent }: InviteSt
     try {
       const { data: { user } } = await supabase.auth.getUser();
 
+      // Invites only work for brand-new accounts. Someone who already has one, such as a member,
+      // gets the role added to that account after the admin confirms it is the right person.
+      const { data: found, error: lookupError } = await (supabase as any).rpc("staff_invite_existing_account", { _email: email });
+      if (lookupError) throw lookupError;
+      const account = found?.[0] as { user_id: string; name: string; is_member: boolean } | undefined;
+      if (account) {
+        const labels = selectedRoles.map(r => ROLE_LABELS[r]).join(', ');
+        const ok = window.confirm(
+          `${email.trim()} already has a Storm account named ${account.name}${account.is_member ? " with a membership" : ""}. ` +
+          `Add ${labels} to that account? Only do this if you are sure the account is theirs. Their membership does not change.`);
+        if (!ok) return;
+        const { error: roleError } = await supabase.from('user_roles')
+          .upsert(selectedRoles.map(role => ({ user_id: account.user_id, role })), { onConflict: 'user_id,role', ignoreDuplicates: true });
+        if (roleError) throw roleError;
+        toast({ title: "Staff access added", description: `${account.name} can sign in with the password they already use. No email was sent.` });
+        resetForm();
+        onOpenChange(false);
+        onInviteSent();
+        return;
+      }
+
       const { error: insertError } = await supabase
         .from('staff_invites' as any)
         .insert({

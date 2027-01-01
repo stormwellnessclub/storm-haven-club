@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { TherapistLoginButton } from "./TherapistLoginButton";
 import {
   useSpaTherapists, useCreateSpaTherapist, useUpdateSpaTherapist, useDeleteSpaTherapist,
   useSpaServices, useSpaTherapistServices, useAssignTherapistService, useUnassignTherapistService,
@@ -104,6 +105,7 @@ export function SpaTherapistsTab() {
                     )}
                     {therapist.email && <p className="text-xs text-muted-foreground">{therapist.email}</p>}
                     <p className="text-xs text-muted-foreground">{therapistAssignments.length} service{therapistAssignments.length !== 1 ? "s" : ""} assigned</p>
+                    <TherapistLoginButton therapist={therapist} />
                   </div>
                   <div className="flex gap-1">
                     <Button size="icon" variant="ghost" onClick={() => setExpandedId(isExpanded ? null : therapist.id)}>

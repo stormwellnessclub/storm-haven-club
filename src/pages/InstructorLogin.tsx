@@ -17,7 +17,7 @@ export default function InstructorLogin() {
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) navigate("/instructor", { replace: true });
+      if (data.session) navigate("/team", { replace: true });
     });
   }, [navigate]);
 
@@ -30,7 +30,7 @@ export default function InstructorLogin() {
       toast.error(error.message);
       return;
     }
-    navigate("/instructor", { replace: true });
+    navigate("/team", { replace: true });
   }
 
   async function handleReset() {
@@ -39,7 +39,7 @@ export default function InstructorLogin() {
       return;
     }
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-      redirectTo: `${window.location.origin}/reset-password`,
+      redirectTo: `${window.location.origin}/update-password`,
     });
     if (error) toast.error(error.message);
     else toast.success("Password reset email sent — check your inbox.");

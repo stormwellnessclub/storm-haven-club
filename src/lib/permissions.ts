@@ -40,6 +40,14 @@ export const PAGE_PERMISSIONS: Record<string, AppRole[]> = {
   '/admin/pt/m/clients': ['super_admin', 'admin', 'manager', 'class_instructor'],
   '/admin/pt/m/progress': ['super_admin', 'admin', 'manager', 'class_instructor'],
   '/admin/pt/m/more': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/today': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/next': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/list/:listKey': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/clients/:userId': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/session/:appointmentId': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/session/:appointmentId/pre': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/session/:appointmentId/live': ['super_admin', 'admin', 'manager', 'class_instructor'],
+  '/admin/pt/m/session/:appointmentId/post': ['super_admin', 'admin', 'manager', 'class_instructor'],
   '/admin/pt/requests': ['super_admin', 'admin', 'manager'],
   '/admin/pt/leads': ['super_admin', 'admin', 'manager'],
   '/admin/dashboard': ['super_admin', 'admin', 'manager'],
@@ -66,7 +74,7 @@ export const PAGE_PERMISSIONS: Record<string, AppRole[]> = {
   '/admin/cafe-menu': ['super_admin', 'admin', 'cafe_staff'],
   '/admin/childcare': ['super_admin', 'admin', 'childcare_staff'],
   '/admin/classes': ['super_admin', 'admin', 'manager', 'class_instructor'],
-  '/admin/class-roster/:sessionId': ['super_admin', 'admin', 'manager', 'front_desk', 'class_instructor'],
+  '/admin/class-roster/:sessionId': ['super_admin', 'admin', 'manager', 'front_desk'],
   '/admin/class-types': ['super_admin', 'admin', 'manager'],
   '/admin/class-types/:id': ['super_admin', 'admin', 'manager'],
   '/admin/class-schedules': ['super_admin', 'admin', 'manager'],
@@ -141,7 +149,7 @@ export function getDefaultAdminPage(userRoles: AppRole[]): string {
     return '/admin/appointments';
   }
   if (userRoles.includes('class_instructor')) {
-    return '/instructor';
+    return '/team';
   }
   if (userRoles.includes('cafe_staff')) {
     return '/admin/cafe';

@@ -2,6 +2,7 @@ import { useNavigate } from "react-router-dom";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { CalendarPlus, NotebookPen, LineChart, ListChecks, MessageSquare, Package, ChevronRight } from "lucide-react";
 import { usePTMobileAccess } from "@/hooks/pt/usePTMobileAccess";
+import { canAccessPage } from "@/lib/permissions";
 import { PTMLabel } from "./PTMobileUI";
 
 interface Props {
@@ -17,11 +18,11 @@ export function PTQuickAddSheet({ open, onOpenChange }: Props) {
   const actions = [
     { key: "book", label: "Book Session", icon: CalendarPlus, to: "/admin/pt/schedule", allowed: access.canBookSessions },
     { key: "note", label: "Add Session Note", icon: NotebookPen, to: "/admin/pt/session-notes", allowed: access.canWriteNotes },
-    { key: "progress", label: "Record Progress", icon: LineChart, to: "/admin/pt/progress", allowed: access.canRecordProgress },
+    { key: "progress", label: "Record Progress", icon: LineChart, to: "/admin/pt/m/progress", allowed: access.canRecordProgress },
     { key: "task", label: "Create Task", icon: ListChecks, to: "/admin/pt/tasks", allowed: access.canCreateTasks },
     { key: "message", label: "Message Client", icon: MessageSquare, to: "/admin/pt/messages", allowed: access.canMessageClients },
     { key: "package", label: "Assign Package", icon: Package, to: "/admin/pt/packages", allowed: access.canAssignPackages },
-  ].filter((a) => a.allowed);
+  ].filter((a) => a.allowed && canAccessPage(access.roles, a.to));
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>

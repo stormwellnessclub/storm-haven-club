@@ -24,7 +24,7 @@ export type AuthScope = "frontdesk" | "main";
 /**
  * Which sign-in a window uses is decided by the page it is on:
  * Front Desk and kiosk pages (and the Front Desk sign-in page) always use the
- * Front Desk sign-in, Admin pages always use the main sign-in, and any other
+ * Front Desk sign-in, Admin and Team pages always use the main sign-in, and any other
  * page keeps whichever one the window was already using.
  */
 export function scopeForLocation(pathname: string, search: string, flagged: boolean): AuthScope {
@@ -35,7 +35,7 @@ export function scopeForLocation(pathname: string, search: string, flagged: bool
     pathname === "/kiosk" ||
     pathname.startsWith("/kiosk/");
   if (isFrontDeskPath || new URLSearchParams(search).get("scope") === "frontdesk") return "frontdesk";
-  if (pathname === "/admin" || pathname.startsWith("/admin/")) return "main";
+  if (/^\/(admin|team)(\/|$)/.test(pathname)) return "main";
   return flagged ? "frontdesk" : "main";
 }
 

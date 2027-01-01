@@ -1,3 +1,5 @@
+import { useUserRoles } from "@/hooks/useUserRoles";
+import { canAccessPage } from "@/lib/permissions";
 import { useState } from "react";
 import { NavLink, useLocation } from "react-router-dom";
 import { Home, Users, LineChart, Menu, Plus, Inbox } from "lucide-react";
@@ -16,8 +18,10 @@ const ITEMS = [
 export function PTMobileNav() {
   const [quickAdd, setQuickAdd] = useState(false);
   const location = useLocation();
+  const { roles } = useUserRoles();
 
   const item = (i: (typeof ITEMS)[number]) => {
+    if (roles.length > 0 && !canAccessPage(roles, i.to)) return null;
     const active = i.end
       ? location.pathname === i.to || location.pathname === `${i.to}/`
       : location.pathname.startsWith(i.to);

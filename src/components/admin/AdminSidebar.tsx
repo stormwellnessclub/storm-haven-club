@@ -79,6 +79,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { SignOutOtherBrowsers } from "@/components/auth/SignOutOtherBrowsers";
 import { MonitorX } from "lucide-react";
 import { useUserRoles } from "@/hooks/useUserRoles";
+import { useTeamAccess } from "@/hooks/useTeamAccess";
 import { useUnresolvedFailedCount } from "@/hooks/useUnresolvedFailedCount";
 import { useNewPrivateEventRequestCount } from "@/hooks/usePrivateEvents";
 
@@ -257,6 +258,7 @@ export function AdminSidebar() {
   const newPrivateEventRequests = useNewPrivateEventRequestCount() ?? 0;
   const newSpaRequests = useNewSpaRequestCount();
   const { data: founder } = useFounderStatus();
+  const { data: team } = useTeamAccess();
 
   const { data: abandonedData } = useAbandonedApplications();
   const abandonedHiddenCount =
@@ -484,6 +486,16 @@ export function AdminSidebar() {
 
       <SidebarFooter className="p-4 border-t border-border space-y-2">
         <SidebarMenu>
+          {(team?.instructor_id || team?.therapist_id) && (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="My Schedule">
+                <NavLink to="/team">
+                  <CalendarDays className="h-4 w-4" />
+                  <span>My Schedule</span>
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           {hasMembership && (
             <SidebarMenuItem>
               <SidebarMenuButton asChild tooltip="My Membership">

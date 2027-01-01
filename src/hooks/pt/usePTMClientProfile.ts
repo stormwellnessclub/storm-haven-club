@@ -1,3 +1,4 @@
+import { fetchPTClientBasics, passesOr } from "./ptClientBasics";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -88,10 +89,11 @@ export function usePTMClientSummary(userId?: string) {
         { data: nonMember },
         { data: authProfile },
         { data: appts },
-        { data: passes },
+        { data: readPasses },
         { data: alerts },
         { data: programs },
         { data: notes },
+        basics,
       ] = await Promise.all([
         (supabase as any).from("pt_client_profiles").select("*").eq("user_id", userId).maybeSingle(),
         supabase
@@ -138,7 +140,9 @@ export function usePTMClientSummary(userId?: string) {
           .eq("is_draft", false)
           .order("session_date", { ascending: false })
           .limit(1),
+        fetchPTClientBasics(),
       ]);
+      const passes = passesOr(readPasses, basics, userId);
 
       const prof: any = profile ?? {};
       const m: any = member ?? null;
@@ -150,6 +154,7 @@ export function usePTMClientSummary(userId?: string) {
         nameFromParts(nm?.first_name, nm?.last_name) ||
         prof.full_name ||
         ap?.full_name ||
+        basics.get(userId!)?.name ||
         m?.email ||
         nm?.email ||
         ap?.email ||

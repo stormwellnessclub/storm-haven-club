@@ -1,3 +1,4 @@
+import { fetchPTClientBasics, passesOr } from "./ptClientBasics";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -80,7 +81,7 @@ export function usePTMNextSession(appointmentId?: string) {
       const [
         { data: profile }, { data: member }, { data: auth },
         { data: sessionType }, { data: location },
-        { data: passes }, { data: notes }, { data: docs }, { data: programs }, { data: alerts },
+        { data: readPasses }, { data: notes }, { data: docs }, { data: programs }, { data: alerts }, basics,
       ] = await Promise.all([
         (supabase as any).from("pt_client_profiles").select("*").eq("user_id", appt.user_id).maybeSingle(),
         (supabase as any).from("members")
@@ -107,7 +108,9 @@ export function usePTMNextSession(appointmentId?: string) {
           .not("next_reassessment", "is", null).order("next_reassessment", { ascending: true }).limit(1),
         (supabase as any).from("pt_alerts")
           .select("id, message, severity, alert_type").eq("client_user_id", appt.user_id).eq("is_resolved", false),
+        fetchPTClientBasics(),
       ]);
+      const passes = passesOr(readPasses, basics, appt.user_id);
 
       let trainer: PTMNextSessionData["trainer"] = null;
       if (appt.instructor_id) {
@@ -120,7 +123,7 @@ export function usePTMNextSession(appointmentId?: string) {
         profile?.full_name ||
         [member?.first_name, member?.last_name].filter(Boolean).join(" ") ||
         [auth?.first_name, auth?.last_name].filter(Boolean).join(" ") ||
-        profile?.email || member?.email || auth?.email || "Client";
+        basics.get(appt.user_id)?.name || profile?.email || member?.email || auth?.email || "Client";
 
       const today = new Date().toISOString().slice(0, 10);
       const overdueForms = (docs ?? []).filter(

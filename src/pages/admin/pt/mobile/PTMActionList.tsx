@@ -1,3 +1,4 @@
+import { fetchPTClientBasics, passesOr } from "@/hooks/pt/ptClientBasics";
 import { useMemo } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -46,10 +47,12 @@ export default function PTMActionList() {
       const nameMapFor = async (ids: string[]) => {
         const map = new Map<string, string>();
         if (!ids.length) return map;
-        const [{ data: profs }, { data: mems }] = await Promise.all([
+        const [{ data: profs }, { data: mems }, basics] = await Promise.all([
           (supabase as any).from("pt_client_profiles").select("user_id, full_name, email").in("user_id", ids),
           (supabase as any).from("members").select("user_id, first_name, last_name, email").in("user_id", ids),
+          fetchPTClientBasics(),
         ]);
+        ids.forEach((id) => { const n = basics.get(id)?.name; if (n) map.set(id, n); });
         (mems ?? []).forEach((m: any) =>
           map.set(m.user_id, [m.first_name, m.last_name].filter(Boolean).join(" ") || m.email));
         (profs ?? []).forEach((p: any) => { if (p.full_name) map.set(p.user_id, p.full_name); });
@@ -104,7 +107,7 @@ export default function PTMActionList() {
         const { data } = await (supabase as any).from("pt_passes")
           .select("id, user_id, pack_name, sessions_remaining, sessions_total, expires_at")
           .eq("status", "active");
-        const list = (data ?? []).filter(
+        const list = passesOr(data, await fetchPTClientBasics()).filter(
           (p: any) => (p.expires_at && p.expires_at <= soon) || (p.sessions_remaining ?? 0) <= 2);
         const names = await nameMapFor(list.map((p: any) => p.user_id));
         return list.map((p: any) => ({

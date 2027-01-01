@@ -1,3 +1,4 @@
+import { fetchPTClientBasics, passesOr } from "./ptClientBasics";
 import { useQuery } from "@tanstack/react-query";
 import { format as fmtDate, addDays } from "date-fns";
 import { supabase } from "@/integrations/supabase/client";
@@ -81,7 +82,7 @@ export function usePTMToday(opts: { isAdmin: boolean }) {
 
       const [
         { data: profiles }, { data: members }, { data: types }, { data: locs }, { data: trainers },
-        { data: notes }, { data: passes }, { data: programs }, { data: alerts }, { data: recentDone },
+        { data: notes }, { data: readPasses }, { data: programs }, { data: alerts }, { data: recentDone }, basics,
       ] = await Promise.all([
         userIds.length
           ? (supabase as any).from("pt_client_profiles").select("user_id, full_name, email").in("user_id", userIds)
@@ -114,7 +115,9 @@ export function usePTMToday(opts: { isAdmin: boolean }) {
           .select("id, instructor_id, status, completed_at")
           .eq("status", "completed")
           .gte("completed_at", addDays(today, -14).toISOString()),
+        fetchPTClientBasics(),
       ]);
+      const passes = passesOr(readPasses, basics);
 
       const profMap = new Map((profiles ?? []).map((p: any) => [p.user_id, p]));
       const memMap = new Map((members ?? []).map((m: any) => [m.user_id, m]));
@@ -128,7 +131,7 @@ export function usePTMToday(opts: { isAdmin: boolean }) {
         return (
           p?.full_name ||
           [m?.first_name, m?.last_name].filter(Boolean).join(" ") ||
-          p?.email || m?.email || "Client"
+          basics.get(userId)?.name || p?.email || m?.email || "Client"
         );
       };
 

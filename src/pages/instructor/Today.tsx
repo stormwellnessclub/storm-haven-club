@@ -22,6 +22,7 @@ interface Session {
   start_time: string;
   end_time: string;
   room: string | null;
+  is_cancelled: boolean;
   current_enrollment: number;
   max_capacity: number;
   class_type: { name: string } | null;
@@ -55,8 +56,9 @@ export default function InstructorToday() {
       const in7 = format(addDays(new Date(), 7), "yyyy-MM-dd");
       const { data: sess } = await supabase
         .from("class_sessions")
-        .select("id, session_date, start_time, end_time, room, current_enrollment, max_capacity, class_type:class_types(name)")
+        .select("id, session_date, start_time, end_time, room, is_cancelled, current_enrollment, max_capacity, class_type:class_types(name)")
         .eq("instructor_id", instructor.id)
+        .eq("is_cancelled", false)
         .gte("session_date", today)
         .lte("session_date", in7)
         .order("session_date", { ascending: true })
@@ -67,6 +69,9 @@ export default function InstructorToday() {
     })();
   }, [instructor, ctxLoading]);
 
+
+  // Instructors get the names-only list of their own class; admins keep the full roster.
+  const rosterPage = (id: string) => (isAdmin ? `/admin/class-roster/${id}` : `/team/class/${id}`);
 
   const now = new Date();
   const todayStr = format(now, "yyyy-MM-dd");
@@ -196,7 +201,7 @@ export default function InstructorToday() {
                       asChild
                       className="border border-[#C5A059] bg-transparent hover:bg-[#C5A059] hover:text-[#1A1A1A] rounded-none px-6 py-3 text-xs font-medium uppercase tracking-widest text-[#C5A059]"
                     >
-                      <Link to={`/admin/class-roster/${nextClass.id}`}>View Roster</Link>
+                      <Link to={rosterPage(nextClass.id)}>View Roster</Link>
                     </Button>
                   </div>
                   <div className="absolute right-[-20px] top-[-20px] h-40 w-40 rounded-full border border-white/5" />
@@ -218,7 +223,7 @@ export default function InstructorToday() {
                   {remainingToday.map((s) => (
                     <Link
                       key={s.id}
-                      to={`/admin/class-roster/${s.id}`}
+                      to={rosterPage(s.id)}
                       className="flex items-center justify-between py-5 group"
                     >
                       <div className="flex items-baseline gap-6">
