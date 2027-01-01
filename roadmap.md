@@ -799,3 +799,9 @@
 - [x] Approval: annual fee cannot be charged twice (fresh status read + one payment reference per application and card); changed tier or price stops before charging; single approval now uses the same price list as batch approval ($175 men, was always $300).
 - [x] Eleven rule tests and seven practice screen checks passed with every save, payment and message blocked; report saved to Files. Screen changes need publishing.
 - [ ] Not tested: a real invitation email arriving (needs one approved test send to the owner), the staff screens for sending and approving, a live submission and a live approval charge. The manual charge box in Applications is unchanged.
+
+## Sponsored-membership deployment (January 1)
+- [x] Confirm de16f99a application code unchanged; Alise already sponsored, last day December 31, 2026 unchanged; Sahar sponsored with no end date and saved annual-fee plan.
+- [x] Apply docs/end-sponsored-memberships.sql byte-for-byte as 0331; verify ending function and active end-sponsored-memberships-daily job (10 9 * * *). No manual job run.
+- [ ] Apply docs/sponsored-ending-notice.sql: blocked because Lovable refuses raw HTTP schedules in migration SQL. Waiting for owner permission to use the managed-schedule method instead of applying this file exactly.
+- [ ] Deploy send-email and sponsored-ending-notice, then publish and verify both jobs; held to preserve requested order. No code changes, charges, refunds or messages.

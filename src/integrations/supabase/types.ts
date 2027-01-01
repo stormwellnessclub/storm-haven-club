@@ -22360,6 +22360,10 @@ export type Database = {
           user_id: string
         }[]
       }
+      end_sponsored_memberships: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
       ensure_private_event_financials: {
         Args: { p_private_event_id: string }
         Returns: string

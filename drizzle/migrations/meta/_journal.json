@@ -2318,6 +2318,13 @@
       "when": 1798790432263,
       "tag": "0330_member_cancellation_records",
       "breakpoints": true
+    },
+    {
+      "idx": 331,
+      "version": "7",
+      "when": 1798794039766,
+      "tag": "0331_end_sponsored_memberships",
+      "breakpoints": true
     }
   ]
 }
