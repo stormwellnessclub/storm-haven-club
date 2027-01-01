@@ -1,3 +1,4 @@
+import { fetchPTClientBasics, passesOr } from "./ptClientBasics";
 import { useMemo } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -41,8 +42,8 @@ export function usePTClientDirectory() {
     staleTime: 30_000,
     queryFn: async (): Promise<PTDirectoryRow[]> => {
       const [
-        { data: profiles }, { data: passes }, { data: appts },
-        { data: alerts }, { data: programs },
+        { data: profiles }, { data: readPasses }, { data: appts },
+        { data: alerts }, { data: programs }, basics,
       ] = await Promise.all([
         (supabase as any).from("pt_client_profiles").select("*"),
         (supabase as any).from("pt_passes")
@@ -51,12 +52,15 @@ export function usePTClientDirectory() {
           .select("user_id, starts_at, status, payment_status, amount_due_cents, checked_in_at"),
         (supabase as any).from("pt_alerts").select("client_user_id, severity, is_resolved").eq("is_resolved", false),
         (supabase as any).from("pt_programs").select("user_id, next_reassessment, status").not("next_reassessment", "is", null),
+        fetchPTClientBasics(),
       ]);
+      const passes = passesOr(readPasses, basics);
 
       const ids = Array.from(new Set([
         ...(profiles ?? []).map((p: any) => p.user_id),
         ...(passes ?? []).map((p: any) => p.user_id),
         ...(appts ?? []).map((a: any) => a.user_id),
+        ...basics.keys(),
       ].filter(Boolean))) as string[];
 
       const chunk = <T,>(arr: T[], n: number) =>
@@ -97,7 +101,7 @@ export function usePTClientDirectory() {
         const name =
           (m ? `${m.first_name ?? ""} ${m.last_name ?? ""}`.trim() : "") ||
           (nm ? `${nm.first_name ?? ""} ${nm.last_name ?? ""}`.trim() : "") ||
-          [prof.first_name, prof.last_name].filter(Boolean).join(" ") || ap?.full_name || m?.email || nm?.email || ap?.email || "Client";
+          [prof.first_name, prof.last_name].filter(Boolean).join(" ") || ap?.full_name || basics.get(id)?.name || m?.email || nm?.email || ap?.email || "Client";
         const email = m?.email ?? nm?.email ?? prof.email ?? ap?.email ?? "";
         const phone = m?.phone ?? nm?.phone ?? prof.phone ?? ap?.phone ?? null;
 

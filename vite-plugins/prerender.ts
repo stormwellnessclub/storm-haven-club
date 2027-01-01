@@ -51,7 +51,7 @@ const SKIP_EXACT = new Set([
   "/gifts/open",
   "/seasonal-edit/choose",
 ]);
-const SKIP_PREFIX = ["/spa/preview", "/admin", "/member", "/portal", "/kiosk", "/frontdesk", "/instructor"];
+const SKIP_PREFIX = ["/spa/preview", "/admin", "/member", "/portal", "/kiosk", "/frontdesk", "/instructor", "/therapist", "/team"];
 const NON_PAGE_ELEMENTS = /^(Protected|Navigate|HashRedirect|SitemapRedirect|RobotsRedirect|SeasonalEditRedirect|SpaPreview\b)/;
 
 function publicRoutesFromApp(appSource: string): string[] {

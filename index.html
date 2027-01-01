@@ -94,6 +94,16 @@ gtag("consent", "default", {
     <link rel="apple-touch-icon" href="/apple-touch-icon-167x167.png?v=2" sizes="167x167" />
     <link rel="apple-touch-icon" href="/apple-touch-icon-152x152.png?v=2" sizes="152x152" />
     <link rel="manifest" href="/manifest.webmanifest?v=2" />
+    <!-- Icons saved from Admin or Team open there. Same rules as src/lib/savedApp.ts. -->
+    <script>
+      (function () {
+        var m = /^\/(admin|team|instructor|therapist)(\/|$)/.exec(location.pathname);
+        if (!m) return;
+        var app = m[1] === "admin" ? "admin" : "team";
+        document.querySelector('link[rel="manifest"]').setAttribute("href", "/" + app + ".webmanifest");
+        document.querySelector('meta[name="apple-mobile-web-app-title"]').setAttribute("content", app === "admin" ? "Storm Admin" : "Storm Team");
+      })();
+    </script>
 
 
     <!-- Open Graph -->

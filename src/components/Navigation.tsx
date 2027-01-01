@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ChevronDown, Menu, X, User, LogOut, LayoutDashboard, CalendarDays, CreditCard, Ticket, FileText, Wallet } from "lucide-react";
+import { ChevronDown, Menu, X, User, LogOut, LayoutDashboard, CalendarDays, CreditCard, Ticket, FileText, Wallet, Briefcase } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStaffSide } from "@/hooks/useTeamAccess";
 import { useBlackFridaySale } from "@/hooks/useBlackFridaySale";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
@@ -29,6 +30,7 @@ export function Navigation() {
   const location = useLocation();
   const isHome = location.pathname === "/";
   const { user, signOut } = useAuth();
+  const staffSide = useStaffSide();
   const { active: saleOn } = useBlackFridaySale();
   // Thin sale strip above the menu while the Black Friday sale runs (hidden on the sale page itself).
   const showSaleStrip = saleOn && location.pathname !== "/seasonal-edit";
@@ -137,6 +139,14 @@ export function Navigation() {
                     {user.email}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
+                  {staffSide && (
+                    <DropdownMenuItem asChild>
+                      <Link to={staffSide} className="cursor-pointer">
+                        <Briefcase className="w-4 h-4 mr-2" />
+                        Staff side
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem asChild>
                     <Link to="/member" className="cursor-pointer">
                       <LayoutDashboard className="w-4 h-4 mr-2" />
@@ -254,6 +264,14 @@ export function Navigation() {
               {user ? (
                 <>
                   <p className="text-muted-foreground text-xs mb-3 px-2">{user.email}</p>
+                  {staffSide && (
+                    <Link to={staffSide} className="block">
+                      <Button variant="outline" className="w-full justify-start touch-target" size="lg">
+                        <Briefcase className="w-5 h-5 mr-3" />
+                        Staff side
+                      </Button>
+                    </Link>
+                  )}
                   <Link to="/member" className="block">
                     <Button variant="default" className="w-full justify-start touch-target" size="lg">
                       <LayoutDashboard className="w-5 h-5 mr-3" />

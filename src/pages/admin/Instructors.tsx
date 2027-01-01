@@ -25,7 +25,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Plus, Pencil, User, Trash2, KeyRound, CheckCircle2, AlertCircle } from "lucide-react";
+import { Plus, Pencil, User, Trash2, KeyRound, CheckCircle2 } from "lucide-react";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -54,6 +54,7 @@ interface Instructor {
 
 export default function Instructors() {
   const [instructors, setInstructors] = useState<Instructor[]>([]);
+  const [sendingLogin, setSendingLogin] = useState<string | null>(null);
   const [portalStatus, setPortalStatus] = useState<Record<string, { has_auth_account: boolean; has_portal_role: boolean }>>({});
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -131,25 +132,16 @@ export default function Instructors() {
     setLoading(false);
   }
 
-  async function handleGrantPortal(inst: Instructor) {
-    const { data, error } = await (supabase as any).rpc("admin_grant_instructor_portal", { _instructor_id: inst.id });
-    if (error) {
-      toast.error(error.message);
+  async function handleSendLogin(inst: Instructor) {
+    setSendingLogin(inst.id);
+    const { data, error } = await supabase.functions.invoke("send-team-login", { body: { kind: "instructor", id: inst.id } });
+    setSendingLogin(null);
+    if (error || !data?.success) {
+      toast.error(data?.error || "The login email could not be sent. Please try again.");
       return;
     }
-    if (data?.ok) {
-      toast.success(`Portal access granted to ${inst.first_name} ${inst.last_name}`);
-      fetchInstructors();
-    } else if (data?.reason === "no_auth_account") {
-      // Send password reset which acts as an invite for first-time setup
-      const { error: resetErr } = await supabase.auth.resetPasswordForEmail(inst.email, {
-        redirectTo: `${window.location.origin}/reset-password`,
-      });
-      if (resetErr) toast.error(`No account yet — invite failed: ${resetErr.message}`);
-      else toast.success(`No account yet for ${inst.email}. Once they create their account with this email, tap Grant portal access again to turn it on.`);
-    } else {
-      toast.error(data?.reason || "Failed to grant portal access");
-    }
+    toast.success(`Login email sent to ${data.email}. ${inst.first_name} can choose a password from it.`);
+    fetchInstructors();
   }
 
   function resetForm() {
@@ -420,24 +412,17 @@ export default function Instructors() {
                       <TableCell>
                         {(() => {
                           const s = portalStatus[instructor.id];
-                          if (s?.has_portal_role) {
-                            return (
-                              <Badge variant="outline" className="gap-1 text-green-700 border-green-600/40">
-                                <CheckCircle2 className="h-3 w-3" /> Access granted
-                              </Badge>
-                            );
-                          }
-                          if (s?.has_auth_account) {
-                            return (
-                              <Button size="sm" variant="outline" onClick={() => handleGrantPortal(instructor)}>
-                                <KeyRound className="h-3 w-3 mr-1" /> Grant access
-                              </Button>
-                            );
-                          }
                           return (
-                            <Button size="sm" variant="outline" onClick={() => handleGrantPortal(instructor)}>
-                              <AlertCircle className="h-3 w-3 mr-1" /> Send invite
-                            </Button>
+                            <div className="flex flex-col items-start gap-1">
+                              {s?.has_portal_role && (
+                                <Badge variant="outline" className="gap-1 text-green-700 border-green-600/40">
+                                  <CheckCircle2 className="h-3 w-3" /> Login is on
+                                </Badge>
+                              )}
+                              <Button size="sm" variant="outline" disabled={sendingLogin === instructor.id} onClick={() => handleSendLogin(instructor)}>
+                                <KeyRound className="h-3 w-3 mr-1" /> {s?.has_portal_role ? "Resend login email" : "Send login email"}
+                              </Button>
+                            </div>
                           );
                         })()}
                       </TableCell>

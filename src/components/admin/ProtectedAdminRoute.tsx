@@ -88,9 +88,19 @@ export function ProtectedAdminRoute({ children }: ProtectedAdminRouteProps) {
     return <Navigate to="/frontdesk" replace />;
   }
 
+  // Trainers and instructors have no admin dashboard; their home is /team.
+  if (currentPath === "/admin" && roles.length > 0 && roles.every((r) => r === "class_instructor")) {
+    return <Navigate to="/team" replace />;
+  }
+
   const canAccess = canAccessPage(roles, currentPath);
 
   if (!canAccess) {
+    // Trainers open a client on the phone version of the page; the desktop one is for managers.
+    const phonePage = currentPath.replace(/^\/admin\/pt\/clients\//, "/admin/pt/m/clients/");
+    if (phonePage !== currentPath && canAccessPage(roles, phonePage)) {
+      return <Navigate to={phonePage} replace />;
+    }
     // Redirect to their default page based on roles
     const defaultPage = getDefaultAdminPage(roles);
     return <Navigate to={defaultPage} replace />;

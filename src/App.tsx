@@ -11,6 +11,7 @@ import { HelmetProvider } from "react-helmet-async";
 import { SpaBookingSourceObserver } from "@/components/booking/SpaBookingSourceObserver";
 import { BackToDashboard } from "@/components/founder/BackToDashboard";
 import { ScrollToTop } from "@/components/ScrollToTop";
+import { SavedAppSettings } from "@/components/SavedAppSettings";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { SessionMonitor } from "@/components/SessionMonitor";
@@ -249,6 +250,8 @@ const FrontDeskClassRosterPage = lazyPage(() => import("./pages/frontdesk/ClassR
 const FrontDeskMessagesPage = lazyPage(() => import("./pages/frontdesk/Messages"));
 const FrontDeskEventsPage = lazyPage(() => import("./pages/frontdesk/Events"));
 const InstructorToday = lazyPage(() => import("./pages/instructor/Today"));
+const TeamHome = lazyPage(() => import("./pages/team/TeamHome"));
+const TeamClass = lazyPage(() => import("./pages/team/TeamClass"));
 const InstructorPay = lazyPage(() => import("./pages/instructor/Pay"));
 const AdminInstructorPay = lazyPage(() => import("./pages/admin/InstructorPay"));
 const AdminPayroll = lazyPage(() => import("./pages/admin/Payroll"));
@@ -467,6 +470,9 @@ export const AppRoutes = () => (
   
       {/* Instructor Portal */}
       <Route path="/instructor-login" element={<InstructorLogin />} />
+      <Route path="/team" element={<TeamHome />} />
+      <Route path="/team/class/:sessionId" element={<TeamClass />} />
+      <Route path="/therapist" element={<Navigate to="/team" replace />} />
       <Route path="/instructor" element={<ProtectedInstructorRoute><InstructorToday /></ProtectedInstructorRoute>} />
       <Route path="/instructor/schedule" element={<ProtectedInstructorRoute><InstructorSchedule /></ProtectedInstructorRoute>} />
       <Route path="/instructor/rosters" element={<ProtectedInstructorRoute><InstructorRosters /></ProtectedInstructorRoute>} />
@@ -699,6 +705,7 @@ const App = () => (
           <BrowserRouter>
             <SessionMonitor />
             <ScrollToTop />
+            <SavedAppSettings />
             <BackToDashboard />
             <SpaBookingSourceObserver />
             <StationNotificationProvider>

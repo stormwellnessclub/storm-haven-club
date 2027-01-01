@@ -48,5 +48,11 @@ export function ProtectedInstructorRoute({ children }: { children: ReactNode }) 
     );
   }
 
+  // Instructors use /team for their schedule; only Hours and pay lives here. Admins keep "view as".
+  const isAdmin = roles.includes("super_admin") || roles.includes("admin");
+  if (!isAdmin && !location.pathname.startsWith("/instructor/pay")) {
+    return <Navigate to="/team" replace />;
+  }
+
   return <><NoIndex />{children}</>;
 }

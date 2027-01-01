@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
+  Briefcase,
   LayoutDashboard,
   Users,
   User,
@@ -38,6 +39,7 @@ import {
 } from "@/components/ui/sidebar";
 import stormLogo from "@/assets/storm-logo-gold.png";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStaffSide } from "@/hooks/useTeamAccess";
 import { cn } from "@/lib/utils";
 
 interface MenuItem {
@@ -113,6 +115,7 @@ export function MemberSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
   const { signOut } = useAuth();
+  const staffSide = useStaffSide();
   const isCollapsed = state === "collapsed";
 
   const isActive = (path: string) => {
@@ -186,6 +189,15 @@ export function MemberSidebar() {
       </SidebarContent>
 
       <SidebarFooter className="p-3 border-t border-[hsl(38_25%_12%)]">
+        {staffSide && (
+          <NavLink
+            to={staffSide}
+            className="flex items-center gap-3 rounded-md px-3 py-2 text-[13px] text-[hsl(var(--gold-light))] hover:bg-white/[0.04]"
+          >
+            <Briefcase className="h-4 w-4" />
+            {!isCollapsed && <span>Staff side</span>}
+          </NavLink>
+        )}
         <NavLink
           to="/"
           className="flex items-center gap-3 rounded-md px-3 py-2 text-[13px] text-[hsl(48_16%_72%)] hover:bg-white/[0.04] hover:text-[hsl(48_16%_92%)]"

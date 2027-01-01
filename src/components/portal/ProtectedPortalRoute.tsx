@@ -15,28 +15,22 @@ export function ProtectedPortalRoute({ children }: ProtectedPortalRouteProps) {
   const { user, loading: authLoading, authReady } = useAuth();
   const [checking, setChecking] = useState(true);
   const [isMember, setIsMember] = useState(false);
-  const [isStaff, setIsStaff] = useState(false);
   const { data: isBlocked, isLoading: blockedLoading } = useBlockedStatus();
 
   const checkMembership = useCallback(async () => {
     if (!user) {
       setIsMember(false);
-      setIsStaff(false);
       setChecking(false);
       return;
     }
 
     try {
-      const [memberResult, staffRoleResult] = await Promise.all([
-        supabase
-          .from("members")
-          .select("id, status")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        supabase.rpc("has_any_staff_role", { _user_id: user.id }),
-      ]);
+      const memberResult = await supabase
+        .from("members")
+        .select("id, status")
+        .eq("user_id", user.id)
+        .maybeSingle();
 
-      setIsStaff(Boolean(staffRoleResult.data));
       setIsMember(
         Boolean(
           memberResult.data &&
@@ -45,7 +39,6 @@ export function ProtectedPortalRoute({ children }: ProtectedPortalRouteProps) {
       );
     } catch (err) {
       console.error("[ProtectedPortalRoute] Error checking membership:", err);
-      setIsStaff(false);
       setIsMember(false);
     } finally {
       setChecking(false);
@@ -82,12 +75,9 @@ export function ProtectedPortalRoute({ children }: ProtectedPortalRouteProps) {
     return <AccessRevoked />;
   }
 
-  if (isMember && !isStaff) {
+  // Staff who are not members use this portal for their own bookings, like any other client.
+  if (isMember) {
     return <Navigate to="/member" replace />;
-  }
-
-  if (isStaff) {
-    return <Navigate to="/admin" replace />;
   }
 
   return <><NoIndex />{children}</>;

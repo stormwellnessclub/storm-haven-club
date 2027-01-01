@@ -16,6 +16,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { WaiverSigningStep } from "@/components/WaiverSigningStep";
 import { StaffWelcome } from "@/components/staff/StaffWelcome";
 import { getDefaultAdminPage } from "@/lib/permissions";
+import { safeInternalPath, staffLandingPage } from "@/lib/staffLanding";
+import { useTeamAccess } from "@/hooks/useTeamAccess";
 import { Shield, AlertCircle } from "lucide-react";
 import { NoIndex } from "@/components/seo/NoIndex";
 import { isFrontDeskScopedTab } from "@/lib/tabAuthScope";
@@ -61,6 +63,8 @@ export default function Auth() {
   const { roles, loading: rolesLoading, error: rolesError, jwtError: rolesJwtError, resolved: rolesResolved, hasAnyStaffRole, refetch: refetchRoles } = useUserRoles();
   // The assistant has no staff role, so the database is asked where this login belongs.
   const office = useFounderStatus(rolesResolved && !hasAnyStaffRole());
+  // Spa therapists also have no staff role; their login is linked to their therapist record.
+  const team = useTeamAccess(rolesResolved && !hasAnyStaffRole());
   const navigate = useNavigate();
   const location = useLocation();
   const { toast } = useToast();
@@ -71,26 +75,22 @@ export default function Auth() {
   const isFrontDeskScope = searchParams.get("scope") === "frontdesk" || isFrontDeskScopedTab();
 
   // Helper to get safe redirect target from query param or state
-  const getRedirectTarget = useCallback(() => {
+  const getRequestedPage = useCallback((): string | null => {
     // Check query parameter first
     const searchParams = new URLSearchParams(window.location.search);
     const fromQuery = searchParams.get("redirect") || searchParams.get("returnTo");
     const voucherCode = searchParams.get("voucher");
 
     // Check router state as fallback
-    const fromState = (location.state as { from?: { pathname: string } })?.from?.pathname;
+    const from = (location.state as { from?: { pathname: string; search?: string } })?.from;
+    const fromState = from ? `${from.pathname}${from.search ?? ""}` : null;
 
     // If a voucher code is present and no explicit redirect, send them to redeem page
     const voucherTarget = voucherCode ? `/mothers-day/redeem?code=${encodeURIComponent(voucherCode)}` : null;
 
-    const target = fromQuery || voucherTarget || fromState || "/member";
-
-    // Security: only allow internal paths (starts with / but not //)
-    if (target.startsWith("/") && !target.startsWith("//")) {
-      return target;
-    }
-    return "/member";
+    return safeInternalPath(fromQuery || voucherTarget || fromState);
   }, [location.state]);
+  const getRedirectTarget = useCallback(() => getRequestedPage() ?? "/member", [getRequestedPage]);
 
   // NOTE: Mount-time session cleanup was REMOVED. It was wiping valid sessions
   // during the post-login handoff. Users can still manually reset via the
@@ -136,10 +136,7 @@ export default function Auth() {
         return;
       }
 
-      const targetAdminPage = getDefaultAdminPage(roles);
-      if (location.pathname !== targetAdminPage) {
-        navigate(targetAdminPage, { replace: true });
-      }
+      navigate(staffLandingPage(roles, getRequestedPage()), { replace: true });
       return;
     }
 
@@ -149,6 +146,13 @@ export default function Auth() {
     if (office.isLoading) return;
     if (office.data?.side === "assistant" || office.data?.suspended) {
       navigate("/executive-assistant", { replace: true });
+      return;
+    }
+
+    // Therapists go to their schedule unless they asked for a page of their own account.
+    if (team.isLoading) return;
+    if (team.data?.therapist_id) {
+      navigate(getRequestedPage() ?? "/team", { replace: true });
       return;
     }
 
@@ -162,7 +166,7 @@ export default function Auth() {
     if (profile?.waiver_signed) {
       navigate(getRedirectTarget(), { replace: true });
     }
-  }, [authReady, user, profile, profileLoading, rolesLoading, rolesError, rolesResolved, hasAnyStaffRole, roles, navigate, getRedirectTarget, isStaffInvite, isFrontDeskScope, location.pathname, location.state, office.isLoading, office.data]);
+  }, [authReady, user, profile, profileLoading, rolesLoading, rolesError, rolesResolved, hasAnyStaffRole, roles, navigate, getRedirectTarget, getRequestedPage, isStaffInvite, isFrontDeskScope, location.state, office.isLoading, office.data, team.isLoading, team.data]);
 
   useEffect(() => {
     if (!authReady || !user) {

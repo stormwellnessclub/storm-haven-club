@@ -5,41 +5,32 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
 import { useInstructorContext } from "@/hooks/useInstructorContext";
+import { useTeamAccess } from "@/hooks/useTeamAccess";
 import { InstructorModeSwitcher } from "@/components/instructor/InstructorModeSwitcher";
 import {
-  CalendarDays,
-  ClipboardList,
-  Users,
-  CalendarClock,
-  UserX,
-  Repeat,
-  StickyNote,
   DollarSign,
-  MessageSquare,
-  FileText,
+  Dumbbell,
   LayoutDashboard,
   LogOut,
   Eye,
 } from "lucide-react";
 import { markDeliberateSignOut } from "@/lib/signOutLog";
 
+// Only pages that work. The "Coming next" pages return here as each one is built.
 const NAV = [
-  { key: "today",         label: "Today",          to: "/instructor",              icon: LayoutDashboard },
-  { key: "schedule",      label: "My Schedule",    to: "/instructor/schedule",     icon: CalendarDays },
-  { key: "rosters",       label: "Rosters",        to: "/instructor/rosters",      icon: Users },
-  { key: "availability",  label: "Availability",   to: "/instructor/availability", icon: CalendarClock },
-  { key: "timeoff",       label: "Time Off",       to: "/instructor/time-off",     icon: UserX },
-  { key: "subs",          label: "Subs & Swaps",   to: "/instructor/subs",         icon: Repeat },
-  { key: "notes",         label: "Class Notes",    to: "/instructor/notes",        icon: StickyNote },
-  { key: "pay",           label: "Hours & Pay",    to: "/instructor/pay",          icon: DollarSign, divide: true },
-  { key: "messages",      label: "Messages",       to: "/instructor/messages",     icon: MessageSquare },
-  { key: "documents",     label: "Documents",      to: "/instructor/documents",    icon: FileText },
+  { key: "today",    label: "My schedule",       to: "/team",           icon: LayoutDashboard },
+  { key: "training", label: "Personal training", to: "/admin/pt/m",     icon: Dumbbell },
+  { key: "pay",      label: "Hours & Pay",       to: "/instructor/pay", icon: DollarSign, divide: true },
 ] as const;
 
 export function InstructorShell({ children }: { children: ReactNode }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { instructor, isAdmin, isImpersonating, clearViewAs } = useInstructorContext();
+  const { data: team } = useTeamAccess();
+  // Admins stay on the instructor pages so "view as" keeps working; training shows only to trainers.
+  const nav = NAV.map((i) => (i.key === "today" && isAdmin ? { ...i, label: "Classes", to: "/instructor" } : i))
+    .filter((i) => i.key !== "training" || isAdmin || team?.is_trainer);
 
   const displayName = instructor ? `${instructor.first_name} ${instructor.last_name}` : "Instructor";
   const initials = instructor
@@ -66,7 +57,7 @@ export function InstructorShell({ children }: { children: ReactNode }) {
         </div>
 
         <nav className="flex flex-1 flex-col space-y-1">
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const active =
               item.to === "/instructor"
                 ? location.pathname === "/instructor"
@@ -121,7 +112,7 @@ export function InstructorShell({ children }: { children: ReactNode }) {
       {/* Mobile top strip */}
       <div className="md:hidden fixed top-0 left-0 right-0 z-30 bg-[#F5F2ED] border-b border-[#E5E2DD] overflow-x-auto">
         <nav className="flex gap-1 px-3 py-2 min-w-max">
-          {NAV.map((item) => {
+          {nav.map((item) => {
             const active =
               item.to === "/instructor"
                 ? location.pathname === "/instructor"

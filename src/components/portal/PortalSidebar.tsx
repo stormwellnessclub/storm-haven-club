@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import {
+  Briefcase,
   LayoutDashboard,
   User,
   CreditCard,
@@ -33,6 +34,7 @@ import {
 } from "@/components/ui/sidebar";
 import stormLogo from "@/assets/storm-logo-gold.png";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStaffSide } from "@/hooks/useTeamAccess";
 
 interface MenuItem {
   title: string;
@@ -65,6 +67,7 @@ export function PortalSidebar() {
   const location = useLocation();
   const { state } = useSidebar();
   const { signOut } = useAuth();
+  const staffSide = useStaffSide();
   const isCollapsed = state === "collapsed";
 
   const isActive = (path: string) => {
@@ -121,6 +124,16 @@ export function PortalSidebar() {
 
       <SidebarFooter className="p-4 border-t border-border space-y-2">
         <SidebarMenu>
+          {staffSide && (
+            <SidebarMenuItem>
+              <SidebarMenuButton asChild tooltip="Staff side">
+                <NavLink to={staffSide}>
+                  <Briefcase className="h-4 w-4" />
+                  <span>Staff side</span>
+                </NavLink>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          )}
           <SidebarMenuItem>
             <SidebarMenuButton asChild tooltip="Back to Website">
               <NavLink to="/">

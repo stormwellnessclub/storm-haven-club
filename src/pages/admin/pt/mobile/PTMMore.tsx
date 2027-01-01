@@ -1,3 +1,4 @@
+import { canAccessPage } from "@/lib/permissions";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { PTMobileShell } from "@/components/admin/pt/mobile/PTMobileShell";
@@ -28,7 +29,7 @@ export default function PTMMore() {
   const [signOutOpen, setSignOutOpen] = useState(false);
 
   const group = (label: string, rows: MenuRow[]) => {
-    const visible = rows.filter((r) => r.allowed);
+    const visible = rows.filter((r) => r.allowed && (!r.to?.startsWith("/admin") || canAccessPage(access.roles, r.to)));
     if (!visible.length) return null;
     return (
       <section className="mb-6">
@@ -78,6 +79,7 @@ export default function PTMMore() {
       ])}
 
       {group("Settings", [
+        { label: "My schedule", hint: "Classes and sessions this week", icon: CalendarPlus, to: "/team", allowed: true },
         { label: "Preferences", icon: SlidersHorizontal, to: "/admin/pt/settings", allowed: true },
         { label: "Notifications", icon: Bell, to: "/admin/pt/settings?tab=notifications", allowed: true },
         { label: "Account", icon: UserCircle, to: "/admin/settings", allowed: access.isAdmin },
