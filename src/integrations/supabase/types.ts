@@ -8288,57 +8288,6 @@ export type Database = {
           },
         ]
       }
-      member_cancellation_records: {
-        Row: {
-          contract_balance_cents: number
-          created_at: string
-          left_on: string | null
-          member_id: string
-          note: string | null
-          outcome: string
-          refund_cents: number
-          refund_method: string | null
-          refunded_on: string | null
-          updated_at: string
-          updated_by: string | null
-        }
-        ComputedFields: never
-        Insert: {
-          contract_balance_cents?: number
-          created_at?: string
-          left_on?: string | null
-          member_id: string
-          note?: string | null
-          outcome: string
-          refund_cents?: number
-          refund_method?: string | null
-          refunded_on?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          contract_balance_cents?: number
-          created_at?: string
-          left_on?: string | null
-          member_id?: string
-          note?: string | null
-          outcome?: string
-          refund_cents?: number
-          refund_method?: string | null
-          refunded_on?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: [
-          {
-            foreignKeyName: "member_cancellation_records_member_id_fkey"
-            columns: ["member_id"]
-            isOneToOne: true
-            referencedRelation: "members"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       member_credits: {
         Row: {
           created_at: string
